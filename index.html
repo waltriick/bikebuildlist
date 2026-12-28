@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" class="ios">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <title>Bikeparts</title>
@@ -11,6 +11,7 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme:light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme:dark)">
+<script>if(matchMedia('(pointer:coarse)').matches)document.documentElement.classList.add('ios')</script>
 <script>if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js')</script>
 <script>try{for(const[a,b]of[["fahrradteile","bikeparts"],["bikepartsModus","bikepartsTheme"],["fahrradteileModus","bikepartsTheme"]]){const v=localStorage.getItem(a);if(v!==null){if(localStorage.getItem(b)===null)localStorage.setItem(b,v);localStorage.removeItem(a)}}const m=localStorage.bikepartsTheme;if(m==="light"||m==="dark")document.documentElement.dataset.theme=m}catch{}</script>
 <style>
@@ -120,7 +121,7 @@ select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
 @media(max-width:900px){.app{grid-template-rows:repeat(4,auto) 1fr auto auto}aside,.status{display:contents}aside>.head{padding:12px}.smallOnly,#menu{padding:0 12px}#filter{padding:0 12px 12px}main{order:1}#theme,#file{order:2;padding:12px 12px 0;border-top:1px solid var(--line)}#file{border:0;padding-bottom:24px}#menu{border-top:1px solid var(--line);padding:6px 12px}.columns{align-content:start}}
 @media(max-width:640px){.top{grid-template-columns:minmax(0,1fr)}#views{display:flex;gap:0 14px;padding:6px 12px;border-bottom:1px solid var(--line)}#totals{padding:12px;margin:0;border:0}}
 @media(pointer:coarse){input,select,textarea{font-size:16px}#options div{padding:10px}.photoTools>*{padding:6px 0}}
-/* iPhone look of the installed app. Only used in app/, build.py adds the class "ios" to <html>. */
+/* Apple look of the app on phones and tablets. Only used in app/, a script in <head> adds the class "ios" on touch devices. */
 :root.ios{--fill:light-dark(#f4f4f6,#1c1c1e);--press:light-dark(#e5e5ea,#3a3a3c);--red:light-dark(#d70015,#ff6961);--glass:light-dark(rgb(255 255 255/.72),rgb(44 44 46/.72));--ease:cubic-bezier(.32,.72,0,1)}
 :root.ios body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
 .phone{display:none}
@@ -303,7 +304,7 @@ select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
   & #toast{bottom:calc(var(--bottom) + 80px);width:max-content;border-radius:22px;padding:12px 18px;font-size:15px}
   & #toast button{opacity:1;font-weight:600}
 }}
-/* iPad and Mac: sidebar, list and detail side by side */
+/* iPad: sidebar, list and detail side by side */
 @media(min-width:901px){:root.ios{
   --side:250px;--list:clamp(320px,32vw,420px);--bottom:20px;
   &.noSide{--side:0px}
@@ -480,6 +481,7 @@ const isImage=s=>typeof s==='string'&&/^data:image\/(jpeg|png|webp);base64,[\w+/
 // The installed app keeps its data on the device, the single file can write to a folder. build.py sets APP to true for the app.
 const APP=true;
 const TOUCH=matchMedia('(pointer:coarse)').matches;
+const IOS=APP&&document.documentElement.classList.contains('ios'); // Apple look, only for the app on a phone or tablet
 const DIRECT=!APP&&'showOpenFilePicker'in window&&window.self===window.top;
 let onRender=null,onSaved=null,scopeFilter=null; // hooks for the app
 let data=null,handle=null,folder=null,stamp=0,queue=Promise.resolve(),dirty=false;
@@ -503,7 +505,7 @@ function parse(text){
     return{...p,id:str(p.id)||uid(),part,group:wasGerman&&TOOL_GROUPS.includes(groupOf(part))?groupOf(part):group in GROUPS?group:groupOf(part),brand:str(p.brand),model:str(p.model),build:str(p.build),condition:en(p.condition),year:str(p.year),notes:str(p.notes),paid:toNumber(p.paid),price:toNumber(p.price),photo:isImage(p.photo)?p.photo:''};
   });
   d.parts=clean(d.parts);
-  if(Array.isArray(d.trash))d.trash=clean(d.trash); // only the app has a trash
+  if(Array.isArray(d.trash))d.trash=clean(d.trash); // only the app on a phone or tablet shows it
   // In version 1 the conditions Ok and Used were called Used and Broken
   if(!(d.version>=2)){const c={Used:'Ok',Broken:'Used',Defekt:'Used'};for(const p of d.parts)p.condition=c[p.condition]||p.condition}
   d.version=VERSION;
@@ -690,7 +692,7 @@ function render(){
   $('totals').innerHTML=`Price ${money(sum(l,'price'))}${without?`<br><span class="dim">${without} without price</span>`:''}`;
   const g=new Map();
   if(view==='build'&&!filtered)for(const b of data.builds)g.set(b.name,[]);
-  for(const p of l){const k=APP&&p.pinned&&!scopeFilter&&view!=='build'?'Pinned':FACETS[sk][1](p);g.has(k)||g.set(k,[]);g.get(k).push(p)}
+  for(const p of l){const k=IOS&&p.pinned&&!scopeFilter&&view!=='build'?'Pinned':FACETS[sk][1](p);g.has(k)||g.set(k,[]);g.get(k).push(p)}
   let e=[...g];
   if(sk==='group')e.sort((a,b)=>Object.keys(GROUPS).indexOf(a[0])-Object.keys(GROUPS).indexOf(b[0]));
   else{const isLast=x=>x==='Not installed'||x==='No brand';e.sort((a,b)=>isLast(a[0])-isLast(b[0])||(b[0]==='Pinned')-(a[0]==='Pinned')||compare(a[0],b[0]))}
@@ -876,8 +878,8 @@ $('form').onsubmit=e=>{e.preventDefault();
   if(!matches(n))notify('Saved, but hidden by your current filters.','Clear filters',$('reset').onclick)};
 $('cancelPart').onclick=()=>$('partDialog').close();
 function removePart(p){
-  update(d=>{d.parts=d.parts.filter(x=>x.id!==p.id);if(APP)(d.trash??=[]).push({...p,trashedAt:new Date().toISOString()})});
-  notify(APP?`${p.part} moved to the trash.`:`${p.part} deleted.`,'Undo',()=>update(d=>{if(APP)d.trash=d.trash.filter(x=>x.id!==p.id);if(!d.parts.some(x=>x.id===p.id))d.parts.push(p)}));
+  update(d=>{d.parts=d.parts.filter(x=>x.id!==p.id);if(IOS)(d.trash??=[]).push({...p,trashedAt:new Date().toISOString()})});
+  notify(IOS?`${p.part} moved to the trash.`:`${p.part} deleted.`,'Undo',()=>update(d=>{if(IOS)d.trash=d.trash.filter(x=>x.id!==p.id);if(!d.parts.some(x=>x.id===p.id))d.parts.push(p)}));
 }
 $('deletePart').onclick=()=>{const p=editedPart;$('partDialog').close();removePart(p)};
 $('addPart').onclick=()=>dialog();
@@ -970,8 +972,8 @@ $('importOk').onclick=()=>{
 };
 $('csv').onclick=()=>{const q=v=>{v=str(v);if(/^[=+@-]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'},K=['part','group','brand','model','build','condition','year','paid','price','notes'];
   download('\ufeff'+['Part;Group;Brand;Model;Build;Condition;Year;Paid;Price;Notes',...data.parts.map(p=>K.map(k=>k==='paid'||k==='price'?fieldNumber(p[k]).replace('.',','):q(p[k])).join(';'))].join('\r\n'),'text/csv','bike-parts.csv')};
-/* ---------- iPhone look of the installed app (only in app/) ---------- */
-{
+/* ---------- Apple look of the app on phones and tablets (only in app/) ---------- */
+if(IOS){
 const root=document.documentElement;
 const APP_BOX=document.querySelector('.app'),wideQuery=matchMedia('(min-width:901px)'),wide=()=>wideQuery.matches;
 const icon=d=>`<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
@@ -991,7 +993,7 @@ const ICONS={
   search:'<circle cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 5 5"/>',
   add:'<path d="M12 5v14M5 12h14"/>',check:'<path d="m5 12.500 4.500 4.500L19 7.500"/>',none:''};
 
-/* Where we are. Phone: tabs, "place" covers settings and trash. iPad and Mac: "pick" is the choice in the sidebar. */
+/* Where we are. Phone: tabs, "place" covers settings and trash. iPad: "pick" is the choice in the sidebar. */
 let place=null,pick={type:'all'},selected=null,lastBuild='',lastParts=view==='brand'?'brand':'group';const scrolled={};
 const FILTERS={pinned:p=>p.pinned,free:p=>!p.build&&!isTool(p),build:p=>p.build===pick.value,group:p=>p.group===pick.value};
 const tabNow=()=>place||(view==='build'||view==='tools'?view:'parts');
@@ -1044,7 +1046,7 @@ onRender=()=>{
   sidebar();detail();
 };
 
-/* ---------- iPad and Mac: sidebar and detail ---------- */
+/* ---------- iPad: sidebar and detail ---------- */
 function sidebar(){
   const parts=data.parts.filter(p=>!isTool(p)),tools=data.parts.filter(isTool);
   const item=(type,label,i,n,value)=>`<button data-type="${type}"${value===undefined?'':` data-value="${esc(value)}"`}${pick.type===type&&pick.value===value?' aria-current="page"':''}>${icon(ICONS[i])}<span>${esc(label)}</span><span>${n||''}</span></button>`;
