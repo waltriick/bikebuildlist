@@ -1385,6 +1385,13 @@ if(TOUCH){
   document.addEventListener('focus',e=>{if(inSheet(e.target)&&!e.target.style.transform)park(e.target)},true);
 }
 
+// Scrolling through the results puts the keyboard away, the search text stays
+if(TOUCH){
+  let y=null;
+  document.addEventListener('touchstart',e=>{y=document.activeElement===$('search')&&e.target!==$('search')&&e.touches.length===1?e.touches[0].clientY:null},{passive:true,capture:true});
+  document.addEventListener('touchmove',e=>{if(y!==null&&Math.abs(e.touches[0].clientY-y)>10){y=null;$('search').blur()}},{passive:true,capture:true});
+}
+
 // Sheets close when they are pulled down anywhere. A scrolled sheet scrolls first, it moves only from its top.
 $('photoRemove').addEventListener('click',()=>$('form').dispatchEvent(new Event('change')));
 for(const s of[...document.querySelectorAll('dialog'),$('filter')]){
