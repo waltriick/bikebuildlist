@@ -318,10 +318,10 @@ select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
   & .field.wide{grid-column:auto}
   & .field :is(input,select,textarea){height:max(47px,calc(36*var(--u)))}
   & #njsField{grid-template-columns:minmax(0,1fr) auto}
-  & #f-njs:not(.drawn){appearance:auto;-webkit-appearance:auto;width:auto;height:auto;margin:0;border:0;background:none}
-  & #f-njs.drawn{position:relative;width:51px;height:31px;border:0;border-radius:99px;background:light-dark(#dcdce0,#48484a);transition:background .25s}
-  & #f-njs.drawn::before{content:"";position:absolute;inset:2px auto 2px 2px;width:27px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgb(0 0 0/.2);transition:transform .3s var(--spring)}
-  & #f-njs.drawn:checked{background:light-dark(#34c759,#30d158)}& #f-njs.drawn:checked::before{transform:translateX(20px)}
+  & input[switch]:not(.drawn){appearance:auto;-webkit-appearance:auto;width:auto;height:auto;margin:0;border:0;background:none}
+  & input[switch].drawn{position:relative;width:51px;height:31px;border:0;border-radius:99px;background:light-dark(#dcdce0,#48484a);transition:background .25s}
+  & input[switch].drawn::before{content:"";position:absolute;inset:2px auto 2px 2px;width:27px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgb(0 0 0/.2);transition:transform .3s var(--spring)}
+  & input[switch].drawn:checked{background:light-dark(#34c759,#30d158)}& input[switch].drawn:checked::before{transform:translateX(20px)}
   & .njs{fill:currentColor;stroke:none;width:calc(14*var(--u));height:calc(14*var(--u));vertical-align:-.11em}
   & dialog :is(input,textarea,select){scroll-margin:72px 0 16px}
   & .field textarea{height:max(76px,calc(76*var(--u)));padding-top:12px;resize:none}
@@ -344,9 +344,9 @@ select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
   & #b-list .opt:first-child{border:0!important}
   & #b-list .opt{grid-template-columns:36px minmax(0,1fr) auto;gap:0;column-gap:0;border:0;border-top:.5px solid var(--line);min-height:56px;padding:8px 14px 8px 0}
   & #b-list .opt>input{grid-row:1/3}& #b-list .opt>:nth-child(2){grid-area:1/2;color:var(--ink)}& #b-list .opt>:nth-child(3){grid-area:2/2;font-size:calc(15*var(--u))}& #b-list .opt>:nth-child(4){grid-area:1/3/3/4;padding-left:12px}
-  & .opt input{width:22px;height:22px;border:1.5px solid light-dark(#c4c4c7,#5a5a5e);border-radius:50%}
-  & .opt input:checked{border-color:var(--ink);background:var(--ink)}
-  & .opt input:checked::after{content:"";display:block;width:5px;height:10px;margin:2px 0 0 6px;border:solid var(--bg);border-width:0 2px 2px 0;transform:rotate(45deg)}
+  & .opt input:not([switch]){width:22px;height:22px;border:1.5px solid light-dark(#c4c4c7,#5a5a5e);border-radius:50%}
+  & .opt input:not([switch]):checked{border-color:var(--ink);background:var(--ink)}
+  & .opt input:not([switch]):checked::after{content:"";display:block;width:5px;height:10px;margin:2px 0 0 6px;border:solid var(--bg);border-width:0 2px 2px 0;transform:rotate(45deg)}
 
   /* Filter sheet */
   & #filter{padding:0 20px}& #filter>p:not(:has(#reset[hidden])){margin-top:auto}
@@ -361,7 +361,8 @@ select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
   & summary{align-items:center;min-height:50px;padding:0;font-weight:600}
   & summary::after{content:"";width:8px;height:8px;margin-right:5px;border:solid light-dark(#b0b0b5,#77777c);border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform .25s var(--ease)}
   & details[open]>summary::after{content:"";transform:rotate(45deg)}
-  & #filter .opt{grid-template-columns:36px minmax(0,1fr) auto;min-height:44px;padding:0;color:var(--ink)}
+  & #filter .opt{grid-template-columns:minmax(0,1fr) auto auto;gap:12px;min-height:50px;padding:4px 0;color:var(--ink);border-top:.5px solid var(--line)}
+  & #filter .opt>input{grid-area:1/3}& #filter .opt>:nth-child(2){grid-area:1/1}& #filter .opt>:nth-child(3){grid-area:1/2}
   & #filter .opt>:last-child{color:var(--dim)}
   & #filter .list button{min-height:44px}
   & .priceRange{align-items:center;padding-bottom:16px}
@@ -598,7 +599,7 @@ const APP=true;
 const TOUCH=matchMedia('(pointer:coarse)').matches;
 const IOS=APP&&document.documentElement.classList.contains('ios'); // Apple look, only for the app on a phone or tablet
 const DIRECT=!APP&&'showOpenFilePicker'in window&&window.self===window.top;
-let rowHtml=null,onRender=null,onSaved=null,scopeFilter=null; // hooks for the app
+let drawFacets=h=>{$('facets').innerHTML=h},rowHtml=null,onRender=null,onSaved=null,scopeFilter=null; // hooks for the app
 let data=null,handle=null,folder=null,stamp=0,queue=Promise.resolve(),dirty=false;
 // Browser storage: m is 'get', 'put' or 'delete'
 let store='bikebuildlist';
@@ -837,7 +838,7 @@ const sum=(l,k)=>round(l.reduce((s,p)=>s+(p[k]||0),0));
 const plural=(n,w='part')=>n+' '+w+(n===1?'':'s');
 function facets(){
   const focused=document.activeElement?.dataset?.o,items=scope();
-  $('facets').innerHTML=Object.entries(FACETS).filter(([k])=>k!=='build'&&k!=='njs'||view!=='tools').map(([k,[title,from]])=>{
+  drawFacets(Object.entries(FACETS).filter(([k])=>k!=='build'&&k!=='njs'||view!=='tools').map(([k,[title,from]])=>{
     if(k==='part'&&view==='tools')title='Tool';
     const z=new Map();for(const p of items){const v=from(p);if(!z.has(v))z.set(v,0);if(matches(p,k))z.set(v,z.get(v)+1)}
     for(const v of f[k])if(!z.has(v))z.set(v,0);
@@ -845,8 +846,8 @@ function facets(){
     const o=[...z].filter(([v,n])=>n||k==='njs'||f[k].includes(v)).sort((a,b)=>k==='group'?Object.keys(GROUPS).indexOf(a[0])-Object.keys(GROUPS).indexOf(b[0]):compare(a[0],b[0]));
     if(!o.length)return'';
     const short=o.length>9&&!all[k],shown=short?o.filter(([v],i)=>i<7||f[k].includes(v)):o;
-    return`<details data-k="${k}" ${closed[k]?'':'open'}><summary>${title}</summary><div class="list">${shown.map(([v,n])=>`<label class="opt"><input type="checkbox" data-f="${k}" data-o="${esc(k+':'+v)}" value="${esc(v)}" ${f[k].includes(v)?'checked':''}><span>${esc(v)}</span><span>${n}</span></label>`).join('')}${o.length>9?`<button class="dim" data-all="${k}">${short?'Show all '+o.length:'Show fewer'}</button>`:''}</div></details>`}).join('');
-  if(focused)[...$('facets').querySelectorAll('[data-o]')].find(e=>e.dataset.o===focused)?.focus();
+    return`<details data-k="${k}" ${closed[k]?'':'open'}><summary>${title}</summary><div class="list">${shown.map(([v,n])=>`<label class="opt"><input type="checkbox" data-f="${k}" data-o="${esc(k+':'+v)}" value="${esc(v)}" ${f[k].includes(v)?'checked':''}><span>${esc(v)}</span><span>${n}</span></label>`).join('')}${o.length>9?`<button class="dim" data-all="${k}">${short?'Show all '+o.length:'Show fewer'}</button>`:''}</div></details>`}).join(''));
+  if(focused&&document.activeElement?.dataset?.o!==focused)[...$('facets').querySelectorAll('[data-o]')].find(e=>e.dataset.o===focused)?.focus();
 }
 function render(){
   if(!data)return;
@@ -1362,8 +1363,26 @@ function showMenu(items,at,title=''){
 }
 function closeMenu(){if($('popMenu').hidden)return;$('popMenu').hidden=$('menuShade').hidden=true;if(menuBack?.isConnected)menuBack.focus({preventScroll:true})}
 // The real switch of the system: it looks and ticks as everywhere on the device. Other browsers get a drawn one.
-$('f-njs').setAttribute('switch','');
-if(!('switch'in HTMLInputElement.prototype))$('f-njs').className='drawn';
+const asSwitch=e=>{e.setAttribute('switch','');if(!('switch'in HTMLInputElement.prototype))e.className='drawn'};
+asSwitch($('f-njs'));
+// The filter uses the same switches. What is already there stays and only gets its new number, otherwise a switch would lose its movement half way.
+drawFacets=html=>{
+  const t=document.createElement('template'),key=e=>e.dataset.k??e.dataset.all??e.firstElementChild?.dataset.o;t.innerHTML=html;
+  for(const e of t.content.querySelectorAll('input'))asSwitch(e);
+  const merge=(box,now)=>{
+    const old=new Map([...box.children].map(e=>[key(e),e]));let at=box.firstElementChild;
+    for(const n of[...now.children]){
+      const o=old.get(key(n));old.delete(key(n));
+      if(!o){box.insertBefore(n,at);continue}
+      if(o===at)at=at.nextElementSibling;else box.insertBefore(o,at);
+      if(o.matches('details')){o.firstElementChild.textContent=n.firstElementChild.textContent;merge(o.lastElementChild,n.lastElementChild)}
+      else if(o.matches('label')){const c=n.firstElementChild.checked;if(o.firstElementChild.checked!==c)o.firstElementChild.checked=c;o.lastElementChild.textContent=n.lastElementChild.textContent}
+      else o.textContent=n.textContent;
+    }
+    for(const e of old.values()){if(e===at)at=at.nextElementSibling;e.remove()}
+  };
+  merge($('facets'),t.content);
+};
 // The photo has one button, its commands are in a menu
 $('photoField').querySelector('.photoTools').insertAdjacentHTML('afterbegin','<button type="button" id="photoMenu" aria-haspopup="menu"></button>');
 new MutationObserver(()=>photoLabel()).observe($('photoRemove'),{attributes:true,attributeFilter:['hidden']});
