@@ -25,7 +25,7 @@ button{cursor:pointer;text-align:left}
 :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 /* Text fields show focus with the cursor, everything else only when the keyboard is used */
 input:not([type=checkbox]):focus-visible,textarea:focus-visible,:root[data-pointer] :focus-visible{outline:0}
-#partTitle{outline:0}
+#partTitle,#buildTitle{outline:0}
 input[type=search]{-webkit-appearance:none;appearance:none}
 [hidden]{display:none!important}
 .dim{color:var(--dim)}
@@ -131,6 +131,7 @@ select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
   & :is(input,textarea){-webkit-user-select:text;user-select:text}
   & :is(input:not([type=checkbox]),select,textarea){font-size:17px}
   &:has(dialog[open],aside.open){overflow:hidden}
+  &.locked body{position:fixed;left:0;right:0}
   & .app{display:block;padding-bottom:calc(var(--bottom) + 84px)}
   & main{display:block;border:0}
   & :is(.smallOnly,#menu,#totals,.top>:last-child){display:none}
@@ -205,7 +206,7 @@ select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
   & #tabs button:active{transform:scale(.94)}
 
   /* Sheets */
-  & :is(dialog,#filter){--bg:light-dark(#fff,#1c1c1e);--fill:light-dark(#f2f2f7,#2c2c2e);position:fixed;inset:auto 0 0;z-index:20;display:none;width:100%;max-width:none;height:calc(100dvh - var(--top) - 12px);max-height:none;margin:0;padding:0;border:0;border-radius:28px 28px 0 0;background:var(--bg);overflow:hidden auto;overscroll-behavior:contain;transform:translateY(100%);transition:transform .42s var(--ease),display .42s allow-discrete,overlay .42s allow-discrete}
+  & :is(dialog,#filter){--bg:light-dark(#fff,#1c1c1e);--fill:light-dark(#f2f2f7,#2c2c2e);position:fixed;inset:auto 0 var(--keyboard,0px);z-index:20;display:none;width:100%;max-width:none;height:calc(100dvh - var(--top) - 12px - var(--keyboard,0px));max-height:none;margin:0;padding:0;border:0;border-radius:28px 28px 0 0;background:var(--bg);overflow:hidden auto;overscroll-behavior:contain;transform:translateY(100%);transition:transform .42s var(--ease),display .42s allow-discrete,overlay .42s allow-discrete}
   & :is(dialog[open],.open #filter){display:block;transform:none;@starting-style{transform:translateY(100%)}}
   & .dragging{transition:none!important}
   & dialog::backdrop,& #shade{background:rgb(0 0 0/.32)}
@@ -229,6 +230,7 @@ select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
   & .field{grid-template-columns:116px minmax(0,1fr);min-height:48px;margin-left:20px;padding-right:20px;border-top:.5px solid var(--line)}
   & .field.wide{grid-column:auto}
   & .field :is(input,select,textarea){height:47px}
+  & dialog :is(input,textarea,select){scroll-margin:72px 0 16px}
   & .field textarea{height:76px;padding-top:12px;resize:none}
   & .field:has(textarea){align-items:start}& .field:has(textarea)>span{padding-top:12px}
   & .field:has([data-list],select)::after{right:22px;border-color:light-dark(#b0b0b5,#77777c);border-width:0 1.5px 1.5px 0}
@@ -330,7 +332,7 @@ select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
 </form></dialog>
 
 <dialog id="buildDialog" aria-labelledby="buildTitle"><form id="buildForm" autocomplete="off">
-  <h2 id="buildTitle">Add build</h2>
+  <h2 id="buildTitle" tabindex="-1" autofocus>Add build</h2>
   <label class="field"><span>Name</span><input id="b-name" required placeholder="e.g. Black track bike"></label>
   <label class="field"><span>Notes</span><textarea id="b-notes"></textarea></label>
   <input class="search" id="b-search" type="search" placeholder="Search parts for this build" aria-label="Search parts">
@@ -735,7 +737,7 @@ function dialog(p,part='',group='Frame'){
   SUGGEST.brand=unique([...BRANDS,...data.parts.map(x=>x.brand)]);
   SUGGEST.build=unique(data.builds.map(x=>x.name));
   $('partDialog').showModal();$('partDialog').scrollTop=0;
-  if(p&&TOUCH)$('partTitle').focus();else $(part?'f-brand':'f-part').focus(); // no keyboard when only looking at a part
+  if(TOUCH)$('partTitle').focus();else $(part?'f-brand':'f-part').focus(); // on touch the keyboard waits for a tap
 }
 $('f-part').onchange=e=>{if(e.target.value.trim()){$('f-group').value=groupOf(e.target.value);updateKind()}};
 for(const i of['f-paid','f-price'])$(i).oninput=e=>e.target.setCustomValidity(e.target.value.trim()&&toNumber(e.target.value)==null?'Please enter an amount, e.g. 129.90':'');
@@ -810,7 +812,7 @@ function openBuildDialog(n=null){
   $('buildTitle').textContent=b?'Edit build':'Add build';$('dissolveBuild').hidden=!b;
   $('b-name').value=b?.name||'';$('b-notes').value=b?.notes||'';
   chosen=new Set(b?data.parts.filter(p=>p.build===b.name).map(p=>p.id):[]);
-  renderBuildList();$('buildDialog').showModal();$('b-name').focus();
+  renderBuildList();$('buildDialog').showModal();$('buildDialog').scrollTop=0;$(TOUCH?'buildTitle':'b-name').focus();
 }
 $('b-list').onchange=e=>{e.target.checked?chosen.add(e.target.value):chosen.delete(e.target.value);renderBuildSum()};
 $('b-search').oninput=renderBuildList;
@@ -917,6 +919,27 @@ $('filterBtn').onclick=()=>{$('filter').scrollTop=0;sheet(true)};
 $('filterDone').onclick=$('shade').onclick=()=>sheet(false);
 addEventListener('keydown',e=>{if(e.key==='Escape'&&$('sidebar').classList.contains('open'))sheet(false)});
 new IntersectionObserver(([e])=>root.classList.toggle('scrolled',!e.isIntersecting),{rootMargin:'-70px 0px 0px'}).observe($('titleText'));
+
+// While a sheet is open the page behind it stays put, and the sheet ends above the keyboard
+let lockedAt=null;
+function lock(){
+  const open=innerWidth<=900&&!!document.querySelector('dialog[open],aside.open');
+  if(open===(lockedAt!==null))return;
+  if(open){lockedAt=scrollY;document.body.style.top=-lockedAt+'px';root.classList.add('locked');scrollTo(0,0)}
+  else{const y=lockedAt;lockedAt=null;root.classList.remove('locked');document.body.style.top='';scrollTo(0,y)}
+}
+const watch=new MutationObserver(lock);
+for(const d of document.querySelectorAll('dialog'))watch.observe(d,{attributes:true,attributeFilter:['open']});
+watch.observe($('sidebar'),{attributes:true,attributeFilter:['class']});
+let keyboard=0;
+function fitKeyboard(){
+  const v=visualViewport,gap=innerHeight-v.height,now=v.scale<1.05&&gap>100?Math.round(gap):0;
+  if(lockedAt!==null&&(scrollY||v.offsetTop))scrollTo(0,0);
+  if(now===keyboard)return;
+  keyboard=now;root.style.setProperty('--keyboard',now+'px');
+  const e=document.activeElement;if(now&&lockedAt!==null&&e.matches('input,textarea,select'))e.scrollIntoView({block:'nearest'});
+}
+if(window.visualViewport)for(const t of['resize','scroll'])visualViewport.addEventListener(t,fitKeyboard);
 
 // Sheets close when their header is pulled down, unless something was typed
 for(const s of[...document.querySelectorAll('dialog'),$('filter')]){
