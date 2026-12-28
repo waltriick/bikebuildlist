@@ -184,17 +184,22 @@ select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
   &[data-tab] #largeTitle{display:block;padding:0 16px 10px}
   & #largeTitle h1{font-size:calc(17px + 17*var(--u));line-height:1.2;letter-spacing:-.02em}
   & #largeTitle p{margin:2px 0 0;color:var(--dim);font-size:calc(15*var(--u))}
-  & .search{display:block;width:calc(100% - 32px);height:max(44px,calc(38*var(--u)));margin:0 16px 12px;padding:0 10px 0 34px;border:0;border-radius:12px;background:var(--fill) url("icons/search-field.svg") 9px 50%/19px no-repeat}
+  & .search{display:block;width:calc(100% - 32px);height:max(48px,calc(40*var(--u)));margin:0 16px 12px;padding:0 16px 0 44px;border:0;border-radius:99px;background:var(--fill) url("icons/search-field.svg") 15px 50%/21px no-repeat}
 
   /* Segmented controls */
   & .top{display:none;border:0;padding:0 16px 6px}
   &[data-tab=parts] .top{display:block}
-  & :is(#views,#theme){display:flex;gap:0;padding:2px;margin:0;border:0;border-radius:10px;background:var(--fill)}
-  & :is(#views,#theme) button{position:relative;flex:1;min-height:36px;text-align:center;font-size:calc(14*var(--u));font-weight:500;color:var(--ink);border-radius:8px}
-  & :is(#views,#theme){position:relative;--n:2;--at:0}& #theme{--n:3}
-  & :is(#views,#theme)::before{content:"";position:absolute;inset:2px auto 2px 2px;width:calc((100% - 4px)/var(--n));border-radius:8px;background:light-dark(#fff,#636366);box-shadow:0 1px 4px rgb(0 0 0/.12);transform:translateX(calc(var(--at)*100%));transition:transform .38s var(--spring)}
-  & :is(#views:has([data-v=brand][aria-pressed=true]),#theme:has([data-m=dark][aria-pressed=true])){--at:1}& #theme:has([data-m=""][aria-pressed=true]){--at:2}
-  & :is(#views,#theme) button::after{content:"";position:absolute;inset:-6px 0} /* 48 px to tap */
+  /* Group or brand: two capsules as in Mail, the chosen one is filled */
+  & #views{display:flex;gap:8px;margin:0;padding:0;border:0}
+  & #views button{position:relative;flex:1;display:flex;align-items:center;justify-content:center;gap:7px;min-width:0;min-height:40px;padding:0 12px;border-radius:99px;font-size:calc(15*var(--u));font-weight:500;white-space:nowrap;color:var(--dim);background:var(--fill);transition:background .25s,color .25s,transform .25s var(--ease)}
+  & #views button[aria-pressed=true]{color:var(--bg);background:var(--ink)}
+  & #views button:active{transform:scale(.96)}
+  & #views svg{flex:none;width:21px;height:21px;pointer-events:none}
+  & #theme{position:relative;--n:3;--at:0;display:flex;gap:0;padding:3px;margin:0;border:0;border-radius:99px;background:var(--fill)}
+  & #theme button{position:relative;flex:1;min-height:38px;text-align:center;font-size:calc(15*var(--u));font-weight:500;color:var(--ink);border-radius:99px}
+  & #theme::before{content:"";position:absolute;inset:3px auto 3px 3px;width:calc((100% - 6px)/var(--n));border-radius:99px;background:light-dark(#fff,#636366);box-shadow:0 1px 4px rgb(0 0 0/.12);transform:translateX(calc(var(--at)*100%));transition:transform .38s var(--spring)}
+  & #theme:has([data-m=dark][aria-pressed=true]){--at:1}& #theme:has([data-m=""][aria-pressed=true]){--at:2}
+  & :is(#views,#theme) button::after{content:"";position:absolute;inset:-4px 0} /* 48 px to tap */
   & #views :is([data-v=build],[data-v=tools]){display:none}
 
   /* Lists */
@@ -324,7 +329,7 @@ select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
   & :is(#deletePart,#dissolveBuild,#b-sum){grid-column:1/-1}
   & :is(#deletePart,#dissolveBuild){width:calc(100% - 40px);min-height:50px;margin:20px 20px 0;border-radius:999px;background:var(--fill);color:var(--red);text-align:center}
   & #b-sum{padding:12px 20px 0;font-size:calc(15*var(--u))}
-  & #b-search{width:calc(100% - 40px);margin:16px 20px 8px}
+  & #b-search{width:calc(100% - 32px);margin:16px 16px 8px}
   & #b-list{max-height:none;margin:0 16px;border:0;padding-left:14px;border-radius:14px;background:var(--fill)}
   & #buildDialog form>.field{margin:0 16px;padding:0 14px;border:0;background:var(--fill)}& #buildDialog form>h2+.field{border-radius:14px 14px 0 0}& #buildDialog form>.field+.field{border-radius:0 0 14px 14px;box-shadow:inset 0 .5px var(--line)}
   & #b-list .opt:first-child{border:0!important}
@@ -438,6 +443,7 @@ select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
 @keyframes fade{from{opacity:0}}
 /* Very large text: details move below each other */
 :root.ios.bigText{
+  & #views svg{display:none}
   & .row{grid-template-columns:48px minmax(0,1fr) 8px}& .row>*{white-space:normal;overflow-wrap:anywhere}& .row>:nth-child(1){grid-area:1/2}& .row>:nth-child(2){grid-area:2/2}& .row>:nth-child(4){grid-area:3/2}& .row>:nth-child(3){grid-area:4/2}& .row::after{grid-area:1/3}
   & .field{grid-template-columns:minmax(0,1fr);padding-top:10px}& .field:has(textarea)>span{padding-top:0}
   & .groupTitle{flex-wrap:wrap;overflow-wrap:anywhere}
@@ -1171,6 +1177,7 @@ $('file').insertAdjacentHTML('beforebegin','<div id="trashRow"><button id="openT
 APP_BOX.insertAdjacentHTML('afterend','<div id="sideShade"></div>');APP_BOX.after($('nav'),$('detail'));
 $('sideShade').onclick=()=>showSide(false);
 
+for(const[v,i]of[['group','group'],['brand','tag']])$('views').querySelector(`[data-v=${v}]`).insertAdjacentHTML('afterbegin',icon(i));
 /* Rows as in Mail: picture, name, model and a grey line with the rest */
 const GROUP_ICONS={'Frame':'frame','Drivetrain':'drivetrain','Wheels':'wheels','Brakes':'brakes','Cockpit and seat':'cockpit','Accessories':'box'};
 // The list shows small copies of the photos. They are made once, one after the other, and the icon is there until then.
