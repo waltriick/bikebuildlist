@@ -229,7 +229,7 @@ select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
   & .swipeBar.full .do-build{flex:0 0 0px;margin-right:-8px;opacity:0}
   & #menuShade{position:fixed;inset:0;z-index:40}
   & #popMenu{position:fixed;z-index:41;min-width:230px;max-width:calc(100vw - 24px);max-height:min(420px,calc(100dvh - 24px));overflow-y:auto;overscroll-behavior:contain;padding:6px;border-radius:22px;transform-origin:var(--from,50% 0);animation:pop .32s var(--spring)}
-  & #popMenu p{margin:0;padding:8px 12px 6px;font-size:calc(13*var(--u));color:var(--dim)}
+  & #popMenu p{margin:0!important;padding:8px 12px 6px;font-size:calc(13*var(--u));color:var(--dim)}
   & #popMenu button{display:flex;align-items:center;justify-content:space-between;gap:24px;width:100%;min-height:44px;padding:0 12px;border-radius:12px;font-size:calc(17*var(--u));outline-offset:-2px}
   & #popMenu button:is(:hover,:active){background:var(--press)}& #popMenu svg{width:20px;height:20px;flex:none}& #popMenu .red{color:var(--red)}
 
@@ -1350,15 +1350,34 @@ if(TOUCH){
   document.addEventListener('focus',e=>{if(inSheet(e.target)&&!e.target.style.transform)park(e.target)},true);
 }
 
-// Sheets close when their header is pulled down, unless something was typed
+// Sheets close when they are pulled down anywhere. A scrolled sheet scrolls first, it moves only from its top.
+$('photoRemove').addEventListener('click',()=>$('form').dispatchEvent(new Event('change')));
 for(const s of[...document.querySelectorAll('dialog'),$('filter')]){
-  let start=null,dy=0,changed=false;
-  const isDialog=s.tagName==='DIALOG';
-  for(const t of['input','change'])s.addEventListener(t,()=>{changed=isDialog});
-  s.addEventListener('close',()=>{changed=false});
-  s.addEventListener('touchstart',e=>{const t=e.touches[0];start=!wide()&&e.touches.length===1&&t.clientY-s.getBoundingClientRect().top<64?t.clientY:null;dy=0},{passive:true});
-  s.addEventListener('touchmove',e=>{if(start===null)return;e.preventDefault();dy=Math.max(0,e.touches[0].clientY-start);s.classList.add('dragging');s.style.transform=`translateY(${changed?dy**.7:dy}px)`},{passive:false});
-  for(const t of['touchend','touchcancel'])s.addEventListener(t,()=>{if(start===null)return;start=null;s.classList.remove('dragging');s.style.transform='';if(dy>110&&!changed&&t==='touchend')isDialog?s.close():sheet(false)});
+  let from=null,on=false,dy=0,changed=false,seen=[],ended=0;
+  const isDialog=s.tagName==='DIALOG',close=()=>isDialog?s.close():sheet(false);
+  for(const t of['input','change'])s.addEventListener(t,()=>{changed=isDialog},true);
+  s.addEventListener('close',()=>{changed=false;closeMenu()});
+  const atTop=e=>{for(;e&&e!==s;e=e.parentElement)if(e.scrollTop>0)return false;return s.scrollTop<=0};
+  s.addEventListener('touchstart',e=>{
+    const t=e.touches[0],x=e.target;from=null;on=false;dy=0;
+    if(!isDialog&&wide()||e.touches.length>1||x.closest('#popMenu,#menuShade,#options')||typesText(x)&&x===document.activeElement)return;
+    if(t.clientY-s.getBoundingClientRect().top<64||atTop(x)){from={x:t.clientX,y:t.clientY};seen=[[e.timeStamp,t.clientY]]}
+  },{passive:true});
+  s.addEventListener('touchmove',e=>{
+    if(!from)return;const t=e.touches[0],down=t.clientY-from.y;
+    if(!on){if(down<=0||down<Math.abs(t.clientX-from.x)||!e.cancelable||e.touches.length>1){if(down||t.clientX!==from.x)from=null;return}on=true;s.classList.add('dragging')}
+    e.preventDefault();dy=Math.max(0,down);
+    seen=[...seen.filter(p=>e.timeStamp-p[0]<90),[e.timeStamp,t.clientY]];
+    s.style.transform=`translateY(${changed?dy**.7:dy}px)`; // unsaved changes give resistance
+  },{passive:false});
+  for(const t of['touchend','touchcancel'])s.addEventListener(t,e=>{
+    if(!on)return;on=false;from=null;ended=Date.now();s.classList.remove('dragging');s.style.transform='';
+    const[a,z]=[seen[0],seen.at(-1)],speed=z[0]>a[0]&&e.timeStamp-z[0]<80?(z[1]-a[1])/(z[0]-a[0]):0;
+    if(t!=='touchend'||speed<-.2||!(dy>Math.min(160,s.offsetHeight*.3)||dy>40&&speed>.5))return;
+    if(!changed)return close();
+    showMenu([['none','Discard changes',close,true],['none','Keep editing',()=>{}]],{center:innerWidth/2,y:s.getBoundingClientRect().top+72},'Your changes are not saved yet.');
+  });
+  s.addEventListener('click',e=>{if(Date.now()-ended<350){e.preventDefault();e.stopPropagation()}},true); // the finger that pulled does not press
 }
 }
 
