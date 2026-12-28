@@ -90,6 +90,8 @@ dialog h2{padding-bottom:16px}
 .field.wide{grid-column:1/-1}
 .field input,.field select,.field textarea{width:100%;height:32px}
 .field textarea{height:54px;padding-top:8px;resize:vertical;display:block}
+.field input[type=checkbox]{appearance:none;width:10px;height:10px;border:1px solid currentColor;cursor:pointer}.field input[type=checkbox]:checked{background:var(--ink)}
+.njs{width:1.15em;height:1.15em;vertical-align:-.22em}
 .photoRow{display:flex;gap:16px;align-items:center;padding:8px 0}
 .photoRow img{max-width:160px;max-height:160px}
 dialog .buttons{border-top:1px solid var(--line);padding-top:16px;margin-top:0}
@@ -280,6 +282,12 @@ select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
   & .field{grid-template-columns:116px minmax(0,1fr);min-height:48px;margin-left:14px;padding-right:14px;border-top:.5px solid var(--line)}
   & .field.wide{grid-column:auto}
   & .field :is(input,select,textarea){height:max(47px,calc(36*var(--u)))}
+  & #njsField{grid-template-columns:minmax(0,1fr) auto}
+  & #f-njs:not(.drawn){appearance:auto;-webkit-appearance:auto;width:auto;height:auto;margin:0;border:0;background:none}
+  & #f-njs.drawn{position:relative;width:51px;height:31px;border:0;border-radius:99px;background:light-dark(#dcdce0,#48484a);transition:background .25s}
+  & #f-njs.drawn::before{content:"";position:absolute;inset:2px auto 2px 2px;width:27px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgb(0 0 0/.2);transition:transform .3s var(--spring)}
+  & #f-njs.drawn:checked{background:light-dark(#34c759,#30d158)}& #f-njs.drawn:checked::before{transform:translateX(20px)}
+  & .njs{fill:currentColor;stroke:none;width:calc(17*var(--u));height:calc(17*var(--u));vertical-align:-.18em}& #detail>h2 .njs{width:.95em;height:.95em}
   & dialog :is(input,textarea,select){scroll-margin:72px 0 16px}
   & .field textarea{height:max(76px,calc(76*var(--u)));padding-top:12px;resize:none}
   & .field:has(textarea){align-items:start}& .field:has(textarea)>span{padding-top:12px}
@@ -435,7 +443,8 @@ select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
     <label class="field"><span>Price €</span><input id="f-price" inputmode="decimal"></label>
     <label class="field" id="buildField"><span>Build</span><input id="f-build" data-list="build" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="options" placeholder="empty = not installed"></label>
     <label class="field"><span>Condition</span><select id="f-condition"><option value="">–</option><option>New</option><option>Very good</option><option>Good</option><option>Ok</option><option>Used</option></select></label>
-    <label class="field wide" id="yearField"><span>Year bought</span><input id="f-year" inputmode="numeric" maxlength="4"></label>
+    <label class="field" id="yearField"><span>Year bought</span><input id="f-year" inputmode="numeric" maxlength="4"></label>
+    <label class="field" id="njsField"><span>NJS certified</span><input type="checkbox" id="f-njs"></label>
     <label class="field wide"><span>Notes</span><textarea id="f-notes" placeholder="Size, standard, length …"></textarea></label>
     <div class="field wide" id="photoField"><span>Photo</span><div class="photoRow"><img id="photoPreview" alt="" hidden><div class="photoTools"><a id="photoSearch" target="_blank" rel="noopener noreferrer" href="https://www.google.com/search?udm=2">Find image online</a><button type="button" id="photoChoose">Choose photo</button><button type="button" id="photoPaste" hidden>Paste photo</button><button type="button" id="photoRemove" class="dim" hidden>Remove</button><input type="file" id="photoFile" accept="image/*" hidden><p class="dim" id="photoHint" role="status"></p></div></div></div>
   </div>
@@ -535,7 +544,7 @@ function parse(text){
   if(!d||!Array.isArray(d.parts))throw Error('This is not a Bikeparts file.');
   const clean=list=>list.filter(p=>p&&typeof p==='object').map(({pinned,...p})=>{ // pinning no longer exists
     const part=en(p.part)||'Part',group=en(p.group),wasGerman=GERMAN.has(str(p.part).trim().toLowerCase());
-    return{...p,id:str(p.id)||uid(),part,group:wasGerman&&TOOL_GROUPS.includes(groupOf(part))?groupOf(part):group in GROUPS?group:groupOf(part),brand:str(p.brand),model:str(p.model),build:str(p.build),condition:en(p.condition),year:str(p.year),notes:str(p.notes),paid:toNumber(p.paid),price:toNumber(p.price),photo:isImage(p.photo)?p.photo:''};
+    return{...p,id:str(p.id)||uid(),part,group:wasGerman&&TOOL_GROUPS.includes(groupOf(part))?groupOf(part):group in GROUPS?group:groupOf(part),brand:str(p.brand),model:str(p.model),build:str(p.build),condition:en(p.condition),year:str(p.year),notes:str(p.notes),paid:toNumber(p.paid),price:toNumber(p.price),photo:isImage(p.photo)?p.photo:'',njs:p.njs===true};
   });
   d.parts=clean(d.parts);
   if(Array.isArray(d.trash))d.trash=clean(d.trash); // only the app on a phone or tablet shows it
@@ -679,8 +688,8 @@ function startScreen(h){
 }
 
 /* ---------- Filters and display ---------- */
-const FACETS={group:['Group',p=>p.group],part:['Part',p=>p.part],brand:['Brand',p=>p.brand||'No brand'],build:['Build',p=>p.build||'Not installed'],condition:['Condition',p=>p.condition||'Not specified']};
-const empty=()=>({q:'',from:'',to:'',group:[],part:[],brand:[],build:[],condition:[]});
+const FACETS={group:['Group',p=>p.group],njs:['NJS',p=>p.njs?'Certified':''],part:['Part',p=>p.part],brand:['Brand',p=>p.brand||'No brand'],build:['Build',p=>p.build||'Not installed'],condition:['Condition',p=>p.condition||'Not specified']};
+const empty=()=>({q:'',from:'',to:'',group:[],njs:[],part:[],brand:[],build:[],condition:[]});
 let f=empty(),view='group',sort='part',closed={condition:1},all={};
 try{const m=JSON.parse(localStorage.bikeparts),old={gruppe:'group',marke:'brand',rad:'build',teil:'part',ab:'priceDown',auf:'priceUp',neu:'recent'},v=m.view||old[m.sicht]||m.sicht,o=old[m.sort]||m.sort;
   if(['group','build','brand','tools'].includes(v))view=v;if([...$('sort').options].some(x=>x.value===o))sort=o}catch{}
@@ -692,7 +701,7 @@ const noun=()=>view==='tools'?'tool':'part';
 function setView(v){if((v==='tools')!==(view==='tools'))clearFilters();view=v;savePrefs()}
 function clearFilters(){f=empty();for(const i of['search','from','to'])$(i).value=''}
 const matches=(p,without)=>{
-  const q=f.q.toLowerCase().split(/\s+/).filter(Boolean),h=[p.part,p.group,p.brand,p.model,p.build,p.condition,p.year,p.notes].join(' ').toLowerCase(),a=toNumber(f.from),b=toNumber(f.to);
+  const q=f.q.toLowerCase().split(/\s+/).filter(Boolean),h=[p.part,p.group,p.brand,p.model,p.build,p.condition,p.year,p.notes,p.njs?'NJS':''].join(' ').toLowerCase(),a=toNumber(f.from),b=toNumber(f.to);
   return q.every(w=>h.includes(w))&&(a==null||p.price!=null&&p.price>=a)&&(b==null||p.price!=null&&p.price<=b)&&Object.keys(FACETS).every(k=>k===without||!f[k].length||f[k].includes(FACETS[k][1](p)));
 };
 const compare=(a,b)=>a.localeCompare(b,'en',{numeric:true});
@@ -702,11 +711,12 @@ const sum=(l,k)=>round(l.reduce((s,p)=>s+(p[k]||0),0));
 const plural=(n,w='part')=>n+' '+w+(n===1?'':'s');
 function facets(){
   const focused=document.activeElement?.dataset?.o,items=scope();
-  $('facets').innerHTML=Object.entries(FACETS).filter(([k])=>k!=='build'||view!=='tools').map(([k,[title,from]])=>{
+  $('facets').innerHTML=Object.entries(FACETS).filter(([k])=>k!=='build'&&k!=='njs'||view!=='tools').map(([k,[title,from]])=>{
     if(k==='part'&&view==='tools')title='Tool';
     const z=new Map();for(const p of items){const v=from(p);if(!z.has(v))z.set(v,0);if(matches(p,k))z.set(v,z.get(v)+1)}
     for(const v of f[k])if(!z.has(v))z.set(v,0);
-    const o=[...z].filter(([v,n])=>n||f[k].includes(v)).sort((a,b)=>k==='group'?Object.keys(GROUPS).indexOf(a[0])-Object.keys(GROUPS).indexOf(b[0]):compare(a[0],b[0]));
+    if(k==='njs'&&items.length){z.delete('');if(!z.size)z.set('Certified',0)} // always offered, also before the first part has it
+    const o=[...z].filter(([v,n])=>n||k==='njs'||f[k].includes(v)).sort((a,b)=>k==='group'?Object.keys(GROUPS).indexOf(a[0])-Object.keys(GROUPS).indexOf(b[0]):compare(a[0],b[0]));
     if(!o.length)return'';
     const short=o.length>9&&!all[k],shown=short?o.filter(([v],i)=>i<7||f[k].includes(v)):o;
     return`<details data-k="${k}" ${closed[k]?'':'open'}><summary>${title}</summary><div class="list">${shown.map(([v,n])=>`<label class="opt"><input type="checkbox" data-f="${k}" data-o="${esc(k+':'+v)}" value="${esc(v)}" ${f[k].includes(v)?'checked':''}><span>${esc(v)}</span><span>${n}</span></label>`).join('')}${o.length>9?`<button class="dim" data-all="${k}">${short?'Show all '+o.length:'Show fewer'}</button>`:''}</div></details>`}).join('');
@@ -732,7 +742,7 @@ function render(){
   $('top').dataset.n=e.length;
   $('columns').innerHTML=e.map(([k,t])=>{
     const head='<div class="row title dim"><span>'+(view==='tools'?'Tool':'Part')+'</span><span>Model</span><span>Year</span><span>Price</span></div>';
-    const rows=t.map(p=>`<button class="row${p.price==null?' empty':''}" data-id="${esc(p.id)}"><span>${esc(p.part)}</span><span>${esc(name(p)||'–')}</span><span class="dim">${esc(p.year)}</span><span>${money(p.price)}</span></button>`).join('')
+    const rows=t.map(p=>`<button class="row${p.price==null?' empty':''}" data-id="${esc(p.id)}"><span>${esc(p.part)}${badge(p)}</span><span>${esc(name(p)||'–')}</span><span class="dim">${esc(p.year)}</span><span>${money(p.price)}</span></button>`).join('')
       ||(view==='build'?`<button class="row empty" data-build="${esc(k)}"><span>Empty</span><span>Assign parts</span></button>`:'');
     const build=view==='build'&&data.builds.find(b=>b.name===k);
     return`<section><div class="groupTitle"><h2>${esc(k)}${build?`<button class="dim" data-build="${esc(k)}">Edit</button>`:''}</h2><span>${t.length?money(sum(t,'price')):''}</span></div>${build&&build.notes?`<p class="dim groupNotes">${esc(build.notes)}</p>`:''}${head}${rows}</section>`}).join('')
@@ -780,6 +790,7 @@ function notify(t,button,fn,ms=8000){const[s,b]=$('toast').children;s.textConten
 
 /* ---------- Edit a part ---------- */
 $('f-group').innerHTML=Object.keys(GROUPS).map(g=>`<option>${g}</option>`).join('');
+const badge=p=>p.njs?'&nbsp;<svg class="njs" role="img" aria-label="NJS certified" viewBox="16 16 288 288" fill="currentColor"><path fill="none" stroke="currentColor" stroke-width="16" d="M167 295.3A135.5 135.5 0 1 0 90 276.2C116 290 158.5 278 158.5 232V50"/><path d="M61 93H76.5L123 190V93H138.5V233H122L77 133V233H61zM259 102C246 95.5 233 92 220 92 196 92 180 107 180 129 180 149 193 158 212 166.5L221 170.5C236 177 242.5 183 242.5 196 242.5 210 234 217 219 217 205 217 194 213 181 204.5V222C193 230 206 233 219 233 243 233 258.5 219 258.5 196 258.5 176 248 166 229 157.5L218 153C202 146 195.5 140 195.5 129 195.5 115 205 108 220 108 233 108 245 112 259 119.5z"/></svg>':'';
 const TEXT_FIELDS=['part','group','brand','model','build','condition','year','notes'];
 let editedPart=null,photo='';
 const SUGGEST={};
@@ -835,7 +846,7 @@ document.addEventListener('scroll',e=>{if(e.target.id!=='options')moveList()},tr
 const unique=l=>[...new Set(l)].filter(Boolean).sort(compare);
 function showPhoto(){$('photoField').classList.toggle('filledPhoto',!!photo);$('photoPreview').hidden=$('photoRemove').hidden=!photo;if(photo)$('photoPreview').src=photo;else $('photoPreview').removeAttribute('src');$('photoChoose').textContent=photo?'Choose another photo':'Choose photo'}
 let title='Add';
-function updateKind(){const w=TOOL_GROUPS.includes($('f-group').value),n=w?'tool':'part';$('buildField').hidden=w;$('yearField').classList.toggle('wide',!w);$('partLabel').textContent=w?'Tool':'Part';$('partTitle').textContent=title+' '+n;$('deletePart').textContent=IOS?'Move to trash':'Delete '+n;
+function updateKind(){const w=TOOL_GROUPS.includes($('f-group').value),n=w?'tool':'part';$('buildField').hidden=w;$('njsField').hidden=w;$('partLabel').textContent=w?'Tool':'Part';$('partTitle').textContent=title+' '+n;$('deletePart').textContent=IOS?'Move to trash':'Delete '+n;
   SUGGEST.part=unique([...Object.entries(GROUPS).filter(([g])=>TOOL_GROUPS.includes(g)===w).flatMap(g=>g[1]),...data.parts.filter(x=>isTool(x)===w).map(x=>x.part)]);
   $('f-part').placeholder=w?'e.g. Chain tool':'e.g. Crankset'}
 $('f-group').onchange=updateKind;
@@ -845,6 +856,7 @@ function dialog(p,part='',group='Frame'){
   const v=p||{part,year:String(new Date().getFullYear()),group:part?groupOf(part):group,build:f.build.length===1&&f.build[0]!=='Not installed'?f.build[0]:''};
   const z=$('f-condition');if(v.condition&&![...z.options].some(o=>o.value===v.condition))z.add(new Option(v.condition));
   for(const k of TEXT_FIELDS)$('f-'+k).value=v[k]||'';
+  $('f-njs').checked=!!v.njs;
   $('f-paid').value=fieldNumber(v.paid);$('f-price').value=fieldNumber(v.price);
   photo=v.photo||'';photoJob++;showPhoto();hint(photo?'':HINT);
   updateKind();
@@ -903,6 +915,7 @@ $('form').onsubmit=e=>{e.preventDefault();
   n.part=en(n.part);
   if(!n.part){$('f-part').value='';$('f-part').reportValidity();return}
   n.paid=toNumber($('f-paid').value);n.price=toNumber($('f-price').value);
+  n.njs=!isTool(n)&&$('f-njs').checked;
   if(isTool(n))n.build='';
   $('partDialog').close();
   if(isTool(n)!==(view==='tools'))setView(isTool(n)?'tools':'group');
@@ -949,7 +962,7 @@ $('dissolveBuild').onclick=()=>{const n=editedBuild,i=data.builds.findIndex(b=>b
   notify(`${n} dissolved. Its parts are still here.`,'Undo',()=>update(d=>{if(!d.builds.some(x=>same(x.name,n)))d.builds.splice(i,0,b);for(const p of d.parts)if(ids.has(p.id)&&!p.build)p.build=n}))};
 
 /* ---------- Excel ---------- */
-const TARGETS={part:['Part','teil|typ|kategorie|komponente|bauteil|art|part'],group:['Group','baugruppe|gruppe|group'],brand:['Brand','marke|hersteller|brand|firma'],model:['Model','modell|name|bezeichnung|produkt|beschreibung|artikel|model'],paid:['Paid','gezahlt|bezahlt|kaufpreis|einkauf|gekauft für|kosten|ek\\b|paid'],price:['Price','wert|marktpreis|verkauf|vk\\b|value|neupreis|uvp|preis|price'],build:['Build','bau\\b|aufbau|build|rad|bike|fahrrad|verbaut|projekt'],condition:['Condition','zustand|condition'],year:['Year bought','kaufjahr|kaufdatum|gekauft|baujahr|jahr|datum|date|year'],notes:['Notes','notiz|bemerkung|kommentar|info|größe|details|note']};
+const TARGETS={part:['Part','teil|typ|kategorie|komponente|bauteil|art|part'],group:['Group','baugruppe|gruppe|group'],brand:['Brand','marke|hersteller|brand|firma'],model:['Model','modell|name|bezeichnung|produkt|beschreibung|artikel|model'],paid:['Paid','gezahlt|bezahlt|kaufpreis|einkauf|gekauft für|kosten|ek\\b|paid'],price:['Price','wert|marktpreis|verkauf|vk\\b|value|neupreis|uvp|preis|price'],build:['Build','bau\\b|aufbau|build|rad|bike|fahrrad|verbaut|projekt'],condition:['Condition','zustand|condition'],year:['Year bought','kaufjahr|kaufdatum|gekauft|baujahr|jahr|datum|date|year'],notes:['Notes','notiz|bemerkung|kommentar|info|größe|details|note'],njs:['NJS','njs']};
 let sheets={},tab=[],headerRow=0,mapping={};
 const importError=t=>{$('importError').textContent=t;$('importError').hidden=!t};
 function splitCells(t){ // CSV or pasted cells
@@ -976,7 +989,7 @@ function partsFromTable(){
     part=en(part)||typeFrom(model)||'Other';
     const gs=en(t(w(z,'group'))),gv=groupOf(part),group=gs in GROUPS?gs:/werkzeug|tool/i.test(gs)&&!TOOL_GROUPS.includes(gv)?'General tools':gv;
     const jr=w(z,'year'),year=jr instanceof Date?String(jr.getFullYear()):(str(jr).match(/(19|20)\d\d/)||[''])[0];
-    return{id:uid(),added:new Date().toISOString(),part,group,brand,model,build:TOOL_GROUPS.includes(group)?'':t(w(z,'build')),condition:en(t(w(z,'condition'))),year,notes:t(w(z,'notes')),paid:toNumber(w(z,'paid')),price:toNumber(w(z,'price')),photo:''}}).filter(Boolean);
+    return{id:uid(),added:new Date().toISOString(),part,group,brand,model,build:TOOL_GROUPS.includes(group)?'':t(w(z,'build')),condition:en(t(w(z,'condition'))),year,notes:t(w(z,'notes')),paid:toNumber(w(z,'paid')),price:toNumber(w(z,'price')),photo:'',njs:!TOOL_GROUPS.includes(group)&&/^(yes|ja|x|1|true|wahr|njs.*|certified)$/i.test(t(w(z,'njs')))}}).filter(Boolean);
 }
 function renderMapping(){
   const n=Math.max(0,...tab.map(r=>r.length)),bl=Object.keys(sheets);
@@ -1004,7 +1017,7 @@ $('importOk').onclick=()=>{
   update(d=>{before=new Set(d.builds.map(b=>b.name));const existing=new Set(d.parts.map(s));fresh=l.filter(p=>!existing.has(s(p)));d.parts.push(...fresh)}).then(()=>{if(!dirty||!DIRECT)notify(`${plural(fresh.length,'item')} imported.${view!=='tools'&&fresh.some(isTool)?` ${plural(fresh.filter(isTool).length,'tool')} under Tools.`:''}${l.length-fresh.length?` ${l.length-fresh.length} already existed.`:''}`,fresh.length?'Undo':'',()=>{const i=new Set(fresh.map(p=>p.id));update(d=>{d.parts=d.parts.filter(p=>!i.has(p.id));d.builds=d.builds.filter(b=>before.has(b.name)||d.parts.some(p=>p.build===b.name))})})});
 };
 $('csv').onclick=()=>{const q=v=>{v=str(v);if(/^[=+@-]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'},K=['part','group','brand','model','build','condition','year','paid','price','notes'];
-  download('\ufeff'+['Part;Group;Brand;Model;Build;Condition;Year;Paid;Price;Notes',...data.parts.map(p=>K.map(k=>k==='paid'||k==='price'?fieldNumber(p[k]).replace('.',','):q(p[k])).join(';'))].join('\r\n'),'text/csv','bike-parts.csv')};
+  download('\ufeff'+['Part;Group;Brand;Model;Build;Condition;Year;Paid;Price;Notes;NJS',...data.parts.map(p=>K.map(k=>k==='paid'||k==='price'?fieldNumber(p[k]).replace('.',','):q(p[k])).join(';')+(p.njs?';"yes"':';""'))].join('\r\n'),'text/csv','bike-parts.csv')};
 /* ---------- Apple look of the app on phones and tablets (only in app/) ---------- */
 if(IOS){
 const root=document.documentElement;
@@ -1044,7 +1057,7 @@ $('search').hidden=true;
 $('importTitle').textContent='Excel'; // leaves room for the import button
 $('file').insertAdjacentHTML('beforebegin','<div id="trashRow"><button id="openTrash">Trash<span></span></button></div>');
 
-const rowOf=(p,attr)=>`<button class="row" ${attr}="${esc(p.id)}"><span>${esc(p.part)}</span><span>${esc(name(p)||'–')}</span><span class="dim">${esc(p.year)}</span><span>${money(p.price)}</span></button>`;
+const rowOf=(p,attr)=>`<button class="row" ${attr}="${esc(p.id)}"><span>${esc(p.part)}${badge(p)}</span><span>${esc(name(p)||'–')}</span><span class="dim">${esc(p.year)}</span><span>${money(p.price)}</span></button>`;
 const empty=(i,title,text,button='')=>`<div class="emptyState">${icon(ICONS[i])}<h2>${title}</h2><p>${text}</p>${button}</div>`;
 function emptyState(){
   if(Object.values(f).some(v=>v.length))return empty('search','No results','Check the spelling or remove some filters.','<button class="button" data-do="clear">Clear filters</button>');
@@ -1119,7 +1132,7 @@ function detail(){
   if(!p){$('detail').innerHTML=place?'':empty('all','Nothing selected','Choose a part from the list.');return}
   const rows=[['Price',p.price==null?'':money(p.price)],['Group',p.group],['Brand',p.brand],['Model',p.model],['Build',isTool(p)?'':p.build||'Not installed'],['Condition',p.condition],['Year bought',p.year],['Notes',p.notes]].filter(r=>r[1]);
   $('detail').innerHTML=`<div class="acts"><button class="round" data-do="trash" aria-label="Move to trash">${icon(ICONS.trash)}</button><button class="button" data-do="edit">Edit</button></div>
-  ${p.photo?`<img src="${p.photo}" alt="${esc(p.part+' '+name(p))}">`:''}<h2>${esc(p.part)}</h2><p>${esc(name(p))}</p><dl>${rows.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;
+  ${p.photo?`<img src="${p.photo}" alt="${esc(p.part+' '+name(p))}">`:''}<h2>${esc(p.part)}${badge(p)}</h2><p>${esc(name(p))}</p><dl>${rows.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;
   if(shown!==p.id){shown=p.id;for(const e of $('detail').children)if(!e.matches('.acts'))play(e,{opacity:0,transform:'translateY(8px)'},240)}
 }
 onSaved=p=>{selected=p.id;if(scopeFilter&&!scopeFilter(p))go({type:isTool(p)?'tools':'all'})};
@@ -1190,6 +1203,9 @@ function showMenu(items,at,title=''){
   m.querySelector('button')?.focus({preventScroll:true});
 }
 function closeMenu(){if($('popMenu').hidden)return;$('popMenu').hidden=$('menuShade').hidden=true;if(menuBack?.isConnected)menuBack.focus({preventScroll:true})}
+// The real switch of the system: it looks and ticks as everywhere on the device. Other browsers get a drawn one.
+$('f-njs').setAttribute('switch','');
+if(!('switch'in HTMLInputElement.prototype))$('f-njs').className='drawn';
 // The photo has one button, its commands are in a menu
 $('photoField').querySelector('.photoTools').insertAdjacentHTML('afterbegin','<button type="button" id="photoMenu" aria-haspopup="menu"></button>');
 new MutationObserver(()=>photoLabel()).observe($('photoRemove'),{attributes:true,attributeFilter:['hidden']});
