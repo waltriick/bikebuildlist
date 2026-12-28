@@ -1,6 +1,6 @@
 // Keeps the program on the device so that it opens without a connection.
 // Your parts are not in here, they are in the browser database.
-const CACHE = 'bikeparts-cabccf0bef';
+const CACHE = 'bikeparts-6eefb4f3c5';
 const FILES = ['./', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(
   caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, {cache: 'reload'})))).then(() => self.skipWaiting())));
