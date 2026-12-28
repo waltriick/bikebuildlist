@@ -292,11 +292,20 @@ select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
   & dialog>:is(form,.in){display:grid;grid-template-columns:1fr auto 1fr;padding:0 0 calc(var(--bottom) + 24px)}
   & dialog>:is(form,.in)>*{grid-column:1/-1}
   & dialog>:is(form,.in)>.buttons:last-child{display:contents}
-  & dialog>:is(form,.in)>h2,& dialog>:is(form,.in)>.buttons:last-child>.button{grid-row:1;position:sticky;top:0;z-index:2;height:64px;min-height:0;margin:0;padding:8px 0 0;background:var(--bg);border-radius:0;display:grid;align-items:center;font-size:min(calc(17*var(--u)),21px);transform:none}
-  & dialog>:is(form,.in)>h2{grid-column:2;font-weight:600;text-align:center;white-space:nowrap}
-  & dialog>:is(form,.in)>.buttons:last-child>.button{grid-column:1;padding-left:20px;color:var(--ink);font-weight:400;text-align:left;border-radius:28px 0 0}
-  & dialog>:is(form,.in)>.buttons:last-child>.button.filled{grid-column:3;padding:8px 20px 0 0;font-weight:600;text-align:right;border-radius:0 28px 0 0}
-  & dialog>:is(form,.in)>.buttons:last-child>.button:disabled{color:var(--dim);opacity:1}
+  /* The bar: the title in the middle, a round button on each side, the content fades out below them */
+  & dialog{--in:16px}
+  & dialog>:is(form,.in)>h2{grid-area:1/1/2/-1;position:sticky;top:0;z-index:2;display:grid;place-items:center;height:calc(44px + 2*var(--in));margin:0;padding:0 72px;font-size:min(calc(17*var(--u)),21px);font-weight:600;text-align:center;white-space:nowrap;background:linear-gradient(var(--bg) 72%,transparent)}
+  & dialog>:is(form,.in)>.buttons:last-child>.button{grid-area:1/1;position:sticky;top:var(--in);z-index:3;display:grid;place-items:center;align-self:start;width:44px;height:44px;min-height:0;margin:var(--in) 0 0 16px;padding:0;border-radius:50%;color:var(--ink);background:var(--shine),var(--glass);-webkit-backdrop-filter:blur(20px) saturate(150%);backdrop-filter:blur(20px) saturate(150%);box-shadow:var(--rim)}
+  & dialog>:is(form,.in)>.buttons:last-child>.button.filled{grid-area:1/3;justify-self:end;margin:var(--in) 16px 0 0;color:var(--bg);background:var(--ink)}
+  & dialog>:is(form,.in)>.buttons:last-child>.button:disabled{color:var(--dim);background:var(--fill);opacity:1}
+  & dialog>*>.buttons:last-child>.button :is(svg,span){grid-area:1/1}& dialog>*>.buttons:last-child>.button.filled svg{stroke-width:2.1}
+  & dialog>*>.buttons:last-child>.button span{position:absolute;inset:0;overflow:hidden;opacity:0;pointer-events:none}
+  /* Asks before changes are lost */
+  & #askBox{position:fixed;inset:0;z-index:42}& #askBox>div{position:absolute;inset:0}
+  & #ask{--glass:light-dark(rgb(255 255 255/.94),rgb(18 18 19/.94));position:fixed;overflow:hidden;width:min(calc(246*var(--u)),calc(100vw - 32px));border-radius:36px;background:var(--shine),var(--glass);-webkit-backdrop-filter:blur(24px) saturate(160%);backdrop-filter:blur(24px) saturate(160%);box-shadow:var(--rim),0 12px 44px rgb(0 0 0/.28)}
+  & #ask>div{padding:22px 16px 16px;transform-origin:30px 30px}& #ask p{margin:0 14px 18px;font-size:calc(17*var(--u));line-height:1.3}
+  & #ask button{display:block;width:100%;min-height:48px;padding:8px 12px;border-radius:99px;font-size:calc(17*var(--u));font-weight:500;text-align:center;color:var(--red);background:light-dark(rgb(120 120 128/.14),rgb(120 120 128/.26));outline-offset:-3px}& #ask button:active{background:var(--press)}
+  & #ask>svg{position:absolute;left:10px;top:10px;opacity:0;pointer-events:none}
   & :is(dialog h2,#sheetHead)::before{content:"";position:absolute;top:6px;left:50%;width:36px;height:5px;margin-left:-18px;border-radius:3px;background:light-dark(#c7c7cc,#545458)}
   & dialog>*>:is(p,.scroll,#importError){margin:8px 20px}
   & #libraryDialog:not(#x){height:fit-content}& #libraryDialog h2{pointer-events:none}& .choices{display:grid;gap:10px;padding:14px 20px 0}
@@ -341,8 +350,8 @@ select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
 
   /* Filter sheet */
   & #filter{padding:0 20px}& #filter>p:not(:has(#reset[hidden])){margin-top:auto}
-  & #sheetHead{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;position:sticky;top:0;z-index:2;height:64px;padding-top:8px;background:var(--bg)}
-  & #sheetHead{font-size:min(calc(17*var(--u)),21px)}& #sheetHead b{font-weight:600}& #sheetHead button{min-height:44px}& #sheetHead #filterDone{grid-column:3;text-align:right;font-weight:600}
+  & #sheetHead{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;position:sticky;top:0;z-index:2;height:76px;background:linear-gradient(var(--bg) 72%,transparent)}
+  & #sheetHead{font-size:min(calc(17*var(--u)),21px)}& #sheetHead b{font-weight:600}& #sheetHead button{min-height:44px}& #sheetHead #filterDone{grid-column:3;justify-self:end;margin-right:-4px;padding:0 16px;border-radius:99px;font-weight:600;color:var(--bg);background:var(--ink)}
   & #filter p:has(#reset){position:sticky;bottom:0;margin:0 -20px;padding:12px 20px calc(var(--bottom) + 8px);background:var(--bg)}
   & #filter p:has(#reset[hidden]){display:none}
   & #reset{width:100%;min-height:50px;border-radius:999px;background:var(--fill);color:var(--ink);text-align:center}
@@ -431,8 +440,7 @@ select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
   & #detail .acts{margin-bottom:0}& #detail img{max-height:56vh;margin-bottom:16px}& #detail .emptyState{padding-top:18vh}& dl div{grid-template-columns:110px minmax(0,1fr)}
   & dialog:not(#x){width:min(600px,calc(100vw - var(--left) - var(--right) - 24px));max-height:calc(100dvh - 16px - var(--keyboard,0px))}
   & dialog>:is(form,.in){padding-bottom:16px}
-  & dialog>:is(form,.in)>h2,& dialog>:is(form,.in)>.buttons:last-child>.button{height:52px;padding-top:0}
-  & dialog>:is(form,.in)>.buttons:last-child>.button.filled{padding-top:0}
+  & dialog{--in:8px}
   & #navbar #smallTitle{padding-left:4px;text-align:left}
   & #filter{inset:56px auto auto calc(var(--left) + 16px);width:calc(var(--list) - var(--left) - 32px);max-height:calc(100dvh - 64px)}
   &:not([data-tab]) .head{padding:20px calc(var(--left) + 20px) 0}& .start{padding:16px calc(var(--right) + 20px) calc(var(--bottom) + 12px) calc(var(--left) + 20px);max-width:calc(var(--left) + 460px)}
@@ -450,7 +458,7 @@ select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
   & dl div{grid-template-columns:minmax(0,1fr)}
 }
 @media(prefers-contrast:more){:root.ios{--dim:light-dark(#3a3a3c,#d1d1d6);--line:light-dark(#8e8e93,#8e8e93);--glass:light-dark(#fff,#1c1c1e);& :is(.round,#tabs,#popMenu,#options,#toast){box-shadow:0 0 0 1px var(--dim)}}}
-@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){:root.ios{& :is(#detail .acts .button,.round,#tabs,#popMenu,#options,#toast){background:light-dark(#fff,#2c2c2e);-webkit-backdrop-filter:none;backdrop-filter:none}}}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){:root.ios{& :is(#ask,dialog>*>.buttons:last-child>.button:not(.filled),#detail .acts .button,.round,#tabs,#popMenu,#options,#toast){background:light-dark(#fff,#2c2c2e);-webkit-backdrop-filter:none;backdrop-filter:none}}}
 @media(prefers-reduced-motion:reduce){:root.ios *,:root.ios ::before,:root.ios ::backdrop{transition:none!important;animation:none!important}}
 
 </style>
@@ -1572,17 +1580,50 @@ if(TOUCH)document.addEventListener('touchstart',e=>{
   if(place==='trash'&&!wide()&&lockedAt===null&&e.touches.length===1&&e.touches[0].clientX<EDGE&&!document.querySelector('.pageCopy')&&!e.target.closest('#tabs,#popMenu,#menuShade,#toast'))pullBack(e);
 },{passive:true});
 
+// The bar of a sheet has two round buttons: a cross and a filled tick. The words stay for VoiceOver.
+for(const b of document.querySelectorAll('dialog>*>.buttons:last-child>.button'))b.innerHTML=icon(b.matches('.filled')?'check':'close')+`<span>${esc(b.textContent)}</span>`;
+// The question before changes are lost grows out of the cross and goes back into it
+document.body.insertAdjacentHTML('beforeend',`<div id="askBox" hidden><div></div><section id="ask" role="alertdialog" aria-labelledby="askText"><div><p id="askText">Are you sure you want to discard changes?</p><button type="button">Discard changes</button></div>${icon('close')}</section></div>`);
+let asking=null;
+const askRect=(a,b)=>{const r=b.getBoundingClientRect();a.style.left=Math.max(8,r.left-6)+'px';a.style.top=Math.max(8,r.top-6)+'px';const w=a.getBoundingClientRect(),n=v=>v+'px';
+  return[{left:n(r.left),top:n(r.top),width:n(r.width),height:n(r.height),borderRadius:n(r.height/2)},{left:n(w.left),top:n(w.top),width:n(w.width),height:n(w.height),borderRadius:getComputedStyle(a).borderRadius}]};
+function askDiscard(s,yes){
+  if(asking)return;
+  const box=$('askBox'),a=$('ask'),b=s.querySelector('.buttons:last-child>.button:not(.filled)'),[text,cross]=a.children;
+  s.append(box);for(const x of a.getAnimations({subtree:true}))x.cancel();
+  document.activeElement?.blur?.();box.hidden=false;const[small,big]=askRect(a,b);text.style.width=big.width;b.style.visibility='hidden';asking={b,yes};
+  if(!calm.matches){
+    a.animate([small,big],{duration:420,easing:'cubic-bezier(.3,1.28,.5,1)'});
+    text.animate([{opacity:0,filter:'blur(8px)',transform:'scale(.8)'},{opacity:1,filter:'none',transform:'none'}],{duration:260,delay:70,easing:EASE,fill:'backwards'});
+    cross.animate([{opacity:1},{opacity:0,transform:'scale(1.4)'}],{duration:170});
+  }
+  a.querySelector('button').focus({preventScroll:true});
+}
+function endAsk(now){
+  if(!asking)return;const{b}=asking,box=$('askBox'),a=$('ask');asking=null;
+  const end=()=>{if(asking)return;box.hidden=true;b.style.visibility='';if(!now)b.focus({preventScroll:true})};
+  if(now||calm.matches)return end();
+  const[small,big]=askRect(a,b),o={duration:240,easing:EASE,fill:'forwards'};
+  a.children[0].animate([{opacity:1},{opacity:0,filter:'blur(6px)'}],{...o,duration:110});a.children[1].animate([{opacity:0},{opacity:1}],{...o,delay:90,duration:150});
+  a.animate([big,small],o).onfinish=end;
+}
+$('askBox').firstElementChild.onclick=()=>endAsk();
+$('ask').querySelector('button').onclick=()=>{const{yes}=asking??{};endAsk(true);yes?.()};
+if(window.visualViewport)visualViewport.addEventListener('resize',()=>setTimeout(()=>{if(asking)askRect($('ask'),asking.b)},300)); // the keyboard went away
+
 // Sheets close when they are pulled down anywhere. A scrolled sheet scrolls first, it moves only from its top.
 $('photoRemove').addEventListener('click',()=>$('form').dispatchEvent(new Event('change')));
 for(const s of[...document.querySelectorAll('dialog'),$('filter')]){
   let from=null,on=false,dy=0,changed=false,seen=[],ended=0;
   const isDialog=s.tagName==='DIALOG',close=()=>isDialog?s.close():sheet(false);
-  for(const t of['input','change'])s.addEventListener(t,()=>{changed=isDialog},true);
-  s.addEventListener('close',()=>{changed=false;closeMenu()});
+  for(const t of['input','change'])s.addEventListener(t,e=>{if(e.target.id!=='b-search')changed=isDialog},true);
+  s.addEventListener('close',()=>{changed=false;closeMenu();endAsk(true)});
+  s.addEventListener('cancel',e=>{if(e.target!==s)return;if(asking){e.preventDefault();endAsk()}else if(changed){e.preventDefault();askDiscard(s,close)}}); // Escape
+  s.querySelector('.buttons:last-child>.button:not(.filled)')?.addEventListener('click',e=>{if(changed){e.preventDefault();e.stopImmediatePropagation();askDiscard(s,close)}},true);
   const atTop=e=>{for(;e&&e!==s;e=e.parentElement)if(e.scrollTop>0)return false;return s.scrollTop<=0};
   s.addEventListener('touchstart',e=>{
     const t=e.touches[0],x=e.target;from=null;on=false;dy=0;
-    if(!isDialog&&wide()||e.touches.length>1||x.closest('#popMenu,#menuShade,#options')||typesText(x)&&x===document.activeElement)return;
+    if(!isDialog&&wide()||e.touches.length>1||x.closest('#popMenu,#menuShade,#options,#askBox')||typesText(x)&&x===document.activeElement)return;
     if(t.clientY-s.getBoundingClientRect().top<64||atTop(x)){from={x:t.clientX,y:t.clientY};seen=[[e.timeStamp,t.clientY]]}
   },{passive:true});
   s.addEventListener('touchmove',e=>{
@@ -1597,7 +1638,7 @@ for(const s of[...document.querySelectorAll('dialog'),$('filter')]){
     const[a,z]=[seen[0],seen.at(-1)],speed=z[0]>a[0]&&e.timeStamp-z[0]<80?(z[1]-a[1])/(z[0]-a[0]):0;
     if(t!=='touchend'||speed<-.2||!(dy>Math.min(160,s.offsetHeight*.3)||dy>40&&speed>.5))return;
     if(!changed)return close();
-    showMenu([['none','Discard changes',close,true],['none','Keep editing',()=>{}]],{center:innerWidth/2,y:s.getBoundingClientRect().top+72},'Your changes are not saved yet.');
+    setTimeout(()=>askDiscard(s,close),260); // the sheet is back in its place
   });
   s.addEventListener('click',e=>{if(Date.now()-ended<350){e.preventDefault();e.stopPropagation()}},true); // the finger that pulled does not press
 }
