@@ -1,16 +1,16 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="ios">
 <head>
 <meta charset="utf-8">
 <title>Bikeparts</title>
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-title" content="Bikeparts">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme:light)">
-<meta name="theme-color" content="#161616" media="(prefers-color-scheme:dark)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme:dark)">
 <script>if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js')</script>
 <script>try{for(const[a,b]of[["fahrradteile","bikeparts"],["bikepartsModus","bikepartsTheme"],["fahrradteileModus","bikepartsTheme"]]){const v=localStorage.getItem(a);if(v!==null){if(localStorage.getItem(b)===null)localStorage.setItem(b,v);localStorage.removeItem(a)}}const m=localStorage.bikepartsTheme;if(m==="light"||m==="dark")document.documentElement.dataset.theme=m}catch{}</script>
 <style>
@@ -120,14 +120,172 @@ select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
 @media(max-width:900px){.app{grid-template-rows:repeat(4,auto) 1fr auto auto}aside,.status{display:contents}aside>.head{padding:12px}.smallOnly,#menu{padding:0 12px}#filter{padding:0 12px 12px}main{order:1}#theme,#file{order:2;padding:12px 12px 0;border-top:1px solid var(--line)}#file{border:0;padding-bottom:24px}#menu{border-top:1px solid var(--line);padding:6px 12px}.columns{align-content:start}}
 @media(max-width:640px){.top{grid-template-columns:minmax(0,1fr)}#views{display:flex;gap:0 14px;padding:6px 12px;border-bottom:1px solid var(--line)}#totals{padding:12px;margin:0;border:0}}
 @media(pointer:coarse){input,select,textarea{font-size:16px}#options div{padding:10px}.photoTools>*{padding:6px 0}}
+/* iPhone look of the installed app. Only used in app/, build.py adds the class "ios" to <html>. */
+:root.ios{--fill:light-dark(#f2f2f7,#1c1c1e);--glass:light-dark(rgb(255 255 255/.72),rgb(44 44 46/.72));--ease:cubic-bezier(.32,.72,0,1)}
+:root.ios body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+.phone{display:none}
+@media(max-width:900px){:root.ios{
+  --bg:light-dark(#fff,#000);--ink:light-dark(#000,#fff);--dim:light-dark(#6e6e73,#98989f);--line:light-dark(#d8d8dc,#38383a);
+  --top:env(safe-area-inset-top,0px);--bottom:max(env(safe-area-inset-bottom,0px),12px);
+  & body{font-size:17px;line-height:1.3;letter-spacing:-.01em;-webkit-user-select:none;user-select:none;-webkit-text-size-adjust:100%}
+  & :is(input,textarea){-webkit-user-select:text;user-select:text}
+  & :is(input:not([type=checkbox]),select,textarea){font-size:17px}
+  &:has(dialog[open],aside.open){overflow:hidden}
+  & .app{display:block;padding-bottom:calc(var(--bottom) + 84px)}
+  & main{display:block;border:0}
+  & :is(.smallOnly,#menu,#totals,.top>:last-child){display:none}
+  &[data-tab] .head{display:none}
+
+  /* Start screen */
+  &:not([data-tab]) .head{padding:calc(var(--top) + 72px) 20px 0;font-size:34px;line-height:1.15;letter-spacing:-.02em}
+  &:not([data-tab]) .head span{font-size:17px;letter-spacing:0}
+  & .start{padding:24px 20px}
+  & .start .buttons{flex-direction:column;align-items:stretch;gap:12px;padding-top:8px}
+  & .button{border:0;border-radius:999px;background:var(--fill);color:var(--ink);min-height:50px;padding:0 20px;text-align:center;font-weight:500}
+  & .button.filled{background:var(--ink);color:var(--bg)}
+
+  /* Navigation bar with large title */
+  &[data-tab] #navbar{display:flex;position:sticky;top:0;z-index:4;align-items:center;gap:10px;height:calc(var(--top) + 60px);padding:var(--top) 16px 0}
+  & #navbar::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:0;background:var(--bg);transition:opacity .2s}
+  &.scrolled #navbar::before,&.scrolled #smallTitle{opacity:1}
+  & #smallTitle{flex:1;text-align:center;font-weight:600;padding-left:54px;opacity:0;transition:opacity .2s}
+  &[data-tab=settings] #navbar .round{visibility:hidden}
+  & .round{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;color:var(--ink);position:relative}
+  & :is(.round,#tabs){background:var(--glass);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);box-shadow:0 0 0 .5px light-dark(rgb(0 0 0/.08),rgb(255 255 255/.14)),0 6px 24px rgb(0 0 0/.1)}
+  & #filterBtn.on::after{content:"";position:absolute;top:9px;right:9px;width:8px;height:8px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 2px var(--bg)}
+  & svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  & :is(.round,#tabs button,.button,#save){transition:transform .25s var(--ease),opacity .15s}
+  & :is(.round,.button,#save):active{transform:scale(.95);opacity:.7}
+  &[data-tab] #largeTitle{display:block;padding:0 16px 10px}
+  & #largeTitle h1{font-size:34px;line-height:1.2;letter-spacing:-.02em}
+  & #largeTitle p{margin:2px 0 0;color:var(--dim);font-size:15px}
+  & .search{display:block;width:calc(100% - 32px);height:38px;margin:0 16px 12px;padding:0 10px 0 34px;border:0;border-radius:12px;background:var(--fill) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238e8e93' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='m15.5 15.5 5 5'/%3E%3C/svg%3E") 9px 50%/19px no-repeat}
+
+  /* Segmented controls */
+  & .top{display:none;border:0;padding:0 16px 6px}
+  &[data-tab=parts] .top{display:block}
+  & :is(#views,#theme){display:flex;gap:0;padding:2px;margin:0;border:0;border-radius:10px;background:var(--fill)}
+  & :is(#views,#theme) button{flex:1;min-height:32px;text-align:center;font-size:14px;font-weight:500;color:var(--ink);border-radius:8px}
+  & :is(#views,#theme) [aria-pressed=true]{background:light-dark(#fff,#636366);box-shadow:0 1px 4px rgb(0 0 0/.12)}
+  & #views :is([data-v=build],[data-v=tools]){display:none}
+
+  /* Lists */
+  & .columns{display:block;overflow:visible}
+  & .columns section{display:block;margin:0;padding:0 0 22px;border:0}
+  & .groupTitle{position:sticky;top:calc(var(--top) + 60px);z-index:3;align-items:baseline;padding:10px 16px 8px;font-size:20px;letter-spacing:-.015em;background:var(--bg)}
+  & .groupTitle>span{font-size:15px;font-weight:400;color:var(--dim)}
+  & .groupTitle button{font-size:15px;padding:6px 10px;margin:-6px 0}
+  & .groupNotes{margin:-4px 16px 8px;font-size:15px}
+  & .row{position:relative;grid-template-columns:minmax(0,1fr) auto 8px;gap:1px 10px;align-items:center;min-height:60px;padding:9px 16px;border:0;transition:background .3s}
+  & .row::before{content:"";position:absolute;top:0;left:16px;right:0;border-top:.5px solid var(--line)}
+  & .row:active{background:var(--fill);transition:none}
+  & .row.title{display:none}
+  & .row>:nth-child(1){grid-area:1/1}
+  & .row>:nth-child(2){grid-area:2/1;font-size:15px}
+  & .row>:nth-child(3){grid-area:2/2;font-size:15px}
+  & .row>:nth-child(4){grid-area:1/2}
+  & button.row:hover>:not(:first-child){color:var(--dim)}
+  & :is(.row,#file button:not(#save))::after{content:"";width:8px;height:8px;border:solid light-dark(#c4c4c7,#5a5a5e);border-width:2px 2px 0 0;transform:rotate(45deg) translate(-2px,2px)}
+  & .row::after{grid-area:1/3/3/4}
+  & .nothing{padding:48px 32px;text-align:center;color:var(--dim)}
+
+  /* Settings */
+  & :is(#theme,#file){display:none}
+  &[data-tab=settings]{& :is(main,#search){display:none}& #theme{display:flex;margin:10px 16px 24px}& #file{display:block;padding:0;border:0}}
+  & #file button:not(#save,[hidden]){display:flex;align-items:center;justify-content:space-between;width:100%;min-height:50px;padding:0 18px 0 16px;color:var(--ink);background:linear-gradient(var(--line),var(--line)) 16px 0/100% .5px no-repeat}
+  & #file button:not(#save):active{background-color:var(--fill)}
+  & #status{display:block;padding:14px 16px;font-size:13px;border-top:.5px solid var(--line)}
+  & .links #save{display:block;width:calc(100% - 32px);min-height:50px;margin:8px 16px;border:0;border-radius:999px;background:var(--fill);color:var(--ink);font-weight:500}
+  & .links #save.dirty{background:var(--ink);color:var(--bg)}
+
+  /* Tab bar */
+  &[data-tab] #tabs{display:flex;position:fixed;z-index:5;left:50%;bottom:var(--bottom);width:min(calc(100% - 40px),380px);padding:4px;border-radius:999px;transform:translateX(-50%)}
+  & #tabs button{flex:1;display:grid;justify-items:center;gap:1px;padding:7px 0 6px;border-radius:999px;font-size:11px;font-weight:500;letter-spacing:0;color:var(--dim)}
+  & #tabs [aria-current]{color:var(--ink);background:light-dark(rgb(0 0 0/.06),rgb(255 255 255/.12))}
+  & #tabs button:active{transform:scale(.94)}
+
+  /* Sheets */
+  & :is(dialog,#filter){--bg:light-dark(#fff,#1c1c1e);--fill:light-dark(#f2f2f7,#2c2c2e);position:fixed;inset:auto 0 0;z-index:20;display:none;width:100%;max-width:none;height:calc(100dvh - var(--top) - 12px);max-height:none;margin:0;padding:0;border:0;border-radius:28px 28px 0 0;background:var(--bg);overflow:hidden auto;overscroll-behavior:contain;transform:translateY(100%);transition:transform .42s var(--ease),display .42s allow-discrete,overlay .42s allow-discrete}
+  & :is(dialog[open],.open #filter){display:block;transform:none;@starting-style{transform:translateY(100%)}}
+  & .dragging{transition:none!important}
+  & dialog::backdrop,& #shade{background:rgb(0 0 0/.32)}
+  & dialog[open]::backdrop{animation:fade .3s}
+  & .open~#shade{display:block;position:fixed;inset:0;z-index:19;animation:fade .3s}
+  & #photoField:focus-within{outline:0}
+  & dialog>:is(form,.in){display:grid;grid-template-columns:1fr auto 1fr;padding:0 0 calc(var(--bottom) + 24px)}
+  & dialog>:is(form,.in)>*{grid-column:1/-1}
+  & dialog>:is(form,.in)>.buttons:last-child{display:contents}
+  & dialog>:is(form,.in)>h2,& dialog>:is(form,.in)>.buttons:last-child>.button{grid-row:1;position:sticky;top:0;z-index:2;height:64px;min-height:0;margin:0;padding:8px 0 0;background:var(--bg);border-radius:0;display:grid;align-items:center;font-size:17px;transform:none}
+  & dialog>:is(form,.in)>h2{grid-column:2;font-weight:600;text-align:center;white-space:nowrap}
+  & dialog>:is(form,.in)>.buttons:last-child>.button{grid-column:1;padding-left:20px;color:var(--ink);font-weight:400;text-align:left;border-radius:28px 0 0}
+  & dialog>:is(form,.in)>.buttons:last-child>.button.filled{grid-column:3;padding:8px 20px 0 0;font-weight:600;text-align:right;border-radius:0 28px 0 0}
+  & dialog>:is(form,.in)>.buttons:last-child>.button:disabled{color:var(--dim);opacity:1}
+  & :is(dialog h2,#sheetHead)::before{content:"";position:absolute;top:6px;left:50%;width:36px;height:5px;margin-left:-18px;border-radius:3px;background:light-dark(#c7c7cc,#545458)}
+  & dialog>*>:is(p,.scroll,#importError){margin:8px 20px}
+  & dialog>*>.buttons:not(:last-child){padding:8px 20px 14px!important}
+  & #text{width:calc(100% - 40px);margin:0 20px;border:0;border-radius:12px;padding:12px;background:var(--fill)}
+  & #mapping{padding:0 0 12px}& #mapping>:is(p,.scroll){margin:12px 20px}
+  & .fields{display:grid;grid-template-columns:minmax(0,1fr)}
+  & .field{grid-template-columns:116px minmax(0,1fr);min-height:48px;margin-left:20px;padding-right:20px;border-top:.5px solid var(--line)}
+  & .field.wide{grid-column:auto}
+  & .field :is(input,select,textarea){height:47px}
+  & .field textarea{height:76px;padding-top:12px;resize:none}
+  & .field:has(textarea){align-items:start}& .field:has(textarea)>span{padding-top:12px}
+  & .field:has([data-list],select)::after{right:22px;border-color:light-dark(#b0b0b5,#77777c);border-width:0 1.5px 1.5px 0}
+  & #photoHint{font-size:15px}
+  & .photoTools{gap:8px}
+  & .photoTools>:is(a,button){padding:8px 14px;border-radius:999px;background:var(--fill);color:var(--ink);font-size:15px}
+  & .filledPhoto{grid-template-columns:minmax(0,1fr);border:0;padding-bottom:12px}
+  & .filledPhoto img{border-radius:16px}
+  & .filledPhoto .photoTools{justify-content:center;padding-top:4px}
+  & :is(#deletePart,#dissolveBuild,#b-sum){grid-column:1/-1}
+  & :is(#deletePart,#dissolveBuild){width:calc(100% - 40px);min-height:50px;margin:20px 20px 0;border-radius:999px;background:var(--fill);color:light-dark(#d70015,#ff6961);text-align:center}
+  & #b-sum{padding:12px 20px 0;font-size:15px}
+  & #b-search{width:calc(100% - 40px);margin:16px 20px 8px}
+  & #b-list{max-height:none;margin:0;border:0;padding-left:20px}
+  & #b-list .opt{grid-template-columns:36px minmax(0,1fr) auto;gap:0;column-gap:0;border:0;border-top:.5px solid var(--line);min-height:56px;padding:8px 20px 8px 0}
+  & #b-list .opt>input{grid-row:1/3}& #b-list .opt>:nth-child(2){grid-area:1/2;color:var(--ink)}& #b-list .opt>:nth-child(3){grid-area:2/2;font-size:15px}& #b-list .opt>:nth-child(4){grid-area:1/3/3/4;padding-left:12px}
+  & .opt input{width:22px;height:22px;border:1.5px solid light-dark(#c4c4c7,#5a5a5e);border-radius:50%}
+  & .opt input:checked{border-color:var(--ink);background:var(--ink)}
+  & .opt input:checked::after{content:"";display:block;width:5px;height:10px;margin:2px 0 0 6px;border:solid var(--bg);border-width:0 2px 2px 0;transform:rotate(45deg)}
+
+  /* Filter sheet */
+  & #filter{padding:0 20px}& #filter>details{margin-bottom:calc(var(--bottom) + 24px)}
+  & #sheetHead{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;position:sticky;top:0;z-index:2;height:64px;padding-top:8px;background:var(--bg)}
+  & #sheetHead b{font-weight:600}& #sheetHead button{padding:10px 0}& #sheetHead #filterDone{grid-column:3;text-align:right;font-weight:600}
+  & #filter p:has(#reset){position:sticky;bottom:0;margin:0 -20px;padding:12px 20px calc(var(--bottom) + 8px);background:var(--bg)}
+  & #filter p:has(#reset[hidden]){display:none}
+  & #reset{width:100%;min-height:50px;border-radius:999px;background:var(--fill);color:var(--ink);text-align:center}
+  & #filter details,& .sort{border:0;border-top:.5px solid var(--line)}
+  & .sort{align-items:center;min-height:50px;padding:0}& .sort select{color:var(--dim)}
+  & summary{align-items:center;min-height:50px;padding:0;font-weight:600}
+  & summary::after{content:"";width:8px;height:8px;margin-right:5px;border:solid light-dark(#b0b0b5,#77777c);border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform .25s var(--ease)}
+  & details[open]>summary::after{content:"";transform:rotate(45deg)}
+  & #filter .opt{grid-template-columns:36px minmax(0,1fr) auto;min-height:44px;padding:0;color:var(--ink)}
+  & #filter .opt>:last-child{color:var(--dim)}
+  & #filter .list button{min-height:44px}
+  & .priceRange{align-items:center;padding-bottom:16px}
+  & .priceRange input{height:44px;border:0;border-radius:12px;padding:0 12px;background:var(--fill)}
+
+  & #options{z-index:30;border:0;border-radius:16px;background:light-dark(#fff,#2c2c2e);box-shadow:0 0 0 .5px light-dark(rgb(0 0 0/.1),rgb(255 255 255/.14)),0 10px 40px rgb(0 0 0/.18)}
+  & #options div{padding:12px 16px;color:var(--ink)}& #options div+div{border-top:.5px solid var(--line)}& #options div:active{background:var(--fill)}
+  & #toast{bottom:calc(var(--bottom) + 80px);width:max-content;border-radius:22px;padding:12px 18px;font-size:15px}
+  & #toast button{opacity:1;font-weight:600}
+}}
+@keyframes fade{from{opacity:0}}
+@media(prefers-reduced-motion:reduce){:root.ios *,:root.ios ::before,:root.ios ::backdrop{transition:none!important;animation:none!important}}
+
 </style>
 </head>
 <body>
 <div class="app">
+<header id="navbar" class="phone"><span id="smallTitle" aria-hidden="true"></span><button id="filterBtn" class="round" aria-label="Filter and sort" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg></button><button id="addBtn" class="round" aria-label="Add part"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></header>
+<div id="largeTitle" class="phone"><h1 id="titleText"></h1><p id="subtitle"></p></div>
 <aside id="sidebar">
   <h1 class="head">Bikeparts<br><span class="dim" id="count">Overview</span></h1>
   <button class="smallOnly" id="filterToggle" aria-expanded="false">Filter and search</button>
   <div id="filter" hidden>
+    <div id="sheetHead" class="phone"><b style="grid-column:2">Filter</b><button id="filterDone">Done</button></div>
     <input class="search" id="search" type="search" placeholder="Search" aria-label="Search">
     <label class="sort"><span>Sort</span><select id="sort"><option value="part">By part</option><option value="brand">By brand</option><option value="priceDown">Price, high to low</option><option value="priceUp">Price, low to high</option><option value="recent">Recently added</option></select></label>
     <div id="facets"></div>
@@ -140,6 +298,8 @@ select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
     <div id="file" hidden><button id="importExcel">Import from Excel</button><button id="csv">Export CSV for Excel</button><button id="changeFolder" hidden>Change folder</button><button id="openOther">Open another file</button><span id="status" class="dim" role="status"></span><button id="save" hidden>Save file</button></div>
   </div>
 </aside>
+<div id="shade" class="phone"></div>
+<nav id="tabs" class="phone" aria-label="Sections"><button data-tab="parts"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2"/><path d="M12 3.5V10M12 14v6.5M3.5 12H10M14 12h6.5"/></svg><span>Parts</span></button><button data-tab="build"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="16" r="3.8"/><circle cx="18.5" cy="16" r="3.8"/><path d="M5.5 16 9 8.5h7L11.5 16zM9 8.5l2.5 7.5M18.5 16 15.5 6H18M7.5 6.5h3"/></svg><span>Builds</span></button><button data-tab="tools"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-8 8l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 8-8z"/></svg><span>Tools</span></button><button data-tab="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h9M19 8h1M4 16h1M11 16h9"/><circle cx="16" cy="8" r="2.6"/><circle cx="8" cy="16" r="2.6"/></svg><span>Settings</span></button></nav>
 <main>
   <div class="top" id="top" hidden>
     <div class="links" id="views"><button data-v="group">By group</button><button data-v="brand">By brand</button><button data-v="build">Builds</button><button data-v="tools">Tools</button></div>
@@ -242,6 +402,7 @@ const isImage=s=>typeof s==='string'&&/^data:image\/(jpeg|png|webp);base64,[\w+/
 const APP=true;
 const TOUCH=matchMedia('(pointer:coarse)').matches;
 const DIRECT=!APP&&'showOpenFilePicker'in window&&window.self===window.top;
+let onRender=null;
 let data=null,handle=null,folder=null,stamp=0,queue=Promise.resolve(),dirty=false;
 // Browser storage: m is 'get', 'put' or 'delete'
 const idb=(m,k,v)=>new Promise(r=>{try{const o=indexedDB.open('bikeparts',1);o.onupgradeneeded=()=>o.result.createObjectStore('s');o.onerror=()=>r();o.onsuccess=()=>{try{const t=o.result.transaction('s',m==='get'?'readonly':'readwrite'),q=m==='put'?t.objectStore('s').put(v,k):t.objectStore('s')[m](k);t.oncomplete=()=>{o.result.close();r(m==='get'?q.result:true)};t.onabort=()=>r()}catch{r()}}}catch{r()}});
@@ -365,7 +526,7 @@ const openFile=attempt(async()=>{
       if(APP&&data?.parts.length&&!confirm(`Replace the ${plural(data.parts.length,'item')} in this app with the ${plural(d.parts.length,'item')} from the file?`))return;
       await queue;data=d;
       const ok=await idb('put','data',serialize());
-      if(APP){dirty=!ok;await setBackup({at:i.files[0].lastModified||Date.now(),changes:0});if(!ok)notify('Saving failed. There may not be enough space on this device.')}
+      if(APP){dirty=!ok;await setBackup({at:i.files[0].lastModified||Date.now(),changes:0});notify(ok?`${plural(d.parts.length,'item')} opened.`:'Saving failed. There may not be enough space on this device.')}
       else dirty=isOld(t);
       showApp()});
     i.click()}});
@@ -460,6 +621,7 @@ function render(){
     const build=view==='build'&&data.builds.find(b=>b.name===k);
     return`<section><div class="groupTitle"><h2>${esc(k)}${build?`<button class="dim" data-build="${esc(k)}">Edit</button>`:''}</h2><span>${t.length?money(sum(t,'price')):''}</span></div>${build&&build.notes?`<p class="dim groupNotes">${esc(build.notes)}</p>`:''}${head}${rows}</section>`}).join('')
     ||`<p class="nothing">${u.length?`No ${noun()}s match these filters.`:`No ${noun()}s yet. Add one from the menu at the bottom left, or import your Excel sheet.`}</p>`;
+  onRender?.();
 }
 $('facets').addEventListener('change',e=>{const k=e.target.dataset.f;if(!k)return;const v=e.target.value;f[k]=e.target.checked?[...f[k],v]:f[k].filter(x=>x!==v);render()});
 $('facets').addEventListener('click',e=>{const k=e.target.dataset.all;if(k){all[k]=!all[k];facets()}});
@@ -595,7 +757,7 @@ async function loadPhoto(blob,job=++photoJob){
     c.width=Math.max(1,Math.round(b.width*s));c.height=Math.max(1,Math.round(b.height*s));
     const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(b,0,0,c.width,c.height);
     if(job!==photoJob)return;
-    photo=c.toDataURL('image/jpeg',.82);showPhoto();hint('');
+    photo=c.toDataURL('image/jpeg',.82);showPhoto();hint('');$('form').dispatchEvent(new Event('change'));
   }catch{if(job===photoJob)hint('This image can’t be read. Please use a JPG or PNG.')}
 }
 // Takes an image from the clipboard or from drag and drop. Returns false if there is none.
@@ -722,6 +884,52 @@ $('importOk').onclick=()=>{
 };
 $('csv').onclick=()=>{const q=v=>{v=str(v);if(/^[=+@-]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'},K=['part','group','brand','model','build','condition','year','paid','price','notes'];
   download('\ufeff'+['Part;Group;Brand;Model;Build;Condition;Year;Paid;Price;Notes',...data.parts.map(p=>K.map(k=>k==='paid'||k==='price'?fieldNumber(p[k]).replace('.',','):q(p[k])).join(';'))].join('\r\n'),'text/csv','bike-parts.csv')};
+/* ---------- iPhone look of the installed app (only in app/) ---------- */
+{
+const root=document.documentElement,TITLES={parts:'Parts',build:'Builds',tools:'Tools',settings:'Settings'};
+let settings=false,lastParts=view==='brand'?'brand':'group';const scrolled={};
+const tabNow=()=>settings?'settings':view==='build'||view==='tools'?view:'parts';
+$('filter').before($('search')); // the search stays visible, the filters move into a sheet
+$('search').hidden=true;
+$('importTitle').textContent='Excel'; // leaves room for the import button
+onRender=()=>{
+  const tab=tabNow();if(tab==='parts')lastParts=view;
+  root.dataset.tab=tab;$('search').hidden=false;
+  $('search').placeholder=tab==='tools'?'Search tools':'Search parts';
+  $('titleText').textContent=$('smallTitle').textContent=TITLES[tab];
+  const shown=scope().filter(p=>matches(p));
+  $('subtitle').textContent=tab==='settings'?'Bikeparts':$('count').textContent+(shown.length?' · '+money(sum(shown,'price')):'');
+  for(const b of $('tabs').children)b.dataset.tab===tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');
+  $('addBtn').setAttribute('aria-label',{tools:'Add tool',build:'Add build'}[tab]||'Add part');
+  const {q,...rest}=f;$('filterBtn').classList.toggle('on',Object.values(rest).some(v=>v.length));
+  $('filterDone').textContent=`Show ${shown.length}`;
+};
+$('tabs').onclick=e=>{
+  const tab=e.target.closest('button')?.dataset.tab,old=tabNow();if(!tab)return;
+  if(tab===old)return scrollTo({top:0,behavior:'smooth'});
+  scrolled[old]=scrollY;settings=tab==='settings';
+  if(!settings)setView(tab==='parts'?lastParts:tab);
+  render();scrollTo(0,scrolled[tab]||0);
+};
+$('addBtn').onclick=()=>$({tools:'addTool',build:'addBuild'}[tabNow()]||'addPart').click();
+const sheet=open=>{$('sidebar').classList.toggle('open',open);$('filterBtn').setAttribute('aria-expanded',open)};
+$('filterBtn').onclick=()=>{$('filter').scrollTop=0;sheet(true)};
+$('filterDone').onclick=$('shade').onclick=()=>sheet(false);
+addEventListener('keydown',e=>{if(e.key==='Escape'&&$('sidebar').classList.contains('open'))sheet(false)});
+new IntersectionObserver(([e])=>root.classList.toggle('scrolled',!e.isIntersecting),{rootMargin:'-70px 0px 0px'}).observe($('titleText'));
+
+// Sheets close when their header is pulled down, unless something was typed
+for(const s of[...document.querySelectorAll('dialog'),$('filter')]){
+  let start=null,dy=0,changed=false;
+  const isDialog=s.tagName==='DIALOG';
+  for(const t of['input','change'])s.addEventListener(t,()=>{changed=isDialog});
+  s.addEventListener('close',()=>{changed=false});
+  s.addEventListener('touchstart',e=>{const t=e.touches[0];start=innerWidth<=900&&e.touches.length===1&&t.clientY-s.getBoundingClientRect().top<64?t.clientY:null;dy=0},{passive:true});
+  s.addEventListener('touchmove',e=>{if(start===null)return;e.preventDefault();dy=Math.max(0,e.touches[0].clientY-start);s.classList.add('dragging');s.style.transform=`translateY(${changed?dy**.7:dy}px)`},{passive:false});
+  for(const t of['touchend','touchcancel'])s.addEventListener(t,()=>{if(start===null)return;start=null;s.classList.remove('dragging');s.style.transform='';if(dy>110&&!changed&&t==='touchend')isDialog?s.close():sheet(false)});
+}
+}
+
 init();
 }
 </script>
