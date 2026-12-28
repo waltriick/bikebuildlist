@@ -201,7 +201,7 @@ select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
   & .row{position:relative;grid-template-columns:minmax(0,1fr) auto 8px;gap:1px 10px;align-items:center;min-height:60px;padding:9px 14px;border:0;background:var(--fill);transition:background .3s,transform .28s var(--ease);touch-action:pan-y;-webkit-touch-callout:none}
   & .row.title+.row,& .row.title+.row::before{border-radius:14px 14px 0 0}& .row:last-child{border-radius:0 0 14px 14px}& .row.title+.row:last-child{border-radius:14px}
   & .row::before{content:"";position:absolute;top:0;left:14px;right:0;border-top:.5px solid var(--line)}& .row.title+.row::before{display:none}
-  & .row:active,& .row.selected{background:var(--press);transition:none}
+  & .row.pressed{background:var(--press)}
   & .row.title{display:none}
   & .row>:nth-child(1){grid-area:1/1}
   & .row>:nth-child(2){grid-area:2/1;font-size:calc(15*var(--u))}
@@ -364,6 +364,7 @@ select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
   & #titleNote:not(:empty){display:block;white-space:pre-line}
   &:not([data-pick=all]) .top,&[data-tab] #trashRow{display:none}
   &[data-pick=group] .groupTitle{display:none}
+  & .row.selected{background:var(--press);transition:none} /* only where the part is shown next to the list */
   & .row::after{display:none}& .row{grid-template-columns:minmax(0,1fr) auto}
   & #detail .acts{display:flex;justify-content:flex-end;gap:8px;margin-bottom:16px}& #detail .acts .button{min-height:44px;padding:0 18px}
   & #detail img{display:block;max-width:100%;max-height:46vh;margin:0 auto 24px;border-radius:14px}
@@ -1260,17 +1261,21 @@ function startSwipe(t){
   row.closest('section').prepend(bar);row.classList.add('moving');
   bar.offsetWidth;return{row,bar,s,at:0};
 }
+// A row lights up when the finger rests on it or taps, not when it only starts to scroll
+let lit=null,litTimer;
+function light(row,after,off){clearTimeout(litTimer);if(lit&&lit!==row||!row){lit?.classList.remove('pressed');lit=null}if(row)litTimer=setTimeout(()=>{lit=row;row.classList.add('pressed');if(off)litTimer=setTimeout(light,off)},after)}
 $('columns').addEventListener('touchstart',e=>{
-  clearTimeout(hold);touch=null;
+  clearTimeout(hold);touch=null;light();
   if(e.target.closest('.swipeBar'))return;
   const row=e.target.closest(ROWS),t=e.touches[0];
   if(openRow&&openRow.row!==row){closeRow();muted=Date.now();return}
   if(!row||e.touches.length>1||t.clientX<20)return;
-  touch={row,x:t.clientX,y:t.clientY,base:openRow?openRow.at:0,at:0,on:false,seen:[]};
-  hold=setTimeout(()=>{if(!touch||touch.on)return;const at={x:touch.x-60,y:touch.y+12};touch=null;closeRow();muted=Date.now()+1e5;partMenu(row,at)},480);
+  touch={row,x:t.clientX,y:t.clientY,base:openRow?openRow.at:0,at:0,on:false,seen:[]};light(row,110);
+  hold=setTimeout(()=>{if(!touch||touch.on)return;const at={x:touch.x-60,y:touch.y+12};touch=null;light();closeRow();muted=Date.now()+1e5;partMenu(row,at)},480);
 },{passive:true});
 $('columns').addEventListener('touchmove',e=>{
   if(!touch)return;const t=e.touches[0],dx=t.clientX-touch.x,dy=t.clientY-touch.y;
+  if(Math.hypot(dx,dy)>4)light();
   if(!touch.on){
     if(Math.abs(dy)>8&&Math.abs(dy)>=Math.abs(dx)){clearTimeout(hold);touch=null;return}
     if(Math.abs(dx)<9)return;
@@ -1284,7 +1289,7 @@ $('columns').addEventListener('touchmove',e=>{
 },{passive:false});
 for(const t of['touchend','touchcancel'])$('columns').addEventListener(t,e=>{
   clearTimeout(hold);if(muted>Date.now())muted=Date.now();
-  if(!touch)return;const m=touch;touch=null;if(!m.on)return;
+  if(!touch){light();return}const m=touch;touch=null;if(!m.on){const c=e.changedTouches[0];t==='touchend'&&Math.hypot(c.clientX-m.x,c.clientY-m.y)<=4?light(m.row,0,160):light();return}
   muted=Date.now();const o=openRow,p=partOf(m.row),lead=m.at>0,dir=lead?1:-1,list=lead?o.s.lead:o.s.trail,open=slot()*list.length;
   const[a,z]=[m.seen[0],m.seen.at(-1)],speed=a&&z[0]>a[0]&&e.timeStamp-z[0]<80?dir*(z[1]-a[1])/(z[0]-a[0]):0; // px per ms, positive = opening
   if(t!=='touchend'||!list.length)return closeRow();
