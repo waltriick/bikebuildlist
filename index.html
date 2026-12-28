@@ -152,9 +152,8 @@ select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
   & .button.filled{background:var(--ink);color:var(--bg)}
 
   /* Navigation bar with large title */
-  &[data-tab] #navbar{display:flex;position:sticky;top:0;z-index:4;align-items:center;gap:10px;height:calc(var(--top) + 60px);padding:var(--top) 16px 0}
-  & #navbar::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:0;background:var(--bg);transition:opacity .2s}
-  &.scrolled #navbar::before,&.scrolled #smallTitle{opacity:1}
+  &[data-tab] #navbar{display:flex;position:sticky;top:0;z-index:4;align-items:center;gap:10px;height:calc(var(--top) + 60px);padding:var(--top) 16px 0;background-color:var(--bg)} /* must stay opaque: iOS takes the colour of the status bar from here */
+  &.scrolled #smallTitle{opacity:1}
   & #smallTitle{flex:1;text-align:center;font-weight:600;padding-left:54px;opacity:0;transition:opacity .2s}
   &[data-tab=settings] #navbar .round:not(#sideBtn){visibility:hidden}
   & .round{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;color:var(--ink);position:relative}
