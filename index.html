@@ -287,7 +287,7 @@ select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
   & #f-njs.drawn{position:relative;width:51px;height:31px;border:0;border-radius:99px;background:light-dark(#dcdce0,#48484a);transition:background .25s}
   & #f-njs.drawn::before{content:"";position:absolute;inset:2px auto 2px 2px;width:27px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgb(0 0 0/.2);transition:transform .3s var(--spring)}
   & #f-njs.drawn:checked{background:light-dark(#34c759,#30d158)}& #f-njs.drawn:checked::before{transform:translateX(20px)}
-  & .njs{fill:currentColor;stroke:none;width:calc(17*var(--u));height:calc(17*var(--u));vertical-align:-.18em}& #detail>h2 .njs{width:.95em;height:.95em}
+  & .njs{fill:currentColor;stroke:none;width:calc(17*var(--u));height:calc(17*var(--u));vertical-align:-.18em}
   & dialog :is(input,textarea,select){scroll-margin:72px 0 16px}
   & .field textarea{height:max(76px,calc(76*var(--u)));padding-top:12px;resize:none}
   & .field:has(textarea){align-items:start}& .field:has(textarea)>span{padding-top:12px}
@@ -742,7 +742,7 @@ function render(){
   $('top').dataset.n=e.length;
   $('columns').innerHTML=e.map(([k,t])=>{
     const head='<div class="row title dim"><span>'+(view==='tools'?'Tool':'Part')+'</span><span>Model</span><span>Year</span><span>Price</span></div>';
-    const rows=t.map(p=>`<button class="row${p.price==null?' empty':''}" data-id="${esc(p.id)}"><span>${esc(p.part)}${badge(p)}</span><span>${esc(name(p)||'–')}</span><span class="dim">${esc(p.year)}</span><span>${money(p.price)}</span></button>`).join('')
+    const rows=t.map(p=>`<button class="row${p.price==null?' empty':''}" data-id="${esc(p.id)}"><span>${esc(p.part)}</span><span>${esc(name(p)||'–')}${badge(p)}</span><span class="dim">${esc(p.year)}</span><span>${money(p.price)}</span></button>`).join('')
       ||(view==='build'?`<button class="row empty" data-build="${esc(k)}"><span>Empty</span><span>Assign parts</span></button>`:'');
     const build=view==='build'&&data.builds.find(b=>b.name===k);
     return`<section><div class="groupTitle"><h2>${esc(k)}${build?`<button class="dim" data-build="${esc(k)}">Edit</button>`:''}</h2><span>${t.length?money(sum(t,'price')):''}</span></div>${build&&build.notes?`<p class="dim groupNotes">${esc(build.notes)}</p>`:''}${head}${rows}</section>`}).join('')
@@ -790,7 +790,7 @@ function notify(t,button,fn,ms=8000){const[s,b]=$('toast').children;s.textConten
 
 /* ---------- Edit a part ---------- */
 $('f-group').innerHTML=Object.keys(GROUPS).map(g=>`<option>${g}</option>`).join('');
-const badge=p=>p.njs?'&nbsp;<svg class="njs" role="img" aria-label="NJS certified" viewBox="16 16 288 288" fill="currentColor"><path fill="none" stroke="currentColor" stroke-width="16" d="M167 295.3A135.5 135.5 0 1 0 90 276.2C116 290 158.5 278 158.5 232V50"/><path d="M61 93H76.5L123 190V93H138.5V233H122L77 133V233H61zM259 102C246 95.5 233 92 220 92 196 92 180 107 180 129 180 149 193 158 212 166.5L221 170.5C236 177 242.5 183 242.5 196 242.5 210 234 217 219 217 205 217 194 213 181 204.5V222C193 230 206 233 219 233 243 233 258.5 219 258.5 196 258.5 176 248 166 229 157.5L218 153C202 146 195.5 140 195.5 129 195.5 115 205 108 220 108 233 108 245 112 259 119.5z"/></svg>':'';
+const badge=p=>p.njs?'&nbsp;<svg class="njs" role="img" aria-label="NJS certified" viewBox="16 16 288 288" fill="currentColor"><path fill="none" stroke="currentColor" stroke-width="23" d="M168 292A132 132 0 1 0 92 273C117 286 158.5 275 158.5 230V50"/><path d="M61 100H83L112 164V100H133V224H112L82 158V224H61z"/><path stroke="currentColor" stroke-width="6" transform="translate(21 14)scale(.915)" d="M259 102C246 95.5 233 92 220 92 196 92 180 107 180 129 180 149 193 158 212 166.5L221 170.5C236 177 242.5 183 242.5 196 242.5 210 234 217 219 217 205 217 194 213 181 204.5V222C193 230 206 233 219 233 243 233 258.5 219 258.5 196 258.5 176 248 166 229 157.5L218 153C202 146 195.5 140 195.5 129 195.5 115 205 108 220 108 233 108 245 112 259 119.5z"/></svg>':'';
 const TEXT_FIELDS=['part','group','brand','model','build','condition','year','notes'];
 let editedPart=null,photo='';
 const SUGGEST={};
@@ -1057,7 +1057,7 @@ $('search').hidden=true;
 $('importTitle').textContent='Excel'; // leaves room for the import button
 $('file').insertAdjacentHTML('beforebegin','<div id="trashRow"><button id="openTrash">Trash<span></span></button></div>');
 
-const rowOf=(p,attr)=>`<button class="row" ${attr}="${esc(p.id)}"><span>${esc(p.part)}${badge(p)}</span><span>${esc(name(p)||'–')}</span><span class="dim">${esc(p.year)}</span><span>${money(p.price)}</span></button>`;
+const rowOf=(p,attr)=>`<button class="row" ${attr}="${esc(p.id)}"><span>${esc(p.part)}</span><span>${esc(name(p)||'–')}${badge(p)}</span><span class="dim">${esc(p.year)}</span><span>${money(p.price)}</span></button>`;
 const empty=(i,title,text,button='')=>`<div class="emptyState">${icon(ICONS[i])}<h2>${title}</h2><p>${text}</p>${button}</div>`;
 function emptyState(){
   if(Object.values(f).some(v=>v.length))return empty('search','No results','Check the spelling or remove some filters.','<button class="button" data-do="clear">Clear filters</button>');
@@ -1132,7 +1132,7 @@ function detail(){
   if(!p){$('detail').innerHTML=place?'':empty('all','Nothing selected','Choose a part from the list.');return}
   const rows=[['Price',p.price==null?'':money(p.price)],['Group',p.group],['Brand',p.brand],['Model',p.model],['Build',isTool(p)?'':p.build||'Not installed'],['Condition',p.condition],['Year bought',p.year],['Notes',p.notes]].filter(r=>r[1]);
   $('detail').innerHTML=`<div class="acts"><button class="round" data-do="trash" aria-label="Move to trash">${icon(ICONS.trash)}</button><button class="button" data-do="edit">Edit</button></div>
-  ${p.photo?`<img src="${p.photo}" alt="${esc(p.part+' '+name(p))}">`:''}<h2>${esc(p.part)}${badge(p)}</h2><p>${esc(name(p))}</p><dl>${rows.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;
+  ${p.photo?`<img src="${p.photo}" alt="${esc(p.part+' '+name(p))}">`:''}<h2>${esc(p.part)}</h2><p>${esc(name(p))}${badge(p)}</p><dl>${rows.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;
   if(shown!==p.id){shown=p.id;for(const e of $('detail').children)if(!e.matches('.acts'))play(e,{opacity:0,transform:'translateY(8px)'},240)}
 }
 onSaved=p=>{selected=p.id;if(scopeFilter&&!scopeFilter(p))go({type:isTool(p)?'tools':'all'})};
