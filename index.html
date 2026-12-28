@@ -144,7 +144,7 @@ select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
   &:has(dialog[open],aside.open){overflow:hidden}
   &.locked body{position:fixed;left:0;right:0}
   & .app{display:block;padding-bottom:calc(var(--bar) + 96px)}
-  & :is(#nav,#detail,#sideBtn,#titleEdit,#titleNote){display:none}
+  & :is(#nav,#detail,#sideShade,#sideBtn,#titleEdit,#titleNote){display:none}
   & :is(aside,.status){display:contents}
   & main{display:block;border:0}
   & :is(.smallOnly,#menu,#totals,.top>:last-child){display:none}
@@ -400,10 +400,11 @@ select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
   &[data-tab]{
     & .app{padding:0 0 var(--bottom) var(--left)}
     & #navbar{height:56px}
+    &:is([data-tab=settings],[data-tab=trash]){& .app{right:0;width:auto;padding-right:var(--right);border:0}& #detail{display:none}}
     & #detail{padding:6px calc(max(var(--right),4px) + 16px) calc(var(--bottom) + 12px) 20px}
     & #nav{z-index:12;width:calc(var(--left) + 270px);padding:12px 10px var(--bottom) calc(var(--left) + 10px);border:0;box-shadow:0 0 40px rgb(0 0 0/.25)}
   }
-  &[data-tab]:not(.noSide) #shade{display:block;position:fixed;inset:0;z-index:11;background:rgb(0 0 0/.32);animation:fade .3s}
+  &[data-tab]:not(.noSide) #sideShade{display:block;position:fixed;inset:0;z-index:11;background:rgb(0 0 0/.32);animation:fade .3s}
   & #largeTitle h1{display:none}& #largeTitle{padding-bottom:8px!important}& #largeTitle:has(#titleEdit:not([hidden])){min-height:44px}& #titleEdit:not([hidden]){top:-8px}
   & #detail .acts{margin-bottom:4px}& #detail img{max-height:56vh;margin-bottom:16px}& #detail .emptyState{padding-top:18vh}& dl div{grid-template-columns:110px minmax(0,1fr)}
   & dialog:not(#x){width:min(600px,calc(100vw - var(--left) - var(--right) - 24px));max-height:calc(100dvh - 16px - var(--keyboard,0px))}
@@ -1149,6 +1150,10 @@ $('search').hidden=true;
 $('importTitle').textContent='Excel'; // leaves room for the import button
 $('file').insertAdjacentHTML('beforebegin','<div id="trashRow"><button id="openTrash">Trash<span></span></button></div>');
 
+// Next to the list, not inside it: Safari on the iPhone cuts off fixed elements at the edge of a scrolling box
+APP_BOX.insertAdjacentHTML('afterend','<div id="sideShade"></div>');APP_BOX.after($('nav'),$('detail'));
+$('sideShade').onclick=()=>showSide(false);
+
 const rowOf=(p,attr)=>`<button class="row" ${attr}="${esc(p.id)}"><span>${esc(p.part)}</span><span>${esc(name(p)||'–')}${badge(p)}</span><span class="dim">${esc(p.year)}</span><span>${money(p.price)}</span></button>`;
 const empty=(i,title,text,button='')=>`<div class="emptyState">${icon(i)}<h2>${title}</h2><p>${text}</p>${button}</div>`;
 function emptyState(){
@@ -1219,7 +1224,8 @@ function sidebar(){
 }
 let shown=null;
 function detail(){
-  const p=place?null:scope().find(x=>x.id===selected);
+  let p=place?null:scope().find(x=>x.id===selected);
+  if(!p&&!place&&wide()){const first=$('columns').querySelector('[data-id]');if(first){selected=first.dataset.id;p=data.parts.find(x=>x.id===selected)}}
   for(const r of $('columns').querySelectorAll('.row'))r.classList.toggle('selected',!!p&&r.dataset.id===selected);
   if(!p){$('detail').innerHTML=place?'':empty('all','Nothing selected','Choose a part from the list.');return}
   const rows=[['Price',p.price==null?'':money(p.price)],['Group',p.group],['Brand',p.brand],['Model',p.model],['Build',isTool(p)?'':p.build||'Not installed'],['Condition',p.condition],['Year bought',p.year],['Notes',p.notes]].filter(r=>r[1]);
@@ -1230,12 +1236,13 @@ function detail(){
 onSaved=p=>{selected=p.id;if(scopeFilter&&!scopeFilter(p))go({type:isTool(p)?'tools':'all'})};
 $('buildForm').addEventListener('submit',()=>{lastBuild=$('b-name').value.trim()},true);
 $('nav').onclick=e=>{
+  if($('sidebar').classList.contains('open'))return sheet(false);
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.do)return openBuildDialog();
   go({type:b.dataset.type,...'value'in b.dataset?{value:b.dataset.value}:{}});selected=null;render();APP_BOX.scrollTop=0;
   if(shortQuery.matches)showSide(false);
 };
-$('detail').onclick=e=>{const p=data.parts.find(x=>x.id===selected),a=e.target.closest('[data-do]')?.dataset.do;if(p&&a)act(a,p)};
+$('detail').onclick=e=>{if($('sidebar').classList.contains('open'))return sheet(false);const p=data.parts.find(x=>x.id===selected),a=e.target.closest('[data-do]')?.dataset.do;if(p&&a)act(a,p)};
 $('titleEdit').onclick=()=>openBuildDialog(pick.value);
 const showSide=on=>{root.classList.toggle('noSide',!on);if(!shortQuery.matches)try{on?localStorage.removeItem('bikebuildlistSidebar'):localStorage.bikebuildlistSidebar='hidden'}catch{}};
 $('sideBtn').onclick=()=>showSide(root.classList.contains('noSide'));
@@ -1260,8 +1267,8 @@ $('addBtn').onclick=()=>{
 $('emptyBtn').onclick=()=>{if(confirm(`Delete ${plural(trash().length,'item')} forever? This can’t be undone.`))update(d=>{d.trash=[]})};
 const sheet=open=>{$('sidebar').classList.toggle('open',open);$('filterBtn').setAttribute('aria-expanded',open)};
 $('filterBtn').onclick=()=>{$('filter').scrollTop=0;sheet(!$('sidebar').classList.contains('open'))};
-$('filterDone').onclick=$('shade').onclick=()=>{sheet(false);if(shortQuery.matches)showSide(false)};
-addEventListener('keydown',e=>{if(e.key==='Escape')$('shade').click()});
+$('filterDone').onclick=$('shade').onclick=()=>sheet(false);
+addEventListener('keydown',e=>{if(e.key==='Escape'){sheet(false);if(shortQuery.matches)showSide(false)}});
 
 /* ---------- Actions on a part ---------- */
 const change=(p,fn)=>update(d=>{const q=d.parts.find(x=>x.id===p.id);if(q)fn(q)});
