@@ -601,9 +601,16 @@ function status(){
   if(APP)$('save').classList.toggle('dirty',dirty||backupDue());
   $('changeFolder').hidden=!DIRECT;
 }
-function update(fn){
+// Every part remembers when it was last changed, so that a backup can be compared with the library
+const partTime=p=>Date.parse(p.changed)||Date.parse(p.added)||0;
+const samePart=(a,b)=>[...new Set([...Object.keys(a),...Object.keys(b)])].every(k=>['changed','added','trashedAt'].includes(k)||(a[k]||a[k]===0?a[k]:'')===(b[k]||b[k]===0?b[k]:''));
+function stampChanges(before){
+  const old=new Map(before.map(p=>[p.id,p])),now=new Date().toISOString();
+  for(const p of data.parts){const o=old.get(p.id);if(!o)continue;if(!samePart(o,p))p.changed=now;else if(o.changed)p.changed=o.changed}
+}
+function update(fn,stamp=true){
   queue=queue.then(async()=>{
-    try{if(DIRECT)await refresh();fn(data);normalize(data);render();
+    try{if(DIRECT)await refresh();const before=[...data.parts,...data.trash||[]].map(p=>({...p}));fn(data);normalize(data);if(stamp)stampChanges(before);render();
       if(DIRECT)await write();
       else{const ok=await idb('put','data',serialize());if(!ok)notify(APP?'Saving failed. Please press “Save backup” now.':'Please press “Save file” now. This browser won’t remember your changes.');
         if(APP){await setBackup({...backup,changes:backup.changes+1});dirty=!ok;return status()}}
@@ -669,28 +676,33 @@ function askLibrary(title,n){
   const have=(data?.parts.length||0)+(data?.trash?.length||0);
   if(!have&&!data?.builds.length)return Promise.resolve('new');
   const d=$('libraryDialog');$('libraryTitle').textContent=title;
-  $('libraryText').textContent=`Add ${plural(n,'item')} from the file to your library, or start a new one? A new library replaces the ${plural(data.parts.length,'item')} you have now.`;
+  $('libraryText').textContent=`Add ${plural(n,'item')} from the file to your library, or start a new one? A new library replaces the ${plural(data.parts.length,'item')} you have now.${title==='Open file'?' If you add them, the newer version of each part is kept.':''}`;
   d.returnValue='';d.showModal();
   return new Promise(r=>d.addEventListener('close',()=>r(d.returnValue),{once:true}));
 }
 for(const b of document.querySelectorAll('#libraryDialog button'))b.onclick=()=>$('libraryDialog').close(b.value);
 const snapshot=()=>({...data,parts:[...data.parts],builds:[...data.builds],...data.trash&&{trash:[...data.trash]}});
-const restoreLibrary=old=>update(d=>{for(const k in d)delete d[k];Object.assign(d,old)});
-// What is already in the library stays as it is. Parts in the trash come back if the file has them.
+const restoreLibrary=old=>update(d=>{for(const k in d)delete d[k];Object.assign(d,old)},false);
+// If a part is on both sides, the version that was changed last counts. If that is unknown, the one in the library stays.
 async function addToLibrary(parts,builds=[]){
   const s=p=>[p.part,p.brand,p.model,p.build,p.paid,p.price].join('|').toLowerCase();
-  let fresh=[],back=[],before=new Set();
+  let fresh=[],back=[],replaced=[],before=new Set();
   await update(d=>{
-    const ids=new Set(d.parts.map(p=>p.id)),known=new Set(d.parts.map(s));before=new Set(d.builds.map(b=>b.name));
-    fresh=parts.filter(p=>!ids.has(p.id)&&!known.has(s(p)));const add=new Set(fresh.map(p=>p.id));
-    if(d.trash){back=d.trash.filter(p=>add.has(p.id));d.trash=d.trash.filter(p=>!add.has(p.id))}
+    const at=new Map(d.parts.map((p,i)=>[p.id,i])),known=new Set(d.parts.map(s)),bin=new Map((d.trash||[]).map(p=>[p.id,p]));before=new Set(d.builds.map(b=>b.name));
+    for(const p of parts){
+      const i=at.get(p.id),t=bin.get(p.id);
+      if(i!=null){const mine=d.parts[i];if(!samePart(mine,p)&&partTime(p)>partTime(mine)){replaced.push(mine);d.parts[i]=p}}
+      else if(t&&Date.parse(t.trashedAt)>partTime(p))continue; // deleted here after that version
+      else if(!known.has(s(p))){fresh.push(p);if(t)back.push(t)}
+    }
+    if(back.length)d.trash=d.trash.filter(p=>!back.includes(p));
     for(const b of builds)if(!d.builds.some(x=>same(x.name,b.name)))d.builds.push(b);
-    d.parts.push(...fresh)});
+    d.parts.push(...fresh)},false);
   if(dirty&&DIRECT)return;
-  const tools=fresh.filter(isTool).length,skipped=parts.length-fresh.length;
-  notify(`${plural(fresh.length,'item')} added.${tools&&view!=='tools'?` ${plural(tools,'tool')} under Tools.`:''}${skipped?` ${skipped} already existed.`:''}`,fresh.length?'Undo':'',()=>{
-    const i=new Set(fresh.map(p=>p.id));
-    update(d=>{d.parts=d.parts.filter(p=>!i.has(p.id));d.builds=d.builds.filter(b=>before.has(b.name)||d.parts.some(p=>p.build===b.name));if(back.length)d.trash=[...d.trash||[],...back]})});
+  const tools=fresh.filter(isTool).length,rest=parts.length-fresh.length-replaced.length;
+  notify(`${plural(fresh.length,'item')} added${replaced.length?`, ${replaced.length} updated`:''}.${tools&&view!=='tools'?` ${plural(tools,'tool')} under Tools.`:''}${rest?` ${rest} unchanged.`:''}`,fresh.length||replaced.length?'Undo':'',()=>{
+    const i=new Set(fresh.map(p=>p.id)),r=new Map(replaced.map(p=>[p.id,p]));
+    update(d=>{d.parts=d.parts.filter(p=>!i.has(p.id)).map(p=>r.get(p.id)||p);d.builds=d.builds.filter(b=>before.has(b.name)||d.parts.some(p=>p.build===b.name));if(back.length)d.trash=[...d.trash||[],...back]},false)});
 }
 const openFile=attempt(async()=>{
   if(DIRECT){await queue;const[h]=await showOpenFilePicker(FILE_TYPES);if(await h.requestPermission({mode:'readwrite'})==='granted')await connect(h)}
@@ -1077,7 +1089,7 @@ $('importOk').onclick=async()=>{
   const how=await askLibrary('Import from Excel',l.length);if(!how)return;
   if(how==='add')return addToLibrary(l);
   const old=snapshot();
-  await update(d=>{for(const k in d)delete d[k];Object.assign(d,{parts:l,builds:[]})});
+  await update(d=>{for(const k in d)delete d[k];Object.assign(d,{parts:l,builds:[]})},false);
   if(!dirty||!DIRECT)notify(`${plural(l.length,'item')} imported.`,'Undo',()=>restoreLibrary(old));
 };
 $('csv').onclick=()=>{const q=v=>{v=str(v);if(/^[=+@-]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'},K=['part','group','brand','model','build','condition','year','paid','price','notes'];
