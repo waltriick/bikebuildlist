@@ -255,6 +255,9 @@ select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
   & #tabs::before{content:"";position:absolute;inset:4px auto 4px 4px;width:calc((100% - 8px)/4);border-radius:999px;background:light-dark(rgb(0 0 0/.07),rgb(255 255 255/.14));transform:translateX(calc(var(--tab,0)*100%));transition:transform .42s var(--spring)}
   & #tabs [aria-current]{color:var(--ink)}
   & #tabs button:active{transform:scale(.94)}
+  /* At the end of the page iOS lifts everything fixed above the keyboard. The tab bar belongs behind it, so it is gone while searching. */
+  & #tabs{transition:opacity .2s .25s,visibility 0s .25s}
+  &:has(#search:focus) #tabs{opacity:0;visibility:hidden;transition:none}
 
   /* Sheets */
   & :is(dialog,#filter){--bg:light-dark(#fff,#1c1c1e);--fill:light-dark(#f2f2f7,#2c2c2e);position:fixed;inset:auto 0 var(--keyboard,0px);z-index:20;display:none;width:100%;max-width:none;height:calc(100dvh - var(--top) - 12px - var(--keyboard,0px));max-height:none;margin:0;padding:0;border:0;border-radius:28px 28px 0 0;background:var(--bg);overflow:hidden auto;overscroll-behavior:contain;transform:translateY(100%);transition:transform .42s var(--ease),display .42s allow-discrete,overlay .42s allow-discrete}
