@@ -301,8 +301,8 @@ select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
   & dialog>*>.buttons:last-child>.button :is(svg,span){grid-area:1/1}& dialog>*>.buttons:last-child>.button.filled svg{stroke-width:2.1}
   & dialog>*>.buttons:last-child>.button span{position:absolute;inset:0;overflow:hidden;opacity:0;pointer-events:none}
   /* Asks before changes are lost */
-  & #askBox{position:fixed;inset:0;z-index:42}& #askBox>div{position:absolute;inset:0}
-  & #ask{--glass:light-dark(rgb(255 255 255/.94),rgb(18 18 19/.94));position:fixed;overflow:hidden;width:min(calc(246*var(--u)),calc(100vw - 32px));border-radius:36px;background:var(--shine),var(--glass);-webkit-backdrop-filter:blur(24px) saturate(160%);backdrop-filter:blur(24px) saturate(160%);box-shadow:var(--rim),0 12px 44px rgb(0 0 0/.28)}
+  & #askBox{position:absolute;left:0;width:100%;height:100%;z-index:42}& #askBox>div{position:absolute;inset:0}
+  & #ask{--glass:light-dark(rgb(255 255 255/.94),rgb(18 18 19/.94));position:absolute;overflow:hidden;width:min(calc(246*var(--u)),calc(100vw - 32px));border-radius:36px;background:var(--shine),var(--glass);-webkit-backdrop-filter:blur(24px) saturate(160%);backdrop-filter:blur(24px) saturate(160%);box-shadow:var(--rim),0 12px 44px rgb(0 0 0/.28)}
   & #ask>div{padding:22px 16px 16px;transform-origin:30px 30px}& #ask p{margin:0 14px 18px;font-size:calc(17*var(--u));line-height:1.3}
   & #ask button{display:block;width:100%;min-height:48px;padding:8px 12px;border-radius:99px;font-size:calc(17*var(--u));font-weight:500;text-align:center;color:var(--red);background:light-dark(rgb(120 120 128/.14),rgb(120 120 128/.26));outline-offset:-3px}& #ask button:active{background:var(--press)}
   & #ask>svg{position:absolute;left:10px;top:10px;opacity:0;pointer-events:none}
@@ -1585,31 +1585,36 @@ for(const b of document.querySelectorAll('dialog>*>.buttons:last-child>.button')
 // The question before changes are lost grows out of the cross and goes back into it
 document.body.insertAdjacentHTML('beforeend',`<div id="askBox" hidden><div></div><section id="ask" role="alertdialog" aria-labelledby="askText"><div><p id="askText">Are you sure you want to discard changes?</p><button type="button">Discard changes</button></div>${icon('close')}</section></div>`);
 let asking=null;
-const askRect=(a,b)=>{const r=b.getBoundingClientRect();a.style.left=Math.max(8,r.left-6)+'px';a.style.top=Math.max(8,r.top-6)+'px';const w=a.getBoundingClientRect(),n=v=>v+'px';
-  return[{left:n(r.left),top:n(r.top),width:n(r.width),height:n(r.height),borderRadius:n(r.height/2)},{left:n(w.left),top:n(w.top),width:n(w.width),height:n(w.height),borderRadius:getComputedStyle(a).borderRadius}]};
+// It lies in the sheet and moves with it. Sizes count from the sheet, so they are right while the sheet is still on its way.
+const askRect=(s,a,b)=>{const r=b.getBoundingClientRect(),d=s.getBoundingClientRect(),n=v=>v+'px',x=r.left-d.left,y=r.top-d.top,X=Math.max(4,x-6),Y=Math.max(4,y-6);
+  a.style.left=n(X);a.style.top=n(Y);
+  return[{left:n(x),top:n(y),width:n(r.width),height:n(r.height),borderRadius:n(r.height/2)},{left:n(X),top:n(Y),width:n(a.offsetWidth),height:n(a.offsetHeight),borderRadius:'36px'}]};
+const askNow=a=>{const c=getComputedStyle(a),t=getComputedStyle(a.children[0]).opacity;return[{left:c.left,top:c.top,width:c.width,height:c.height,borderRadius:c.borderRadius},+t]}; // where a running animation is
 function askDiscard(s,yes){
   if(asking)return;
-  const box=$('askBox'),a=$('ask'),b=s.querySelector('.buttons:last-child>.button:not(.filled)'),[text,cross]=a.children;
-  s.append(box);for(const x of a.getAnimations({subtree:true}))x.cancel();
-  document.activeElement?.blur?.();box.hidden=false;const[small,big]=askRect(a,b);text.style.width=big.width;b.style.visibility='hidden';asking={b,yes};
+  const box=$('askBox'),a=$('ask'),b=s.querySelector('.buttons:last-child>.button:not(.filled)'),[text,cross]=a.children,was=box.hidden?null:askNow(a);
+  for(const x of a.getAnimations({subtree:true}))x.cancel();
+  document.activeElement?.blur?.();
+  if(box.parentNode!==s)s.append(box);box.style.top=s.scrollTop+'px';s.style.overflow='hidden';box.hidden=false;text.style.width='';
+  const[small,big]=askRect(s,a,b);text.style.width=big.width;b.style.visibility='hidden';asking={s,b,yes};
   if(!calm.matches){
-    a.animate([small,big],{duration:420,easing:'cubic-bezier(.3,1.28,.5,1)'});
-    text.animate([{opacity:0,filter:'blur(8px)',transform:'scale(.8)'},{opacity:1,filter:'none',transform:'none'}],{duration:260,delay:70,easing:EASE,fill:'backwards'});
-    cross.animate([{opacity:1},{opacity:0,transform:'scale(1.4)'}],{duration:170});
+    a.animate([was?was[0]:small,big],{duration:420,easing:'cubic-bezier(.3,1.28,.5,1)'});
+    text.animate([{opacity:was?was[1]:0,filter:'blur(8px)',transform:'scale(.8)'},{opacity:1,filter:'none',transform:'none'}],{duration:260,delay:was?0:70,easing:EASE,fill:'backwards'});
+    cross.animate([{opacity:was?1-was[1]:1},{opacity:0,transform:'scale(1.4)'}],{duration:170});
   }
   a.querySelector('button').focus({preventScroll:true});
 }
 function endAsk(now){
-  if(!asking)return;const{b}=asking,box=$('askBox'),a=$('ask');asking=null;
-  const end=()=>{if(asking)return;box.hidden=true;b.style.visibility='';if(!now)b.focus({preventScroll:true})};
+  const box=$('askBox'),a=$('ask');if(!asking){if(now)box.hidden=true;return}
+  const{s,b}=asking;asking=null;
+  const end=()=>{if(asking)return;box.hidden=true;b.style.visibility='';s.style.overflow='';if(!now)b.focus({preventScroll:true})};
   if(now||calm.matches)return end();
-  const[small,big]=askRect(a,b),o={duration:240,easing:EASE,fill:'forwards'};
-  a.children[0].animate([{opacity:1},{opacity:0,filter:'blur(6px)'}],{...o,duration:110});a.children[1].animate([{opacity:0},{opacity:1}],{...o,delay:90,duration:150});
-  a.animate([big,small],o).onfinish=end;
+  const was=askNow(a);for(const x of a.getAnimations({subtree:true}))x.cancel();
+  const[small]=askRect(s,a,b),o={duration:240,easing:EASE,fill:'forwards'};
+  a.children[0].animate([{opacity:was[1]},{opacity:0,filter:'blur(6px)'}],{...o,duration:110});a.children[1].animate([{opacity:0},{opacity:1}],{...o,delay:90,duration:150});
+  a.animate([was[0],small],o).onfinish=end;
 }
-$('askBox').firstElementChild.onclick=()=>endAsk();
 $('ask').querySelector('button').onclick=()=>{const{yes}=asking??{};endAsk(true);yes?.()};
-if(window.visualViewport)visualViewport.addEventListener('resize',()=>setTimeout(()=>{if(asking)askRect($('ask'),asking.b)},300)); // the keyboard went away
 
 // Sheets close when they are pulled down anywhere. A scrolled sheet scrolls first, it moves only from its top.
 $('photoRemove').addEventListener('click',()=>$('form').dispatchEvent(new Event('change')));
@@ -1617,18 +1622,19 @@ for(const s of[...document.querySelectorAll('dialog'),$('filter')]){
   let from=null,on=false,dy=0,changed=false,seen=[],ended=0;
   const isDialog=s.tagName==='DIALOG',close=()=>isDialog?s.close():sheet(false);
   for(const t of['input','change'])s.addEventListener(t,e=>{if(e.target.id!=='b-search')changed=isDialog},true);
-  s.addEventListener('close',()=>{changed=false;closeMenu();endAsk(true)});
+  s.addEventListener('close',()=>{changed=false;closeMenu();endAsk(true);s.style.overflow='';const b=s.querySelector('.buttons:last-child>.button:not(.filled)');if(b)b.style.visibility=''});
+  s.addEventListener('click',e=>{if(asking&&!e.target.closest('#ask')){e.stopPropagation();endAsk()}}); // beside it: go on editing
   s.addEventListener('cancel',e=>{if(e.target!==s)return;if(asking){e.preventDefault();endAsk()}else if(changed){e.preventDefault();askDiscard(s,close)}}); // Escape
   s.querySelector('.buttons:last-child>.button:not(.filled)')?.addEventListener('click',e=>{if(changed){e.preventDefault();e.stopImmediatePropagation();askDiscard(s,close)}},true);
   const atTop=e=>{for(;e&&e!==s;e=e.parentElement)if(e.scrollTop>0)return false;return s.scrollTop<=0};
   s.addEventListener('touchstart',e=>{
     const t=e.touches[0],x=e.target;from=null;on=false;dy=0;
-    if(!isDialog&&wide()||e.touches.length>1||x.closest('#popMenu,#menuShade,#options,#askBox')||typesText(x)&&x===document.activeElement)return;
-    if(t.clientY-s.getBoundingClientRect().top<64||atTop(x)){from={x:t.clientX,y:t.clientY};seen=[[e.timeStamp,t.clientY]]}
+    if(!isDialog&&wide()||e.touches.length>1||x.closest('#popMenu,#menuShade,#options')||typesText(x)&&x===document.activeElement)return;
+    if(asking||t.clientY-s.getBoundingClientRect().top<64||atTop(x)){from={x:t.clientX,y:t.clientY};seen=[[e.timeStamp,t.clientY]]}
   },{passive:true});
   s.addEventListener('touchmove',e=>{
     if(!from)return;const t=e.touches[0],down=t.clientY-from.y;
-    if(!on){if(down<=0||down<Math.abs(t.clientX-from.x)||!e.cancelable||e.touches.length>1){if(down||t.clientX!==from.x)from=null;return}on=true;s.classList.add('dragging')}
+    if(!on){if(down<=0||down<Math.abs(t.clientX-from.x)||!e.cancelable||e.touches.length>1){if(down||t.clientX!==from.x)from=null;return}on=true;s.classList.add('dragging');endAsk()}
     e.preventDefault();dy=Math.max(0,down);
     seen=[...seen.filter(p=>e.timeStamp-p[0]<90),[e.timeStamp,t.clientY]];
     s.style.transform=`translateY(${changed?dy**.7:dy}px)`; // unsaved changes give resistance
@@ -1636,9 +1642,9 @@ for(const s of[...document.querySelectorAll('dialog'),$('filter')]){
   for(const t of['touchend','touchcancel'])s.addEventListener(t,e=>{
     if(!on)return;on=false;from=null;ended=Date.now();s.classList.remove('dragging');s.style.transform='';
     const[a,z]=[seen[0],seen.at(-1)],speed=z[0]>a[0]&&e.timeStamp-z[0]<80?(z[1]-a[1])/(z[0]-a[0]):0;
+    if(changed){if(t==='touchend'&&speed>-.2&&(dy>90||dy>24&&speed>.25))askDiscard(s,close);return} // grows out of the cross while the sheet springs back
     if(t!=='touchend'||speed<-.2||!(dy>Math.min(160,s.offsetHeight*.3)||dy>40&&speed>.5))return;
-    if(!changed)return close();
-    setTimeout(()=>askDiscard(s,close),260); // the sheet is back in its place
+    close();
   });
   s.addEventListener('click',e=>{if(Date.now()-ended<350){e.preventDefault();e.stopPropagation()}},true); // the finger that pulled does not press
 }
