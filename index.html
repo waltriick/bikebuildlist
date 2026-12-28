@@ -9,9 +9,12 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-title" content="Bikeparts">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme:light)">
-<meta name="theme-color" content="#000000" media="(prefers-color-scheme:dark)">
+<meta name="theme-color" content="#ffffff">
 <script>if(matchMedia('(pointer:coarse)').matches)document.documentElement.classList.add('ios')</script>
+<script>{ // The status bar follows the appearance chosen in the app, not only the one of the device
+const r=document.documentElement,q=matchMedia('(prefers-color-scheme:dark)'),m=document.querySelector('meta[name=theme-color]');
+const bar=()=>{const dark=r.dataset.theme?r.dataset.theme==='dark':q.matches;m.content=dark?(r.classList.contains('ios')?'#000000':'#161616'):'#ffffff'};
+bar();q.addEventListener('change',bar);new MutationObserver(bar).observe(r,{attributes:true,attributeFilter:['data-theme']})}</script>
 <script>if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js')</script>
 <script>try{for(const[a,b]of[["fahrradteile","bikeparts"],["bikepartsModus","bikepartsTheme"],["fahrradteileModus","bikepartsTheme"]]){const v=localStorage.getItem(a);if(v!==null){if(localStorage.getItem(b)===null)localStorage.setItem(b,v);localStorage.removeItem(a)}}const m=localStorage.bikepartsTheme;if(m==="light"||m==="dark")document.documentElement.dataset.theme=m}catch{}</script>
 <style>
