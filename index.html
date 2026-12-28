@@ -199,23 +199,27 @@ select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
 
   /* Lists */
   & .columns{display:block;overflow:visible}
-  & .columns section{position:relative;display:block;margin:0 16px;padding:0 0 18px;border:0;overflow-x:clip}
-  & .groupTitle{align-items:baseline;padding:10px 4px 8px;font-size:calc(20*var(--u));letter-spacing:-.015em}
+  & .columns section{position:relative;display:block;margin:0;padding:0 8px 18px;border:0;overflow-x:clip}
+  & .groupTitle{align-items:baseline;padding:10px 8px 4px;font-size:calc(20*var(--u));letter-spacing:-.015em}
   & .groupTitle>span{font-size:calc(15*var(--u));font-weight:400;color:var(--dim)}
   & .groupTitle button{font-size:calc(15*var(--u));min-width:44px;min-height:44px;padding:0 10px;margin:-14px 0}
-  & .groupNotes{margin:-4px 4px 10px;font-size:calc(15*var(--u))}
-  & .row{position:relative;grid-template-columns:minmax(0,1fr) auto 8px;gap:1px 10px;align-items:center;min-height:60px;padding:9px 14px;border:0;background:var(--fill);transition:background .3s,transform .28s var(--ease);touch-action:pan-y;-webkit-touch-callout:none}
-  & .row.title+.row,& .row.title+.row::before{border-radius:14px 14px 0 0}& .row:last-child{border-radius:0 0 14px 14px}& .row.title+.row:last-child{border-radius:14px}
-  & .row::before{content:"";position:absolute;top:0;left:14px;right:0;border-top:.5px solid var(--line)}& .row.title+.row::before{display:none}
-  & .row.pressed{background:var(--press)}
+  & .groupNotes{margin:-2px 8px 6px;font-size:calc(15*var(--u))}
+  /* Rows as in Mail: no box around them, the line between two starts at the text */
+  & .row{position:relative;grid-template-columns:48px minmax(0,1fr) auto 8px;gap:1px 12px;align-items:baseline;padding:11px 8px 12px;border:0;border-radius:14px;background:var(--bg);transition:background .3s,transform .28s var(--ease);touch-action:pan-y;-webkit-touch-callout:none}
+  & .row::before{content:"";position:absolute;top:0;left:68px;right:8px;border-top:.5px solid var(--line)}& .row.title+.row::before{display:none}
+  & .row.pressed{background:var(--press)}& :is(.row.pressed,.row.pressed+.row)::before{opacity:0}
   & .row.title{display:none}
-  & .row>:nth-child(1){grid-area:1/1}
-  & .row>:nth-child(2){grid-area:2/1;font-size:calc(15*var(--u))}
-  & .row>:nth-child(3){grid-area:2/2;font-size:calc(15*var(--u))}
-  & .row>:nth-child(4){grid-area:1/2}
-  & button.row:hover>:not(:first-child){color:var(--dim)}
+  & .row>*{text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  & .row>:nth-child(1){grid-area:1/2;font-weight:600}
+  & .row>:nth-child(2){grid-area:2/2/3/5;font-size:calc(15*var(--u));color:var(--ink)}
+  & .row>:nth-child(3){grid-area:3/2/4/5;font-size:calc(15*var(--u));color:var(--dim)}
+  & .row>:nth-child(4){grid-area:1/3;font-size:calc(15*var(--u));color:var(--dim)}
+  & .row .njs{color:var(--dim)}
+  & .row .thumb{grid-area:1/1/4/2;align-self:start;display:grid;place-items:center;width:48px;height:48px;margin-top:2px;border-radius:12px;background:var(--fill);color:var(--dim)}
+  & .thumb svg{width:26px;height:26px}& .thumb img{display:block;width:100%;height:100%;object-fit:contain}
+  & .thumb.photo{background:#fff;box-shadow:0 0 0 .5px var(--line)}
   & :is(.row,#file button:not(#save),#openTrash)::after{content:"";width:8px;height:8px;border:solid light-dark(#c4c4c7,#5a5a5e);border-width:2px 2px 0 0;transform:rotate(45deg) translate(-2px,2px)}
-  & .row::after{grid-area:1/3/3/4}
+  & .row::after{grid-area:1/4}
   & .emptyState{padding:72px 32px;text-align:center;color:var(--dim)}
   & .emptyState svg{width:52px;height:52px;stroke-width:1.1}
   & .emptyState h2{margin:12px 0 4px;font-size:calc(20*var(--u));color:var(--ink)}& .emptyState p{text-wrap:balance;margin:0 auto;max-width:280px;font-size:calc(15*var(--u))}
@@ -224,7 +228,7 @@ select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
   /* Swipe actions and menu */
   & .row.moving{z-index:1;border-radius:16px;background:var(--fill);transition:background .3s,transform .34s var(--ease),border-radius .2s}
   & .row.moving::before,& .row.moving+.row::before{opacity:0}
-  & .swipeBar{position:absolute;left:0;right:0;pointer-events:none}
+  & .swipeBar{position:absolute;left:8px;right:8px;pointer-events:none}
   & .swipeBar>div{position:absolute;inset:0 0 0 auto;display:none;gap:8px;justify-content:flex-end;width:var(--room,0px);padding-left:8px}
   & .swipeBar>div:first-child{inset:0 auto 0 0;padding:0 8px 0 0;justify-content:flex-start}
   & .swipeBar.lead>div:first-child,& .swipeBar.trail>div:last-child{display:flex}
@@ -382,8 +386,8 @@ select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
   & #titleNote:not(:empty){display:block;white-space:pre-line}
   &:not([data-pick=all]) .top,&[data-tab] #trashRow{display:none}
   &[data-pick=group] .groupTitle{display:none}
-  & .row.selected{background:var(--press);transition:none} /* only where the part is shown next to the list */
-  & .row::after{display:none}& .row{grid-template-columns:minmax(0,1fr) auto}
+  & .row.selected{background:var(--press);transition:none}& :is(.row.selected,.row.selected+.row)::before{opacity:0} /* only where the part is shown next to the list */
+  & .row::after{display:none}& .row{grid-template-columns:48px minmax(0,1fr) auto}& .row>:is(:nth-child(2),:nth-child(3)){grid-column:2/4}
   /* The bar of the part stays while the part scrolls below it, like the bar of the list */
   & #detail .acts{display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:2;height:calc(var(--top) + var(--barH));margin:0 calc(-1*var(--pr)) 8px calc(-1*var(--pl));padding:var(--top) var(--edge) 0 var(--pl);pointer-events:none}
   & #detail .acts::before{content:"";position:absolute;inset:0 0 -16px;z-index:-1;opacity:0;transition:opacity .2s;background:linear-gradient(var(--bg) 35%,transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);-webkit-mask:linear-gradient(#000 55%,transparent);mask:linear-gradient(#000 55%,transparent)}
@@ -431,7 +435,7 @@ select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
 @keyframes fade{from{opacity:0}}
 /* Very large text: details move below each other */
 :root.ios.bigText{
-  & .row{grid-template-columns:auto minmax(0,1fr) 8px}& .row>:nth-child(1){grid-area:1/1/2/3}& .row>:nth-child(2){grid-area:2/1/3/3}& .row>:nth-child(4){grid-area:3/1}& .row>:nth-child(3){grid-area:3/2}& .row::after{grid-row:1/4}
+  & .row{grid-template-columns:48px minmax(0,1fr) 8px}& .row>*{white-space:normal;overflow-wrap:anywhere}& .row>:nth-child(1){grid-area:1/2}& .row>:nth-child(2){grid-area:2/2}& .row>:nth-child(4){grid-area:3/2}& .row>:nth-child(3){grid-area:4/2}& .row::after{grid-area:1/3}
   & .field{grid-template-columns:minmax(0,1fr);padding-top:10px}& .field:has(textarea)>span{padding-top:0}
   & .groupTitle{flex-wrap:wrap;overflow-wrap:anywhere}
   & dl div{grid-template-columns:minmax(0,1fr)}
@@ -577,7 +581,7 @@ const APP=true;
 const TOUCH=matchMedia('(pointer:coarse)').matches;
 const IOS=APP&&document.documentElement.classList.contains('ios'); // Apple look, only for the app on a phone or tablet
 const DIRECT=!APP&&'showOpenFilePicker'in window&&window.self===window.top;
-let onRender=null,onSaved=null,scopeFilter=null; // hooks for the app
+let rowHtml=null,onRender=null,onSaved=null,scopeFilter=null; // hooks for the app
 let data=null,handle=null,folder=null,stamp=0,queue=Promise.resolve(),dirty=false;
 // Browser storage: m is 'get', 'put' or 'delete'
 let store='bikebuildlist';
@@ -847,8 +851,8 @@ function render(){
   $('top').dataset.n=e.length;
   $('columns').innerHTML=e.map(([k,t])=>{
     const head='<div class="row title dim"><span>'+(view==='tools'?'Tool':'Part')+'</span><span>Model</span><span>Year</span><span>Price</span></div>';
-    const rows=t.map(p=>`<button class="row${p.price==null?' empty':''}" data-id="${esc(p.id)}"><span>${esc(p.part)}</span><span>${esc(name(p)||'–')}${badge(p)}</span><span class="dim">${esc(p.year)}</span><span>${money(p.price)}</span></button>`).join('')
-      ||(view==='build'?`<button class="row empty" data-build="${esc(k)}"><span>Empty</span><span>Assign parts</span></button>`:'');
+    const rows=t.map(p=>rowHtml?rowHtml(p):`<button class="row${p.price==null?' empty':''}" data-id="${esc(p.id)}"><span>${esc(p.part)}</span><span>${esc(name(p)||'–')}${badge(p)}</span><span class="dim">${esc(p.year)}</span><span>${money(p.price)}</span></button>`).join('')
+      ||(view==='build'?`<button class="row empty" data-build="${esc(k)}"><span>Empty</span><span>Assign parts</span>${rowHtml?'<span></span><span></span>'+rowHtml():''}</button>`:'');
     const build=view==='build'&&data.builds.find(b=>b.name===k);
     return`<section><div class="groupTitle"><h2>${esc(k)}${build?`<button class="dim" data-build="${esc(k)}">Edit</button>`:''}</h2><span>${t.length?money(sum(t,'price')):''}</span></div>${build&&build.notes?`<p class="dim groupNotes">${esc(build.notes)}</p>`:''}${head}${rows}</section>`}).join('')
     ||`<p class="nothing">${u.length?`No ${noun()}s match these filters.`:`No ${noun()}s yet. Add one from the menu at the bottom left, or import your Excel sheet.`}</p>`;
@@ -1164,7 +1168,28 @@ $('file').insertAdjacentHTML('beforebegin','<div id="trashRow"><button id="openT
 APP_BOX.insertAdjacentHTML('afterend','<div id="sideShade"></div>');APP_BOX.after($('nav'),$('detail'));
 $('sideShade').onclick=()=>showSide(false);
 
-const rowOf=(p,attr)=>`<button class="row" ${attr}="${esc(p.id)}"><span>${esc(p.part)}</span><span>${esc(name(p)||'–')}${badge(p)}</span><span class="dim">${esc(p.year)}</span><span>${money(p.price)}</span></button>`;
+/* Rows as in Mail: picture, name, model and a grey line with the rest */
+const GROUP_ICONS={'Frame':'frame','Drivetrain':'drivetrain','Wheels':'wheels','Brakes':'brakes','Cockpit and seat':'cockpit','Accessories':'box'};
+// The list shows small copies of the photos. They are made once, one after the other, and the icon is there until then.
+const thumbs=new Map;let thumbJob=Promise.resolve();
+const makeThumb=p=>new Promise(done=>{
+  const img=new Image;img.onerror=()=>done();
+  img.onload=()=>{
+    const n=144,c=document.createElement('canvas'),g=c.getContext('2d'),k=Math.min(n/img.width,n/img.height),w=img.width*k,h=img.height*k;c.width=c.height=n;
+    g.fillStyle='#fff';g.fillRect(0,0,n,n);g.drawImage(img,(n-w)/2,(n-h)/2,w,h);
+    const t=thumbs.get(p.id);if(t?.photo===p.photo){t.src=c.toDataURL('image/jpeg',.85);for(const e of $('columns').querySelectorAll('.thumb'))if(e.dataset.of===p.id){e.classList.add('photo');e.innerHTML=`<img src="${t.src}" alt="">`}}
+    done()};
+  img.src=p.photo});
+function thumb(p){
+  let t=p.photo?thumbs.get(p.id):null;
+  if(p.photo&&t?.photo!==p.photo){thumbs.set(p.id,t={photo:p.photo});thumbJob=thumbJob.then(()=>makeThumb(p))}
+  return`<span class="thumb${t?.src?' photo':''}" data-of="${esc(p.id)}" aria-hidden="true">${t?.src?`<img src="${t.src}" alt="">`:icon(GROUP_ICONS[p.group]||'tools')}</span>`;
+}
+const rowOf=(p,attr)=>{
+  const info=[attr==='data-trash'&&p.trashedAt&&'Deleted '+new Date(p.trashedAt).toLocaleDateString('en-GB',{day:'numeric',month:'short'}),view==='brand'&&p.group,!isTool(p)&&view!=='build'&&pick.type!=='build'&&(p.build||'Not installed'),p.condition,p.year,p.notes].filter(Boolean).join(' · ');
+  return`<button class="row" ${attr}="${esc(p.id)}"><span>${esc(p.part)}</span><span>${esc(name(p)||'–')}${badge(p)}</span><span>${esc(info)}</span><span>${p.price==null?'':money(p.price)}</span>${thumb(p)}</button>`;
+};
+rowHtml=p=>p?rowOf(p,'data-id'):`<span class="thumb" aria-hidden="true">${icon('add')}</span>`;
 const empty=(i,title,text,button='')=>`<div class="emptyState">${icon(i)}<h2>${title}</h2><p>${text}</p>${button}</div>`;
 function emptyState(){
   if(Object.values(f).some(v=>v.length))return empty('search','No results','Check the spelling or remove some filters.','<button class="button" data-do="clear">Clear filters</button>');
