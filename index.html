@@ -125,7 +125,7 @@ select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
 @media(max-width:640px){.top{grid-template-columns:minmax(0,1fr)}#views{display:flex;gap:0 14px;padding:6px 12px;border-bottom:1px solid var(--line)}#totals{padding:12px;margin:0;border:0}}
 @media(pointer:coarse){input,select,textarea{font-size:16px}#options div{padding:10px}.photoTools>*{padding:6px 0}}
 /* Apple look of the app on phones and tablets. Only used in app/, a script in <head> adds the class "ios" on touch devices. */
-:root.ios{--fill:light-dark(#f4f4f6,#1c1c1e);--press:light-dark(#e5e5ea,#3a3a3c);--red:light-dark(#d70015,#ff6961);--glass:light-dark(rgb(255 255 255/.72),rgb(44 44 46/.72));--ease:cubic-bezier(.32,.72,0,1)}
+:root.ios{--fill:light-dark(#f4f4f6,#1c1c1e);--press:light-dark(#e5e5ea,#3a3a3c);--red:light-dark(#d70015,#ff6961);--glass:light-dark(rgb(255 255 255/.62),rgb(44 44 46/.6));--shine:linear-gradient(155deg,light-dark(rgb(255 255 255/.75),rgb(255 255 255/.16)),transparent 42%,transparent 68%,light-dark(rgb(255 255 255/.5),rgb(255 255 255/.07)));--rim:inset 0 1px .5px light-dark(#fff,rgb(255 255 255/.26)),inset 0 -.5px .5px light-dark(rgb(0 0 0/.07),rgb(255 255 255/.1)),0 0 0 .5px light-dark(rgb(0 0 0/.09),rgb(255 255 255/.1)),0 8px 28px light-dark(rgb(0 0 0/.12),rgb(0 0 0/.4));--spring:cubic-bezier(.34,1.32,.64,1);--ease:cubic-bezier(.32,.72,0,1)}
 :root.ios body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
 .phone{display:none}
 /* 1rem is the text size set on the device (17 px by default), --u is one of its 17 parts. Growth stops at twice the size. */
@@ -155,16 +155,24 @@ select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
   & .button.filled{background:var(--ink);color:var(--bg)}
 
   /* Navigation bar with large title */
-  &[data-tab] #navbar{display:flex;position:sticky;top:0;z-index:4;align-items:center;gap:10px;height:calc(var(--top) + 60px);padding:var(--top) 16px 0;background-color:var(--bg)} /* must stay opaque: iOS takes the colour of the status bar from here */
+  &[data-tab] #navbar{display:flex;position:sticky;top:0;z-index:4;align-items:center;gap:10px;height:calc(var(--top) + 60px);padding:var(--top) 16px 0;pointer-events:none}
+  & #navbar>button{pointer-events:auto}
+  & #navbar::before{content:"";position:absolute;inset:0 0 -16px;z-index:-1;opacity:0;transition:opacity .2s;background:linear-gradient(var(--bg) 35%,transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);-webkit-mask:linear-gradient(#000 55%,transparent);mask:linear-gradient(#000 55%,transparent)}
+  &.moved #navbar::before{opacity:1}
+  &[data-tab] #topEdge{display:block;position:fixed;inset:0 0 auto;z-index:3;height:calc(var(--top) + 12px);background-color:var(--bg);pointer-events:none} /* must stay opaque: iOS takes the colour of the status bar from here */
+  &[data-tab] .app::after{content:"";position:fixed;inset:auto 0 0;z-index:4;height:calc(var(--bottom) + 72px);background:linear-gradient(transparent,var(--bg) 92%);pointer-events:none}
   &.scrolled #smallTitle{opacity:1}
   & #smallTitle{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:min(calc(17*var(--u)),21px);text-align:center;font-weight:600;padding-left:54px;opacity:0;transition:opacity .2s}
   &[data-tab=settings] #navbar .round:not(#sideBtn){visibility:hidden}
   & .round{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;color:var(--ink);position:relative}
-  & :is(.round,#tabs){background:var(--glass);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);box-shadow:0 0 0 .5px light-dark(rgb(0 0 0/.08),rgb(255 255 255/.14)),0 6px 24px rgb(0 0 0/.1)}
+  /* Liquid Glass: only for controls that float above the page, never for the lists */
+  & :is(.round,#tabs,#popMenu,#options,#toast){background:var(--shine),var(--glass);-webkit-backdrop-filter:blur(20px) saturate(150%);backdrop-filter:blur(20px) saturate(150%);box-shadow:var(--rim)}
+  & :is(#popMenu,#options,#toast){--glass:light-dark(rgb(255 255 255/.8),rgb(44 44 46/.8))}
   & #filterBtn.on::after{content:"";position:absolute;top:9px;right:9px;width:8px;height:8px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 2px var(--bg)}
   & svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-  & :is(.round,#tabs button,.button,#save){transition:transform .25s var(--ease),opacity .15s}
-  & :is(.round,.button,#save):active{transform:scale(.95);opacity:.7}
+  & :is(.round,#tabs button,.button,#save){transition:transform .35s var(--spring),opacity .15s}
+  & :is(.button,#save):active{transform:scale(.96);opacity:.7}
+  & .round:active{transform:scale(1.14)}
   &[data-tab] #largeTitle{display:block;padding:0 16px 10px}
   & #largeTitle h1{font-size:calc(17px + 17*var(--u));line-height:1.2;letter-spacing:-.02em}
   & #largeTitle p{margin:2px 0 0;color:var(--dim);font-size:calc(15*var(--u))}
@@ -175,14 +183,16 @@ select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
   &[data-tab=parts] .top{display:block}
   & :is(#views,#theme){display:flex;gap:0;padding:2px;margin:0;border:0;border-radius:10px;background:var(--fill)}
   & :is(#views,#theme) button{position:relative;flex:1;min-height:36px;text-align:center;font-size:calc(14*var(--u));font-weight:500;color:var(--ink);border-radius:8px}
-  & :is(#views,#theme) [aria-pressed=true]{background:light-dark(#fff,#636366);box-shadow:0 1px 4px rgb(0 0 0/.12)}
+  & :is(#views,#theme){position:relative;--n:2;--at:0}& #theme{--n:3}
+  & :is(#views,#theme)::before{content:"";position:absolute;inset:2px auto 2px 2px;width:calc((100% - 4px)/var(--n));border-radius:8px;background:light-dark(#fff,#636366);box-shadow:0 1px 4px rgb(0 0 0/.12);transform:translateX(calc(var(--at)*100%));transition:transform .38s var(--spring)}
+  & :is(#views:has([data-v=brand][aria-pressed=true]),#theme:has([data-m=dark][aria-pressed=true])){--at:1}& #theme:has([data-m=""][aria-pressed=true]){--at:2}
   & :is(#views,#theme) button::after{content:"";position:absolute;inset:-6px 0} /* 48 px to tap */
   & #views :is([data-v=build],[data-v=tools]){display:none}
 
   /* Lists */
   & .columns{display:block;overflow:visible}
   & .columns section{position:relative;display:block;margin:0 16px;padding:0 0 18px;border:0;overflow-x:clip}
-  & .groupTitle{position:sticky;top:calc(var(--top) + 60px);z-index:3;align-items:baseline;padding:10px 4px 8px;font-size:calc(20*var(--u));letter-spacing:-.015em;background:var(--bg)}
+  & .groupTitle{align-items:baseline;padding:10px 4px 8px;font-size:calc(20*var(--u));letter-spacing:-.015em}
   & .groupTitle>span{font-size:calc(15*var(--u));font-weight:400;color:var(--dim)}
   & .groupTitle button{font-size:calc(15*var(--u));min-width:44px;min-height:44px;padding:0 10px;margin:-14px 0}
   & .groupNotes{margin:-4px 4px 10px;font-size:calc(15*var(--u))}
@@ -212,7 +222,7 @@ select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
   & .swipeBar :is(.do-trash,.do-forever){background:#d70015}
   & .swipeBar.full.trail{background:#d70015}& .swipeBar.full.lead{background:light-dark(#1c1c1e,#48484a)}& .swipeBar.full .do-build{visibility:hidden}
   & #menuShade{position:fixed;inset:0;z-index:40}
-  & #popMenu{position:fixed;z-index:41;min-width:230px;max-width:calc(100vw - 24px);max-height:min(420px,calc(100dvh - 24px));overflow-y:auto;overscroll-behavior:contain;padding:6px;border-radius:18px;background:light-dark(rgb(255 255 255/.86),rgb(44 44 46/.86));-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);box-shadow:0 0 0 .5px light-dark(rgb(0 0 0/.1),rgb(255 255 255/.14)),0 10px 40px rgb(0 0 0/.18);animation:pop .18s var(--ease)}
+  & #popMenu{position:fixed;z-index:41;min-width:230px;max-width:calc(100vw - 24px);max-height:min(420px,calc(100dvh - 24px));overflow-y:auto;overscroll-behavior:contain;padding:6px;border-radius:22px;transform-origin:var(--from,50% 0);animation:pop .32s var(--spring)}
   & #popMenu p{margin:0;padding:8px 12px 6px;font-size:calc(13*var(--u));color:var(--dim)}
   & #popMenu button{display:flex;align-items:center;justify-content:space-between;gap:24px;width:100%;min-height:44px;padding:0 12px;border-radius:12px;font-size:calc(17*var(--u));outline-offset:-2px}
   & #popMenu button:is(:hover,:active){background:var(--press)}& #popMenu svg{width:20px;height:20px;flex:none}& #popMenu .red{color:var(--red)}
@@ -233,8 +243,9 @@ select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
 
   /* Tab bar */
   &[data-tab] #tabs{display:flex;position:fixed;z-index:5;left:50%;bottom:var(--bottom);width:min(calc(100% - 40px),380px);padding:4px;border-radius:999px;transform:translateX(-50%)}
-  & #tabs button{flex:1;display:grid;justify-items:center;gap:1px;padding:7px 0 6px;border-radius:999px;font-size:11px;font-weight:500;letter-spacing:0;color:var(--dim)}
-  & #tabs [aria-current]{color:var(--ink);background:light-dark(rgb(0 0 0/.06),rgb(255 255 255/.12))}
+  & #tabs button{flex:1;display:grid;justify-items:center;gap:1px;padding:7px 0 6px;border-radius:999px;font-size:11px;font-weight:500;letter-spacing:0;color:light-dark(#515156,#b4b4ba);position:relative}
+  & #tabs::before{content:"";position:absolute;inset:4px auto 4px 4px;width:calc((100% - 8px)/4);border-radius:999px;background:light-dark(rgb(0 0 0/.07),rgb(255 255 255/.14));transform:translateX(calc(var(--tab,0)*100%));transition:transform .42s var(--spring)}
+  & #tabs [aria-current]{color:var(--ink)}
   & #tabs button:active{transform:scale(.94)}
 
   /* Sheets */
@@ -306,9 +317,9 @@ select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
   & .priceRange{align-items:center;padding-bottom:16px}
   & .priceRange input{height:44px;border:0;border-radius:12px;padding:0 12px;background:var(--press)}& .priceRange input::placeholder{color:light-dark(#5c5c61,#b4b4ba);opacity:1}
 
-  & #options{z-index:30;border:0;border-radius:16px;background:light-dark(#fff,#2c2c2e);box-shadow:0 0 0 .5px light-dark(rgb(0 0 0/.1),rgb(255 255 255/.14)),0 10px 40px rgb(0 0 0/.18)}
-  & #options div{padding:12px 16px;color:var(--ink)}& #options div+div{border-top:.5px solid var(--line)}& #options div:active{background:var(--fill)}
-  & #toast{bottom:calc(var(--bottom) + 80px);width:max-content;border-radius:22px;padding:12px 18px;font-size:calc(15*var(--u))}
+  & #options{z-index:30;border:0;border-radius:16px}
+  & #options div{padding:12px 16px;color:var(--ink)}& #options div+div{border-top:.5px solid var(--line)}& #options div:active{background:var(--press)}
+  & #toast{bottom:calc(var(--bottom) + 80px);width:max-content;border-radius:24px;padding:13px 20px;color:var(--ink);animation:rise .4s var(--spring);font-size:calc(15*var(--u))}
   & #toast button{opacity:1;font-weight:600}
 }}
 /* iPad: sidebar, list and detail side by side */
@@ -330,7 +341,8 @@ select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
   & #nav>button svg{width:20px;height:20px;color:var(--dim)}& #nav>button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}& #nav>button>:last-child{color:var(--dim);font-size:calc(15*var(--u))}
   & #nav>button[aria-current]{background:var(--press);font-weight:500}& #nav>button[aria-current] svg{color:var(--ink)}
   & #sideBtn{display:grid}& #backBtn{display:none!important}
-  & .round{box-shadow:none;background:var(--fill);backdrop-filter:none;-webkit-backdrop-filter:none}
+  & #detail .round{box-shadow:none;background:var(--fill);backdrop-filter:none;-webkit-backdrop-filter:none} /* nothing scrolls below it */
+  &[data-tab] :is(#topEdge,.app::after){display:none}&[data-tab] .app::after{content:none}
   & #smallTitle{padding:0 0 0 54px}
   & #largeTitle{position:relative}& #largeTitle h1{font-size:calc(11px + 17*var(--u));padding-right:50px;overflow-wrap:anywhere}
   & #titleEdit:not([hidden]){display:block;position:absolute;top:0;right:8px;min-height:44px;padding:0 8px}
@@ -352,23 +364,25 @@ select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
   & :is(dialog h2,#sheetHead)::before{display:none}
   & #toast{bottom:24px}
 }}
-@keyframes pop{from{opacity:0;transform:scale(.94)}}
+@keyframes pop{from{opacity:0;transform:scale(.5)}}
+@keyframes rise{from{opacity:0;transform:translate(-50%,28px) scale(.9)}}
 @keyframes fade{from{opacity:0}}
 /* Very large text: details move below each other */
 :root.ios.bigText{
   & .row{grid-template-columns:auto minmax(0,1fr) 8px}& .row>:nth-child(1){grid-area:1/1/2/3}& .row>:nth-child(2){grid-area:2/1/3/3}& .row>:nth-child(4){grid-area:3/1}& .row>:nth-child(3){grid-area:3/2}& .row::after{grid-row:1/4}
   & .field{grid-template-columns:minmax(0,1fr);padding-top:10px}& .field:has(textarea)>span{padding-top:0}
-  & .groupTitle{position:relative;top:0;flex-wrap:wrap;overflow-wrap:anywhere}
+  & .groupTitle{flex-wrap:wrap;overflow-wrap:anywhere}
   & dl div{grid-template-columns:minmax(0,1fr)}
 }
-@media(prefers-contrast:more){:root.ios{--dim:light-dark(#3a3a3c,#d1d1d6);--line:light-dark(#8e8e93,#8e8e93);--glass:light-dark(#fff,#1c1c1e);& :is(.round,#tabs,#popMenu){box-shadow:0 0 0 1px var(--dim)}}}
-@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){:root.ios{--glass:light-dark(#fff,#2c2c2e);& #popMenu{background:light-dark(#fff,#2c2c2e)}& :is(.round,#tabs,#popMenu){-webkit-backdrop-filter:none;backdrop-filter:none}}}
+@media(prefers-contrast:more){:root.ios{--dim:light-dark(#3a3a3c,#d1d1d6);--line:light-dark(#8e8e93,#8e8e93);--glass:light-dark(#fff,#1c1c1e);& :is(.round,#tabs,#popMenu,#options,#toast){box-shadow:0 0 0 1px var(--dim)}}}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){:root.ios{& :is(.round,#tabs,#popMenu,#options,#toast){background:light-dark(#fff,#2c2c2e);-webkit-backdrop-filter:none;backdrop-filter:none}}}
 @media(prefers-reduced-motion:reduce){:root.ios *,:root.ios ::before,:root.ios ::backdrop{transition:none!important;animation:none!important}}
 
 </style>
 </head>
 <body>
 <div class="app">
+<div id="topEdge" class="phone"></div>
 <header id="navbar" class="phone"><button id="sideBtn" class="round" aria-label="Show or hide sidebar"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M9.5 5v14"/></svg></button><button id="backBtn" class="round" aria-label="Back to settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5.5-6.5 6.5 6.5 6.5"/></svg></button><span id="smallTitle" aria-hidden="true"></span><button id="filterBtn" class="round" aria-label="Filter and sort" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg></button><button id="addBtn" class="round" aria-label="Add part"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button id="emptyBtn" class="round" aria-label="Empty trash"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4.5h4V7M7 7l1 12.5h8L17 7M10.5 11v5M13.5 11v5"/></svg></button></header>
 <div id="largeTitle" class="phone"><h1 id="titleText"></h1><button id="titleEdit" class="dim">Edit</button><p id="subtitle"></p><p id="titleNote"></p></div>
 <aside id="sidebar">
@@ -1004,7 +1018,7 @@ const ICONS={
   add:'<path d="M12 5v14M5 12h14"/>',check:'<path d="m5 12.500 4.500 4.500L19 7.500"/>',none:''};
 
 /* Where we are. Phone: tabs, "place" covers settings and trash. iPad: "pick" is the choice in the sidebar. */
-let place=null,pick={type:'all'},selected=null,lastBuild='',lastParts=view==='brand'?'brand':'group';const scrolled={};
+let lockedAt=null,place=null,pick={type:'all'},selected=null,lastBuild='',lastParts=view==='brand'?'brand':'group';const scrolled={};
 const FILTERS={free:p=>!p.build&&!isTool(p),build:p=>p.build===pick.value,group:p=>p.group===pick.value};
 const tabNow=()=>place||(view==='build'||view==='tools'?view:'parts');
 const box=()=>wide()?APP_BOX:document.scrollingElement;
@@ -1052,8 +1066,31 @@ onRender=()=>{
   openRow=null;
   if(tab==='trash')$('columns').innerHTML=trash().length?`<section><div class="groupTitle"><h2></h2><span></span></div><div class="row title"></div>${[...trash()].sort((a,b)=>str(b.trashedAt).localeCompare(str(a.trashedAt))).map(p=>rowOf(p,'data-trash')).join('')}</section>`:empty('trash','The trash is empty','Deleted parts stay here until you empty it.');
   else if(!$('columns').querySelector('section'))$('columns').innerHTML=emptyState();
-  sidebar();detail();
+  $('tabs').style.setProperty('--tab',['parts','build','tools','settings'].indexOf(tab==='trash'?'settings':tab));
+  sidebar();detail();animate(tab);
 };
+
+/* ---------- Motion: short, only when something really changes, and never with "Reduce Motion" ---------- */
+const calm=matchMedia('(prefers-reduced-motion:reduce)'),EASE='cubic-bezier(.32,.72,0,1)';
+const play=(e,from,ms=320)=>{if(e&&!calm.matches)e.animate([from,{}],{duration:ms,easing:EASE})};
+let before=null;
+function animate(tab){
+  const page=[tab,pick.type,pick.value].join('|'),old=before,rows=new Map;
+  const content=JSON.stringify([data.parts.map(p=>[p.id,p.part,p.group,p.brand,p.build,p.price]),trash().map(p=>p.id),data.builds.map(b=>b.name)]);
+  const scroll=wide()?APP_BOX.scrollTop:lockedAt??scrollY;
+  for(const e of $('columns').querySelectorAll('.row[data-id],.row[data-trash],.groupTitle'))rows.set(e.dataset.id||e.dataset.trash||'#'+e.firstElementChild.textContent,[e,e.getBoundingClientRect().top+scroll]);
+  before={page,view,content,rows,width:innerWidth};
+  if(!old||old.width!==innerWidth)return;
+  if(old.page!==page){ // another page: trash slides in from the side, all others fade in
+    const from=tab==='trash'&&!wide()?{opacity:0,transform:'translateX(48px)'}:old.page.startsWith('trash')&&tab==='settings'?{opacity:0,transform:'translateX(-48px)'}:{opacity:0,transform:'translateY(10px)'};
+    for(const id of['largeTitle','columns','theme','trashRow','file'])play($(id),from,280);
+  }else if(old.view!==view)play($('columns'),{opacity:0},220);
+  else if(old.content!==content)for(const[id,[e,y]]of rows){ // rows glide to their new place
+    const was=old.rows.get(id)?.[1],near=v=>v>scroll-200&&v<scroll+innerHeight+200;
+    if(was===undefined){if(near(y))play(e,{opacity:0,transform:'scale(.94)'})}
+    else if(Math.abs(was-y)>1&&(near(was)||near(y)))play(e,{transform:`translateY(${was-y}px)`},360);
+  }
+}
 
 /* ---------- iPad: sidebar and detail ---------- */
 function sidebar(){
@@ -1067,6 +1104,7 @@ function sidebar(){
   <h2></h2>${item('trash','Trash','trash',trash().length)}${item('settings','Settings','settings')}`;
   $('nav').scrollTop=at;
 }
+let shown=null;
 function detail(){
   const p=place?null:scope().find(x=>x.id===selected);
   for(const r of $('columns').querySelectorAll('.row'))r.classList.toggle('selected',!!p&&r.dataset.id===selected);
@@ -1074,6 +1112,7 @@ function detail(){
   const rows=[['Price',p.price==null?'':money(p.price)],['Group',p.group],['Brand',p.brand],['Model',p.model],['Build',isTool(p)?'':p.build||'Not installed'],['Condition',p.condition],['Year bought',p.year],['Notes',p.notes]].filter(r=>r[1]);
   $('detail').innerHTML=`<div class="acts"><button class="round" data-do="trash" aria-label="Move to trash">${icon(ICONS.trash)}</button><button class="button" data-do="edit">Edit</button></div>
   ${p.photo?`<img src="${p.photo}" alt="${esc(p.part+' '+name(p))}">`:''}<h2>${esc(p.part)}</h2><p>${esc(name(p))}</p><dl>${rows.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;
+  if(shown!==p.id){shown=p.id;for(const e of $('detail').children)if(!e.matches('.acts'))play(e,{opacity:0,transform:'translateY(8px)'},240)}
 }
 onSaved=p=>{selected=p.id;if(scopeFilter&&!scopeFilter(p))go({type:isTool(p)?'tools':'all'})};
 $('buildForm').addEventListener('submit',()=>{lastBuild=$('b-name').value.trim()},true);
@@ -1141,6 +1180,7 @@ function showMenu(items,at,title=''){
   const x=at?.x??innerWidth/2,y=at?.y??innerHeight/2;
   m.style.left=Math.max(12,Math.min(x,innerWidth-m.offsetWidth-12))+'px';
   m.style.top=Math.max(12,Math.min(y,innerHeight-m.offsetHeight-12))+'px';
+  m.style.setProperty('--from',`${x-m.offsetLeft}px ${y-m.offsetTop}px`); // grows out of the finger
   m.querySelector('button')?.focus({preventScroll:true});
 }
 function closeMenu(){if($('popMenu').hidden)return;$('popMenu').hidden=$('menuShade').hidden=true;if(menuBack?.isConnected)menuBack.focus({preventScroll:true})}
@@ -1230,8 +1270,10 @@ $('columns').addEventListener('keydown',e=>{
 });
 new IntersectionObserver(([e])=>root.classList.toggle('scrolled',!e.isIntersecting),{rootMargin:'-70px 0px 0px'}).observe($('titleText'));
 
+const moved=()=>root.classList.toggle('moved',(wide()?APP_BOX.scrollTop:lockedAt??scrollY)>4);
+addEventListener('scroll',moved,{passive:true,capture:true});
+
 // While a sheet is open the page behind it stays put, and the sheet ends above the keyboard
-let lockedAt=null;
 function lock(){
   const open=!wide()&&!!document.querySelector('dialog[open],aside.open');
   if(open===(lockedAt!==null))return;
