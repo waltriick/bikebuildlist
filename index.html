@@ -40,7 +40,7 @@ input[type=search]{-webkit-appearance:none;appearance:none}
 .app{display:grid;grid-template-columns:minmax(250px,1fr) minmax(0,3fr);min-height:100vh}
 aside{border-right:1px solid var(--line);padding:12px;display:flex;flex-direction:column}
 h1,h2{font:inherit;font-weight:700;margin:0}h1 span{font-weight:400}summary{font-weight:700}
-.head{min-height:52px}
+.head{min-height:52px}.logo{display:block;width:76px;height:auto;fill:currentColor;stroke:none}.head .logo{margin:1px 0 9px}
 .links button{display:block;line-height:1.3}
 main{display:flex;flex-direction:column}
 .top,.columns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -165,6 +165,9 @@ select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
   &[data-tab] #topEdge{display:block;position:fixed;inset:0 0 auto;z-index:3;height:calc(var(--top) + 12px);background-color:var(--bg);pointer-events:none} /* must stay opaque: iOS takes the colour of the status bar from here */
   &[data-tab] :is(.app,.pageCopy)::after{content:"";position:fixed;inset:auto 0 0;z-index:4;height:calc(var(--bar) + 72px);background:linear-gradient(transparent,var(--bg) 92%);pointer-events:none}
   &.scrolled #smallTitle{opacity:1}
+  & .logo{fill:currentColor;stroke:none}& #navbar .logo{position:absolute;left:20px;top:calc(var(--top) + 20px);width:50px;height:20px}
+  &[data-tab=trash] #navbar .logo{display:none}
+  & .head .appName{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}& .head br{display:none}& .head .logo{width:112px;height:auto;margin:0 0 14px}
   & #smallTitle{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:min(calc(17*var(--u)),21px);text-align:center;font-weight:600;padding-left:54px;opacity:0;transition:opacity .2s}
   &[data-tab=settings] #navbar .round:not(#sideBtn){visibility:hidden}
   & .round{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;color:var(--ink);position:relative}
@@ -179,7 +182,7 @@ select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
   &[data-tab] #largeTitle{display:block;padding:0 16px 10px}
   & #largeTitle h1{font-size:calc(17px + 17*var(--u));line-height:1.2;letter-spacing:-.02em}
   & #largeTitle p{margin:2px 0 0;color:var(--dim);font-size:calc(15*var(--u))}
-  & .search{display:block;width:calc(100% - 32px);height:max(44px,calc(38*var(--u)));margin:0 16px 12px;padding:0 10px 0 34px;border:0;border-radius:12px;background:var(--fill) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238e8e93' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='m15.5 15.5 5 5'/%3E%3C/svg%3E") 9px 50%/19px no-repeat}
+  & .search{display:block;width:calc(100% - 32px);height:max(44px,calc(38*var(--u)));margin:0 16px 12px;padding:0 10px 0 34px;border:0;border-radius:12px;background:var(--fill) url("icons/search-field.svg") 9px 50%/19px no-repeat}
 
   /* Segmented controls */
   & .top{display:none;border:0;padding:0 16px 6px}
@@ -357,7 +360,7 @@ select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
     & #detail{display:block;position:fixed;inset:0 0 0 calc(var(--side) + var(--list));padding:12px clamp(20px,4vw,64px) 40px;overflow-y:auto;transition:left .3s var(--ease)}
   }
   &.noSide #nav{transform:translateX(-100%);visibility:hidden}
-  & #nav b{display:block;padding:4px 10px 14px;font-size:calc(20*var(--u));letter-spacing:-.015em}
+  & #nav .logo{width:72px;height:auto;margin:8px 10px 18px}& #navbar .logo{display:none}
   & #nav h2{display:flex;justify-content:space-between;align-items:center;padding:18px 10px 6px;font-size:calc(13*var(--u));font-weight:600;color:var(--dim)}
   & #nav h2 button{display:grid;place-content:center;width:44px;height:44px;margin:-14px -10px;color:var(--dim)}& #nav h2 button:hover{color:var(--ink)}& #nav h2 svg{width:18px;height:18px}
   & #nav>button{display:grid;grid-template-columns:20px minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;min-height:44px;padding:0 10px;border-radius:10px}
@@ -407,10 +410,10 @@ select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
 <body>
 <div class="app">
 <div id="topEdge" class="phone"></div>
-<header id="navbar" class="phone"><button id="sideBtn" class="round" aria-label="Show or hide sidebar"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M9.5 5v14"/></svg></button><button id="backBtn" class="round" aria-label="Back to settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5.5-6.5 6.5 6.5 6.5"/></svg></button><span id="smallTitle" aria-hidden="true"></span><button id="filterBtn" class="round" aria-label="Filter and sort" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg></button><button id="addBtn" class="round" aria-label="Add part"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button id="emptyBtn" class="round" aria-label="Empty trash"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4.5h4V7M7 7l1 12.5h8L17 7M10.5 11v5M13.5 11v5"/></svg></button></header>
+<header id="navbar" class="phone"><svg class="logo" viewBox="96 113 1133 451" role="img" aria-label="BikeBuildList"><use href="icons/logo.svg#i"/></svg><button id="sideBtn" class="round" aria-label="Show or hide sidebar"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/sidebar.svg#i"/></svg></button><button id="backBtn" class="round" aria-label="Back to settings"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/back.svg#i"/></svg></button><span id="smallTitle" aria-hidden="true"></span><button id="filterBtn" class="round" aria-label="Filter and sort" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/filter.svg#i"/></svg></button><button id="addBtn" class="round" aria-label="Add part"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/add.svg#i"/></svg></button><button id="emptyBtn" class="round" aria-label="Empty trash"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/trash.svg#i"/></svg></button></header>
 <div id="largeTitle" class="phone"><h1 id="titleText"></h1><button id="titleEdit" class="dim">Edit</button><p id="subtitle"></p><p id="titleNote"></p></div>
 <aside id="sidebar">
-  <h1 class="head">BikeBuildList<br><span class="dim" id="count">Overview</span></h1>
+  <h1 class="head"><svg class="logo" viewBox="96 113 1133 451" aria-hidden="true"><use href="icons/logo.svg#i"/></svg><b class="appName">BikeBuildList</b><br><span class="dim" id="count">Overview</span></h1>
   <button class="smallOnly" id="filterToggle" aria-expanded="false">Filter and search</button>
   <div id="filter" hidden>
     <div id="sheetHead" class="phone"><b style="grid-column:2">Filter</b><button id="filterDone">Done</button></div>
@@ -429,7 +432,7 @@ select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
 <nav id="nav" class="phone" aria-label="Library"></nav>
 <article id="detail" class="phone" aria-live="polite"></article>
 <div id="shade" class="phone"></div>
-<nav id="tabs" class="phone" aria-label="Sections"><button data-tab="build"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="16" r="3.8"/><circle cx="18.5" cy="16" r="3.8"/><path d="M5.5 16 9 8.5h7L11.5 16zM9 8.5l2.5 7.5M18.5 16 15.5 6H18M7.5 6.5h3"/></svg><span>Builds</span></button><button data-tab="parts"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11.9 9.1 7.2 7.7V18h-4V5a2.3 2.3 0 0 1 3-2.2l11 3.4c2.6.8 4 2.8 3.7 5.1-.3 2.5-2.2 4.2-4.7 4.2h-3.8v-3.4M5.2 18v3.2"/><circle cx="15" cy="9.9" r="3"/></svg><span>Parts</span></button><button data-tab="tools"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-8 8l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 8-8z"/></svg><span>Tools</span></button><button data-tab="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h9M19 8h1M4 16h1M11 16h9"/><circle cx="16" cy="8" r="2.6"/><circle cx="8" cy="16" r="2.6"/></svg><span>Settings</span></button></nav>
+<nav id="tabs" class="phone" aria-label="Sections"><button data-tab="build"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/builds.svg#i"/></svg><span>Builds</span></button><button data-tab="parts"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/parts.svg#i"/></svg><span>Parts</span></button><button data-tab="tools"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/tools.svg#i"/></svg><span>Tools</span></button><button data-tab="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/settings.svg#i"/></svg><span>Settings</span></button></nav>
 <main>
   <div class="top" id="top" hidden>
     <div class="links" id="views"><button data-v="group">By group</button><button data-v="brand">By brand</button><button data-v="build">Builds</button><button data-v="tools">Tools</button></div>
@@ -810,7 +813,7 @@ function notify(t,button,fn,ms=8000){const[s,b]=$('toast').children;s.textConten
 
 /* ---------- Edit a part ---------- */
 $('f-group').innerHTML=Object.keys(GROUPS).map(g=>`<option>${g}</option>`).join('');
-const badge=p=>p.njs?'&nbsp;<svg class="njs" role="img" aria-label="NJS certified" viewBox="16 16 288 288" fill="currentColor"><path fill="none" stroke="currentColor" stroke-width="19" d="M167.5 294A134 134 0 1 0 91 275C116 288 158.5 277 158.5 231V50"/><path d="M61 97H80L116 176V97H135V229H117L79 146V229H61z"/><path stroke="currentColor" stroke-width="3" transform="translate(13 8)scale(.95)" d="M259 102C246 95.5 233 92 220 92 196 92 180 107 180 129 180 149 193 158 212 166.5L221 170.5C236 177 242.5 183 242.5 196 242.5 210 234 217 219 217 205 217 194 213 181 204.5V222C193 230 206 233 219 233 243 233 258.5 219 258.5 196 258.5 176 248 166 229 157.5L218 153C202 146 195.5 140 195.5 129 195.5 115 205 108 220 108 233 108 245 112 259 119.5z"/></svg>':'';
+const badge=p=>p.njs?'&nbsp;<svg class="njs" role="img" aria-label="NJS certified" viewBox="16 16 288 288" fill="currentColor"><use href="icons/njs.svg#i"/></svg>':'';
 const TEXT_FIELDS=['part','group','brand','model','build','condition','year','notes'];
 let editedPart=null,photo='';
 const SUGGEST={};
@@ -1042,21 +1045,8 @@ $('csv').onclick=()=>{const q=v=>{v=str(v);if(/^[=+@-]/.test(v))v="'"+v;return'"
 if(IOS){
 const root=document.documentElement;
 const APP_BOX=document.querySelector('.app'),wideQuery=matchMedia('(min-width:901px)'),wide=()=>wideQuery.matches;
-const icon=d=>`<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
-const ICONS={
-  all:'<path d="M11.9 9.1 7.2 7.7V18h-4V5a2.3 2.3 0 0 1 3-2.2l11 3.4c2.6.8 4 2.8 3.7 5.1-.3 2.5-2.2 4.2-4.7 4.2h-3.8v-3.4M5.2 18v3.2"/><circle cx="15" cy="9.9" r="3"/>',
-  free:'<path d="M4 8.500 12 4l8 4.500v7L12 20l-8-4.500zM4 8.500l8 4.500 8-4.500M12 13v7"/>',
-  build:'<circle cx="5.500" cy="16" r="3.800"/><circle cx="18.500" cy="16" r="3.800"/><path d="M5.500 16 9 8.500h7L11.500 16zM9 8.500l2.500 7.500M18.500 16 15.500 6H18M7.500 6.500h3"/>',
-  group:'<path d="M3.500 7.500a2 2 0 0 1 2-2h4l2 2.500h7a2 2 0 0 1 2 2v6.500a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>',
-  tools:'<path d="M14.700 6.300a1 1 0 0 0 0 1.400l1.600 1.600a1 1 0 0 0 1.400 0l3.800-3.800a6 6 0 0 1-8 8l-6.900 6.900a2.100 2.100 0 0 1-3-3l6.900-6.900a6 6 0 0 1 8-8z"/>',
-  trash:'<path d="M5 7h14M10 7V4.500h4V7M7 7l1 12.500h8L17 7M10.500 11v5M13.500 11v5"/>',
-  settings:'<path d="M4 8h9M19 8h1M4 16h1M11 16h9"/><circle cx="16" cy="8" r="2.600"/><circle cx="8" cy="16" r="2.600"/>',
-  restore:'<path d="M4.500 9.500h10a5 5 0 0 1 0 10H9M8.500 5.500l-4 4 4 4"/>',
-  edit:'<path d="m5 19 1-4L16 5l3 3L9 18z"/>',
-  photo:'<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="8.7" cy="9.8" r="1.5"/><path d="m4 17 5-4 3 2.500 4-4 4.500 4"/>',
-  paste:'<path d="M9 5.500H7a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-11a2 2 0 0 0-2-2h-2"/><rect x="9" y="3.500" width="6" height="4" rx="1.300"/>',
-  search:'<circle cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 5 5"/>',
-  add:'<path d="M12 5v14M5 12h14"/>',check:'<path d="m5 12.500 4.500 4.500L19 7.500"/>',none:''};
+const icon=i=>{const n=ICONS[i]??i;return`<svg viewBox="0 0 24 24" aria-hidden="true">${n?`<use href="icons/${n}.svg#i"/>`:''}</svg>`};
+const ICONS={all:'parts',free:'box',build:'builds',group:'folder',none:''}; // where the file in icons/ has another name
 
 /* Where we are. Phone: tabs, "place" covers settings and trash. iPad: "pick" is the choice in the sidebar. */
 let lockedAt=null,place=null,pick={type:'all'},selected=null,lastBuild='',lastParts=view==='brand'?'brand':'group';const scrolled={};
@@ -1078,7 +1068,7 @@ $('importTitle').textContent='Excel'; // leaves room for the import button
 $('file').insertAdjacentHTML('beforebegin','<div id="trashRow"><button id="openTrash">Trash<span></span></button></div>');
 
 const rowOf=(p,attr)=>`<button class="row" ${attr}="${esc(p.id)}"><span>${esc(p.part)}</span><span>${esc(name(p)||'–')}${badge(p)}</span><span class="dim">${esc(p.year)}</span><span>${money(p.price)}</span></button>`;
-const empty=(i,title,text,button='')=>`<div class="emptyState">${icon(ICONS[i])}<h2>${title}</h2><p>${text}</p>${button}</div>`;
+const empty=(i,title,text,button='')=>`<div class="emptyState">${icon(i)}<h2>${title}</h2><p>${text}</p>${button}</div>`;
 function emptyState(){
   if(Object.values(f).some(v=>v.length))return empty('search','No results','Check the spelling or remove some filters.','<button class="button" data-do="clear">Clear filters</button>');
   if(pick.type==='free')return empty('free','Nothing left over','Every part belongs to a build.');
@@ -1136,11 +1126,11 @@ function animate(tab){
 /* ---------- iPad: sidebar and detail ---------- */
 function sidebar(){
   const parts=data.parts.filter(p=>!isTool(p)),tools=data.parts.filter(isTool);
-  const item=(type,label,i,n,value)=>`<button data-type="${type}"${value===undefined?'':` data-value="${esc(value)}"`}${pick.type===type&&pick.value===value?' aria-current="page"':''}>${icon(ICONS[i])}<span>${esc(label)}</span><span>${n||''}</span></button>`;
+  const item=(type,label,i,n,value)=>`<button data-type="${type}"${value===undefined?'':` data-value="${esc(value)}"`}${pick.type===type&&pick.value===value?' aria-current="page"':''}>${icon(i)}<span>${esc(label)}</span><span>${n||''}</span></button>`;
   const groups=(list,want)=>Object.keys(GROUPS).filter(g=>TOOL_GROUPS.includes(g)===want).map(g=>[g,list.filter(p=>p.group===g).length]).filter(x=>x[1]).map(([g,n])=>item('group',g,'group',n,g)).join('');
   const at=$('nav').scrollTop;
-  $('nav').innerHTML=`<b>BikeBuildList</b>${item('all','Parts','all',parts.length)}${item('free','Not installed','free',parts.filter(FILTERS.free).length)}${item('tools','Tools','tools',tools.length)}
-  <h2>Builds<button data-do="addBuild" aria-label="Add build">${icon(ICONS.add)}</button></h2>${data.builds.map(b=>item('build',b.name,'build',parts.filter(p=>p.build===b.name).length,b.name)).join('')}
+  $('nav').innerHTML=`<svg class="logo" viewBox="96 113 1133 451" role="img" aria-label="BikeBuildList"><use href="icons/logo.svg#i"/></svg>${item('all','Parts','all',parts.length)}${item('free','Not installed','free',parts.filter(FILTERS.free).length)}${item('tools','Tools','tools',tools.length)}
+  <h2>Builds<button data-do="addBuild" aria-label="Add build">${icon('add')}</button></h2>${data.builds.map(b=>item('build',b.name,'build',parts.filter(p=>p.build===b.name).length,b.name)).join('')}
   <h2>Groups</h2>${groups(parts,false)}${tools.length?`<h2>Tools</h2>${groups(tools,true)}`:''}
   <h2></h2>${item('trash','Trash','trash',trash().length)}${item('settings','Settings','settings')}`;
   $('nav').scrollTop=at;
@@ -1151,7 +1141,7 @@ function detail(){
   for(const r of $('columns').querySelectorAll('.row'))r.classList.toggle('selected',!!p&&r.dataset.id===selected);
   if(!p){$('detail').innerHTML=place?'':empty('all','Nothing selected','Choose a part from the list.');return}
   const rows=[['Price',p.price==null?'':money(p.price)],['Group',p.group],['Brand',p.brand],['Model',p.model],['Build',isTool(p)?'':p.build||'Not installed'],['Condition',p.condition],['Year bought',p.year],['Notes',p.notes]].filter(r=>r[1]);
-  $('detail').innerHTML=`<div class="acts"><button class="round" data-do="trash" aria-label="Move to trash">${icon(ICONS.trash)}</button><button class="button" data-do="edit">Edit</button></div>
+  $('detail').innerHTML=`<div class="acts"><button class="round" data-do="trash" aria-label="Move to trash">${icon('trash')}</button><button class="button" data-do="edit">Edit</button></div>
   ${p.photo?`<img src="${p.photo}" alt="${esc(p.part+' '+name(p))}">`:''}<h2>${esc(p.part)}</h2><p>${esc(name(p))}${badge(p)}</p><dl>${rows.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;
   if(shown!==p.id){shown=p.id;for(const e of $('detail').children)if(!e.matches('.acts'))play(e,{opacity:0,transform:'translateY(8px)'},240)}
 }
@@ -1213,7 +1203,7 @@ let menuBack=null,menuActions=[];
 function showMenu(items,at,title=''){
   const m=$('popMenu');(document.querySelector('dialog[open]')||document.body).append($('menuShade'),m); // an open dialog blocks everything outside of it
   menuActions=items.map(i=>i[2]);menuBack=document.activeElement;
-  m.innerHTML=(title?`<p>${title}</p>`:'')+items.map(([i,label,,red],n)=>`<button role="menuitem" data-n="${n}"${red?' class="red"':''}><span>${esc(label)}</span>${icon(ICONS[i])}</button>`).join('');
+  m.innerHTML=(title?`<p>${title}</p>`:'')+items.map(([i,label,,red],n)=>`<button role="menuitem" data-n="${n}"${red?' class="red"':''}><span>${esc(label)}</span>${icon(i)}</button>`).join('');
   m.hidden=$('menuShade').hidden=false;m.scrollTop=0;
   if(at?.center)at={x:at.center-m.offsetWidth/2,y:at.y,from:at.center};
   const x=at?.x??innerWidth/2,y=at?.y??innerHeight/2;
@@ -1274,7 +1264,7 @@ const swipes=row=>{const p=partOf(row);return row.dataset.trash?{lead:[['restore
   :{lead:[],trail:[...isTool(p)?[]:[['build','Build']],['trash','Trash']]}};
 function closeRow(){if(!openRow)return;const o=openRow;openRow=null;o.bar.classList.remove('full');moveRow(o,0,true);setTimeout(()=>{o.bar.remove();if(openRow?.row!==o.row)o.row.classList.remove('moving')},340)}
 function startSwipe(t){
-  const{row}=t,s=swipes(row),bar=document.createElement('div'),b=([a,label])=>`<button tabindex="-1" class="do-${a}" data-act="${a}">${icon(ICONS[{build:'build',restore:'restore'}[a]||'trash'])}<span>${label}</span></button>`;
+  const{row}=t,s=swipes(row),bar=document.createElement('div'),b=([a,label])=>`<button tabindex="-1" class="do-${a}" data-act="${a}">${icon({build:'build',restore:'restore'}[a]||'trash')}<span>${label}</span></button>`;
   bar.className='swipeBar';bar.innerHTML=`<div>${s.lead.map(b).join('')}</div><div>${s.trail.map(b).join('')}</div>`;
   Object.assign(bar.style,{top:row.offsetTop+'px',height:row.offsetHeight+'px'});
   row.closest('section').prepend(bar);row.classList.add('moving');

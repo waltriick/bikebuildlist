@@ -1,7 +1,7 @@
 // Keeps the program on the device so that it opens without a connection.
 // Your parts are not in here, they are in the browser database.
-const CACHE = 'bikebuildlist-086fd6c4dc';
-const FILES = ['./', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-tab.svg', 'icon-tab.png'];
+const CACHE = 'bikebuildlist-17e35e2916';
+const FILES = ['./', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-tab.svg', 'icon-tab.png', 'icons/add.svg', 'icons/back.svg', 'icons/box.svg', 'icons/builds.svg', 'icons/check.svg', 'icons/edit.svg', 'icons/filter.svg', 'icons/folder.svg', 'icons/logo.svg', 'icons/njs.svg', 'icons/parts.svg', 'icons/paste.svg', 'icons/photo.svg', 'icons/restore.svg', 'icons/search-field.svg', 'icons/search.svg', 'icons/settings.svg', 'icons/sidebar.svg', 'icons/tools.svg', 'icons/trash.svg'];
 self.addEventListener('install', e => e.waitUntil(
   caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, {cache: 'reload'})))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(
