@@ -360,7 +360,7 @@ select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
   &[data-tab]{
     & .app{position:fixed;inset:0 auto 0 var(--side);width:var(--list);overflow:hidden auto;padding-bottom:24px;border-right:.5px solid var(--line);transition:left .3s var(--ease)}
     & #nav{display:block;position:fixed;inset:0 auto 0 0;width:250px;padding:16px 10px 24px;overflow-y:auto;background:light-dark(#f7f7f9,#141415);border-right:.5px solid var(--line);transition:transform .3s var(--ease)}
-    & #detail{display:block;position:fixed;inset:0 0 0 calc(var(--side) + var(--list));padding:12px clamp(20px,4vw,64px) 40px;overflow-y:auto;transition:left .3s var(--ease)}
+    & #detail{display:block;position:fixed;inset:0 0 0 calc(var(--side) + var(--list));--pl:clamp(20px,4vw,64px);--pr:var(--pl);--edge:16px;--barH:60px;padding:0 var(--pr) 40px var(--pl);overflow-y:auto;transition:left .3s var(--ease)}
   }
   &.noSide #nav{transform:translateX(-100%);visibility:hidden}
   & #nav .logo{width:72px;height:auto;margin:8px 10px 18px}& #navbar .logo{display:none}& #navbar #smallTitle{padding:0 0 0 54px}&[data-tab]:not([data-tab=trash]) #largeTitle{padding-top:0}
@@ -370,7 +370,6 @@ select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
   & #nav>button svg{width:20px;height:20px;color:var(--dim)}& #nav>button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}& #nav>button>:last-child{color:var(--dim);font-size:calc(15*var(--u))}
   & #nav>button[aria-current]{background:var(--press);font-weight:500}& #nav>button[aria-current] svg{color:var(--ink)}
   & #sideBtn{display:grid}& #backBtn{display:none!important}
-  & #detail .round{box-shadow:none;background:var(--fill);backdrop-filter:none;-webkit-backdrop-filter:none} /* nothing scrolls below it */
   &[data-tab] :is(#topEdge,.app::after){display:none}&[data-tab] .app::after{content:none}
   & #smallTitle{padding:0 0 0 54px}
   & #largeTitle{position:relative}& #largeTitle h1{font-size:calc(11px + 17*var(--u));padding-right:50px;overflow-wrap:anywhere}
@@ -380,7 +379,13 @@ select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
   &[data-pick=group] .groupTitle{display:none}
   & .row.selected{background:var(--press);transition:none} /* only where the part is shown next to the list */
   & .row::after{display:none}& .row{grid-template-columns:minmax(0,1fr) auto}
-  & #detail .acts{display:flex;justify-content:flex-end;gap:8px;margin-bottom:16px}& #detail .acts .button{min-height:44px;padding:0 18px}
+  /* The bar of the part stays while the part scrolls below it, like the bar of the list */
+  & #detail .acts{display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:2;height:calc(var(--top) + var(--barH));margin:0 calc(-1*var(--pr)) 8px calc(-1*var(--pl));padding:var(--top) var(--edge) 0 var(--pl);pointer-events:none}
+  & #detail .acts::before{content:"";position:absolute;inset:0 0 -16px;z-index:-1;opacity:0;transition:opacity .2s;background:linear-gradient(var(--bg) 35%,transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);-webkit-mask:linear-gradient(#000 55%,transparent);mask:linear-gradient(#000 55%,transparent)}
+  & #detail.moved .acts::before{opacity:1}
+  & #detail .acts b{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:600;font-size:min(calc(17*var(--u)),21px);opacity:0;transition:opacity .2s}& #detail.titled .acts b{opacity:1}
+  & #detail .acts button{pointer-events:auto;flex:none}
+  & #detail .acts .button{min-height:44px;padding:0 18px;color:var(--ink);background:var(--shine),var(--glass);-webkit-backdrop-filter:blur(20px) saturate(150%);backdrop-filter:blur(20px) saturate(150%);box-shadow:var(--rim)}
   & #detail img{display:block;max-width:100%;max-height:46vh;margin:0 auto 24px;border-radius:14px}
   & #detail>h2{font-size:calc(11px + 17*var(--u));letter-spacing:-.02em}& #detail>p{margin:2px 0 20px;font-size:calc(17*var(--u));color:var(--dim)}
   & dl{margin:0;border-radius:14px;background:var(--fill)}& dl div{display:grid;grid-template-columns:130px minmax(0,1fr);margin-left:16px;padding:12px 16px 12px 0}& dl div+div{border-top:.5px solid var(--line)}
@@ -401,12 +406,12 @@ select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
     & .app{padding:0 0 var(--bottom) var(--left)}
     & #navbar{height:56px}
     &:is([data-tab=settings],[data-tab=trash]){& .app{right:0;width:auto;padding-right:var(--right);border:0}& #detail{display:none}}
-    & #detail{padding:6px calc(max(var(--right),4px) + 16px) calc(var(--bottom) + 12px) 20px}
+    & #detail{--pl:20px;--pr:calc(max(var(--right),4px) + 16px);--edge:var(--pr);--barH:56px;padding-bottom:calc(var(--bottom) + 12px)}
     & #nav{z-index:12;width:calc(var(--left) + 270px);padding:12px 10px var(--bottom) calc(var(--left) + 10px);border:0;box-shadow:0 0 40px rgb(0 0 0/.25)}
   }
   &[data-tab]:not(.noSide) #sideShade{display:block;position:fixed;inset:0;z-index:11;background:rgb(0 0 0/.32);animation:fade .3s}
-  & #largeTitle h1{display:none}& #largeTitle{padding-bottom:8px!important}& #largeTitle:has(#titleEdit:not([hidden])){min-height:44px}& #titleEdit:not([hidden]){top:-8px}
-  & #detail .acts{margin-bottom:4px}& #detail img{max-height:56vh;margin-bottom:16px}& #detail .emptyState{padding-top:18vh}& dl div{grid-template-columns:110px minmax(0,1fr)}
+  & #largeTitle h1{display:none}& #largeTitle{padding-bottom:8px!important}& #titleEdit:not([hidden]){top:-11px}
+  & #detail .acts{margin-bottom:0}& #detail img{max-height:56vh;margin-bottom:16px}& #detail .emptyState{padding-top:18vh}& dl div{grid-template-columns:110px minmax(0,1fr)}
   & dialog:not(#x){width:min(600px,calc(100vw - var(--left) - var(--right) - 24px));max-height:calc(100dvh - 16px - var(--keyboard,0px))}
   & dialog>:is(form,.in){padding-bottom:16px}
   & dialog>:is(form,.in)>h2,& dialog>:is(form,.in)>.buttons:last-child>.button{height:52px;padding-top:0}
@@ -427,7 +432,7 @@ select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
   & dl div{grid-template-columns:minmax(0,1fr)}
 }
 @media(prefers-contrast:more){:root.ios{--dim:light-dark(#3a3a3c,#d1d1d6);--line:light-dark(#8e8e93,#8e8e93);--glass:light-dark(#fff,#1c1c1e);& :is(.round,#tabs,#popMenu,#options,#toast){box-shadow:0 0 0 1px var(--dim)}}}
-@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){:root.ios{& :is(.round,#tabs,#popMenu,#options,#toast){background:light-dark(#fff,#2c2c2e);-webkit-backdrop-filter:none;backdrop-filter:none}}}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){:root.ios{& :is(#detail .acts .button,.round,#tabs,#popMenu,#options,#toast){background:light-dark(#fff,#2c2c2e);-webkit-backdrop-filter:none;backdrop-filter:none}}}
 @media(prefers-reduced-motion:reduce){:root.ios *,:root.ios ::before,:root.ios ::backdrop{transition:none!important;animation:none!important}}
 
 </style>
@@ -1229,9 +1234,10 @@ function detail(){
   for(const r of $('columns').querySelectorAll('.row'))r.classList.toggle('selected',!!p&&r.dataset.id===selected);
   if(!p){$('detail').innerHTML=place?'':empty('all','Nothing selected','Choose a part from the list.');return}
   const rows=[['Price',p.price==null?'':money(p.price)],['Group',p.group],['Brand',p.brand],['Model',p.model],['Build',isTool(p)?'':p.build||'Not installed'],['Condition',p.condition],['Year bought',p.year],['Notes',p.notes]].filter(r=>r[1]);
-  $('detail').innerHTML=`<div class="acts"><button class="round" data-do="trash" aria-label="Move to trash">${icon('trash')}</button><button class="button" data-do="edit">Edit</button></div>
+  $('detail').innerHTML=`<div class="acts"><b aria-hidden="true">${esc(p.part)}</b><button class="round" data-do="trash" aria-label="Move to trash">${icon('trash')}</button><button class="button" data-do="edit">Edit</button></div>
   ${p.photo?`<img src="${p.photo}" alt="${esc(p.part+' '+name(p))}">`:''}<h2>${esc(p.part)}</h2><p>${esc(name(p))}${badge(p)}</p><dl>${rows.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;
   if(shown!==p.id){shown=p.id;for(const e of $('detail').children)if(!e.matches('.acts'))play(e,{opacity:0,transform:'translateY(8px)'},240)}
+  moved();
 }
 onSaved=p=>{selected=p.id;if(scopeFilter&&!scopeFilter(p))go({type:isTool(p)?'tools':'all'})};
 $('buildForm').addEventListener('submit',()=>{lastBuild=$('b-name').value.trim()},true);
@@ -1422,7 +1428,11 @@ $('columns').addEventListener('keydown',e=>{
 });
 new IntersectionObserver(([e])=>root.classList.toggle('scrolled',!e.isIntersecting),{rootMargin:'-70px 0px 0px'}).observe($('titleText'));
 
-const moved=()=>root.classList.toggle('moved',(wide()?APP_BOX.scrollTop:lockedAt??scrollY)>4);
+const moved=()=>{
+  root.classList.toggle('moved',(wide()?APP_BOX.scrollTop:lockedAt??scrollY)>4);
+  const d=$('detail'),h=d.querySelector('h2'),bar=d.querySelector('.acts');
+  d.classList.toggle('moved',d.scrollTop>4);d.classList.toggle('titled',!!bar&&h.getBoundingClientRect().bottom<bar.getBoundingClientRect().bottom);
+};
 addEventListener('scroll',moved,{passive:true,capture:true});
 
 // While a sheet is open the page behind it stays put, and the sheet ends above the keyboard
