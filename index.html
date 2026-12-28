@@ -931,15 +931,41 @@ function lock(){
 const watch=new MutationObserver(lock);
 for(const d of document.querySelectorAll('dialog'))watch.observe(d,{attributes:true,attributeFilter:['open']});
 watch.observe($('sidebar'),{attributes:true,attributeFilter:['class']});
-let keyboard=0;
+const typesText=e=>e?.matches?.('textarea,input:not([type=checkbox],[type=file])');
+// Scrolls only inside the sheet, and only as far as needed
+function reveal(e){
+  const box=e.closest('dialog,#filter');if(!box||document.activeElement!==e)return;
+  const r=e.getBoundingClientRect(),b=box.getBoundingClientRect(),over=r.bottom+20-b.bottom,under=b.top+72-r.top;
+  if(under>0)box.scrollBy({top:-under,behavior:'smooth'});else if(over>0)box.scrollBy({top:over,behavior:'smooth'});
+}
+let keyboard=0,closing;
 function fitKeyboard(){
   const v=visualViewport,gap=innerHeight-v.height,now=v.scale<1.05&&gap>100?Math.round(gap):0;
-  if(lockedAt!==null&&(scrollY||v.offsetTop))scrollTo(0,0);
+  if(lockedAt!==null&&scrollY)scrollTo(0,0);
+  clearTimeout(closing);
   if(now===keyboard)return;
-  keyboard=now;root.style.setProperty('--keyboard',now+'px');
-  const e=document.activeElement;if(now&&lockedAt!==null&&e.matches('input,textarea,select'))e.scrollIntoView({block:'nearest'});
+  const set=()=>{keyboard=now;root.style.setProperty('--keyboard',now+'px')};
+  if(!now){closing=setTimeout(set,typesText(document.activeElement)?250:0);return} // may only be switching fields
+  set();if(typesText(document.activeElement))reveal(document.activeElement);
 }
 if(window.visualViewport)for(const t of['resize','scroll'])visualViewport.addEventListener(t,fitKeyboard);
+
+// iOS moves the whole page towards a field that gets the focus. For that one moment the field
+// pretends to be at the top, so iOS sees no reason to scroll.
+if(TOUCH){
+  const inSheet=e=>typesText(e)&&e.closest('dialog,#filter');
+  const park=e=>{e.style.transform='translateY(-2000px)';requestAnimationFrame(()=>{e.style.transform='';if(keyboard)requestAnimationFrame(()=>reveal(e))})};
+  let tap=null;
+  document.addEventListener('touchstart',e=>{const t=e.touches[0];tap=e.touches.length===1?[t.clientX,t.clientY]:null},{passive:true,capture:true});
+  document.addEventListener('touchend',e=>{
+    const f=e.target,t=e.changedTouches[0];
+    if(!tap||!inSheet(f)||f===document.activeElement||Math.hypot(t.clientX-tap[0],t.clientY-tap[1])>10)return;
+    e.preventDefault();park(f);f.focus({preventScroll:true});
+    if(f.setSelectionRange)f.setSelectionRange(f.value.length,f.value.length);
+    requestAnimationFrame(()=>f.click()); // opens the suggestions, as a normal tap would
+  },{passive:false,capture:true});
+  document.addEventListener('focus',e=>{if(inSheet(e.target)&&!e.target.style.transform)park(e.target)},true);
+}
 
 // Sheets close when their header is pulled down, unless something was typed
 for(const s of[...document.querySelectorAll('dialog'),$('filter')]){
