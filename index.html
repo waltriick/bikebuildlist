@@ -129,6 +129,9 @@ select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
 @media(max-width:640px){.top{grid-template-columns:minmax(0,1fr)}#views{display:flex;gap:0 14px;padding:6px 12px;border-bottom:1px solid var(--line)}#totals{padding:12px;margin:0;border:0}}
 @media(pointer:coarse){input,select,textarea{font-size:16px}#options div{padding:10px}.photoTools>*{padding:6px 0}}
 /* Apple look of the app on phones and tablets. Only used in app/, a script in <head> adds the class "ios" on touch devices. */
+:root.ios{--lens:url("icons/search-field.svg")}
+:root.ios[data-theme=dark]{--lens:url("icons/search-field-dark.svg")}
+@media(prefers-color-scheme:dark){:root.ios:not([data-theme=light]){--lens:url("icons/search-field-dark.svg")}}
 :root.ios{--fill:light-dark(#f4f4f6,#1c1c1e);--press:light-dark(#e5e5ea,#3a3a3c);--red:light-dark(#d70015,#ff6961);--glass:light-dark(rgb(255 255 255/.62),rgb(44 44 46/.6));--shine:linear-gradient(155deg,light-dark(rgb(255 255 255/.75),rgb(255 255 255/.16)),transparent 42%,transparent 68%,light-dark(rgb(255 255 255/.5),rgb(255 255 255/.07)));--rim:inset 0 1px .5px light-dark(#fff,rgb(255 255 255/.26)),inset 0 -.5px .5px light-dark(rgb(0 0 0/.07),rgb(255 255 255/.1)),0 0 0 .5px light-dark(rgb(0 0 0/.09),rgb(255 255 255/.1)),0 8px 28px light-dark(rgb(0 0 0/.12),rgb(0 0 0/.4));--spring:cubic-bezier(.34,1.32,.64,1);--ease:cubic-bezier(.32,.72,0,1)}
 :root.ios body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
 .phone{display:none}
@@ -184,9 +187,9 @@ select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
   &[data-tab] #largeTitle{display:block;padding:0 16px 10px}
   & #largeTitle h1{font-size:calc(17px + 17*var(--u));line-height:1.2;letter-spacing:-.02em}
   & #largeTitle p{margin:2px 0 0;color:var(--dim);font-size:calc(15*var(--u))}
-  & .search{display:block;width:calc(100% - 32px);height:max(48px,calc(40*var(--u)));margin:0 16px 12px;padding:0 16px 0 44px;border:0;border-radius:99px;background:var(--fill) url("icons/search-field.svg") 15px 50%/21px no-repeat}
+  & .search{display:block;width:calc(100% - 32px);height:max(48px,calc(40*var(--u)));margin:0 16px 12px;padding:0 16px 0 44px;border:0;border-radius:99px;background:var(--fill) var(--lens) 15px 50%/21px no-repeat}
   /* The search of the page is a control like the round buttons, so it is made of the same glass */
-  & #search{background-image:url("icons/search-field.svg"),var(--shine);background-position:15px 50%,0 0;background-size:21px,100% 100%;background-repeat:no-repeat;background-color:var(--glass);-webkit-backdrop-filter:blur(20px) saturate(150%);backdrop-filter:blur(20px) saturate(150%);box-shadow:var(--rim);transition:transform .35s var(--spring)}
+  & #search{background-image:var(--lens),var(--shine);background-position:15px 50%,0 0;background-size:21px,100% 100%;background-repeat:no-repeat;background-color:var(--glass);-webkit-backdrop-filter:blur(20px) saturate(150%);backdrop-filter:blur(20px) saturate(150%);box-shadow:var(--rim);transition:transform .35s var(--spring)}
   & #search:active{transform:scale(1.015)}
 
   /* Segmented controls */
@@ -462,7 +465,7 @@ select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
   & dl div{grid-template-columns:minmax(0,1fr)}
 }
 @media(prefers-contrast:more){:root.ios{--dim:light-dark(#3a3a3c,#d1d1d6);--line:light-dark(#8e8e93,#8e8e93);--glass:light-dark(#fff,#1c1c1e);& :is(.round,#search,#tabs,#popMenu,#options,#toast){box-shadow:0 0 0 1px var(--dim)}}}
-@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){:root.ios{& #search{background-image:url("icons/search-field.svg");background-color:light-dark(#fff,#2c2c2e);-webkit-backdrop-filter:none;backdrop-filter:none}& :is(#ask,dialog>*>.buttons:last-child>.button:not(.filled),#detail .acts .button,.round,#tabs,#popMenu,#options,#toast){background:light-dark(#fff,#2c2c2e);-webkit-backdrop-filter:none;backdrop-filter:none}}}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){:root.ios{& #search{background-image:var(--lens);background-color:light-dark(#fff,#2c2c2e);-webkit-backdrop-filter:none;backdrop-filter:none}& :is(#ask,dialog>*>.buttons:last-child>.button:not(.filled),#detail .acts .button,.round,#tabs,#popMenu,#options,#toast){background:light-dark(#fff,#2c2c2e);-webkit-backdrop-filter:none;backdrop-filter:none}}}
 @media(prefers-reduced-motion:reduce){:root.ios *,:root.ios ::before,:root.ios ::backdrop{transition:none!important;animation:none!important}}
 
 </style>
