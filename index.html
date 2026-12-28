@@ -202,7 +202,7 @@ select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
   & .swipeBar{position:absolute;left:0;right:0;display:flex;justify-content:space-between;overflow:hidden}
   & .swipeBar>div{display:flex;visibility:hidden}& .swipeBar.lead>div:first-child,& .swipeBar.trail>div:last-child{visibility:visible}
   & .swipeBar button{display:grid;place-content:center;justify-items:center;gap:2px;width:78px;font-size:12px;font-weight:500;color:#fff;background:#636366}
-  & .swipeBar .do-pin,& .swipeBar .do-restore{background:light-dark(#1c1c1e,#48484a)}
+  & .swipeBar .do-restore{background:light-dark(#1c1c1e,#48484a)}
   & .swipeBar :is(.do-trash,.do-forever){background:#d70015}
   & .swipeBar.full.trail{background:#d70015}& .swipeBar.full.lead{background:light-dark(#1c1c1e,#48484a)}& .swipeBar.full .do-build{visibility:hidden}
   & #menuShade{position:fixed;inset:0;z-index:40}
@@ -500,7 +500,7 @@ function parse(text){
   let d=JSON.parse(text);
   if(d&&Array.isArray(d.teile)&&!d.parts)d=upgrade(d);
   if(!d||!Array.isArray(d.parts))throw Error('This is not a Bikeparts file.');
-  const clean=list=>list.filter(p=>p&&typeof p==='object').map(p=>{
+  const clean=list=>list.filter(p=>p&&typeof p==='object').map(({pinned,...p})=>{ // pinning no longer exists
     const part=en(p.part)||'Part',group=en(p.group),wasGerman=GERMAN.has(str(p.part).trim().toLowerCase());
     return{...p,id:str(p.id)||uid(),part,group:wasGerman&&TOOL_GROUPS.includes(groupOf(part))?groupOf(part):group in GROUPS?group:groupOf(part),brand:str(p.brand),model:str(p.model),build:str(p.build),condition:en(p.condition),year:str(p.year),notes:str(p.notes),paid:toNumber(p.paid),price:toNumber(p.price),photo:isImage(p.photo)?p.photo:''};
   });
@@ -692,10 +692,10 @@ function render(){
   $('totals').innerHTML=`Price ${money(sum(l,'price'))}${without?`<br><span class="dim">${without} without price</span>`:''}`;
   const g=new Map();
   if(view==='build'&&!filtered)for(const b of data.builds)g.set(b.name,[]);
-  for(const p of l){const k=IOS&&p.pinned&&!scopeFilter&&view!=='build'?'Pinned':FACETS[sk][1](p);g.has(k)||g.set(k,[]);g.get(k).push(p)}
+  for(const p of l){const k=FACETS[sk][1](p);g.has(k)||g.set(k,[]);g.get(k).push(p)}
   let e=[...g];
   if(sk==='group')e.sort((a,b)=>Object.keys(GROUPS).indexOf(a[0])-Object.keys(GROUPS).indexOf(b[0]));
-  else{const isLast=x=>x==='Not installed'||x==='No brand';e.sort((a,b)=>isLast(a[0])-isLast(b[0])||(b[0]==='Pinned')-(a[0]==='Pinned')||compare(a[0],b[0]))}
+  else{const isLast=x=>x==='Not installed'||x==='No brand';e.sort((a,b)=>isLast(a[0])-isLast(b[0])||compare(a[0],b[0]))}
   $('top').dataset.n=e.length;
   $('columns').innerHTML=e.map(([k,t])=>{
     const head='<div class="row title dim"><span>'+(view==='tools'?'Tool':'Part')+'</span><span>Model</span><span>Year</span><span>Price</span></div>';
@@ -979,8 +979,6 @@ const APP_BOX=document.querySelector('.app'),wideQuery=matchMedia('(min-width:90
 const icon=d=>`<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const ICONS={
   all:'<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="2"/><path d="M12 3.500V10M12 14v6.500M3.500 12H10M14 12h6.500"/>',
-  pin:'<path d="M9 4h6l-.7 6 3.200 3.500h-11L9.700 10zM12 13.500V20"/>',
-  unpin:'<path d="M9 4h6l-.7 6 3.200 3.500h-11L9.700 10zM12 13.500V20M4.500 4.500l15 15"/>',
   free:'<path d="M4 8.500 12 4l8 4.500v7L12 20l-8-4.500zM4 8.500l8 4.500 8-4.500M12 13v7"/>',
   build:'<circle cx="5.500" cy="16" r="3.800"/><circle cx="18.500" cy="16" r="3.800"/><path d="M5.500 16 9 8.500h7L11.500 16zM9 8.500l2.500 7.500M18.500 16 15.500 6H18M7.500 6.500h3"/>',
   group:'<path d="M3.500 7.500a2 2 0 0 1 2-2h4l2 2.500h7a2 2 0 0 1 2 2v6.500a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>',
@@ -995,7 +993,7 @@ const ICONS={
 
 /* Where we are. Phone: tabs, "place" covers settings and trash. iPad: "pick" is the choice in the sidebar. */
 let place=null,pick={type:'all'},selected=null,lastBuild='',lastParts=view==='brand'?'brand':'group';const scrolled={};
-const FILTERS={pinned:p=>p.pinned,free:p=>!p.build&&!isTool(p),build:p=>p.build===pick.value,group:p=>p.group===pick.value};
+const FILTERS={free:p=>!p.build&&!isTool(p),build:p=>p.build===pick.value,group:p=>p.group===pick.value};
 const tabNow=()=>place||(view==='build'||view==='tools'?view:'parts');
 const box=()=>wide()?APP_BOX:document.scrollingElement;
 const trash=()=>data.trash||[];
@@ -1016,7 +1014,6 @@ const rowOf=(p,attr)=>`<button class="row" ${attr}="${esc(p.id)}"><span>${esc(p.
 const empty=(i,title,text,button='')=>`<div class="emptyState">${icon(ICONS[i])}<h2>${title}</h2><p>${text}</p>${button}</div>`;
 function emptyState(){
   if(Object.values(f).some(v=>v.length))return empty('search','No results','Check the spelling or remove some filters.','<button class="button" data-do="clear">Clear filters</button>');
-  if(pick.type==='pinned')return empty('pin','No pinned parts',TOUCH?'Swipe right on a part to pin it.':'Right-click a part to pin it.');
   if(pick.type==='free')return empty('free','Nothing left over','Every part belongs to a build.');
   if(pick.type==='build')return empty('build','No parts in this build','Choose “Edit” to add some.');
   if(view==='build')return empty('build','No builds yet','A build is a bike made of your parts.','<button class="button" data-do="add">Add build</button>');
@@ -1029,7 +1026,7 @@ onRender=()=>{
   const tab=tabNow(),shown=scope().filter(p=>matches(p));if(tab==='parts'&&!scopeFilter)lastParts=view;
   root.dataset.tab=tab;root.dataset.pick=pick.type;$('search').hidden=false;
   $('search').placeholder=view==='tools'?'Search tools':'Search parts';
-  const title={pinned:'Pinned',free:'Not installed',build:pick.value,group:pick.value}[pick.type]||{parts:'Parts',build:'Builds',tools:'Tools',settings:'Settings',trash:'Trash'}[tab];
+  const title={free:'Not installed',build:pick.value,group:pick.value}[pick.type]||{parts:'Parts',build:'Builds',tools:'Tools',settings:'Settings',trash:'Trash'}[tab];
   $('titleText').textContent=$('smallTitle').textContent=title;
   $('subtitle').textContent=tab==='settings'?'Bikeparts':tab==='trash'?plural(trash().length,'item'):$('count').textContent+(shown.length?' · '+money(sum(shown,'price')):'');
   $('titleEdit').hidden=pick.type!=='build';
@@ -1052,7 +1049,7 @@ function sidebar(){
   const item=(type,label,i,n,value)=>`<button data-type="${type}"${value===undefined?'':` data-value="${esc(value)}"`}${pick.type===type&&pick.value===value?' aria-current="page"':''}>${icon(ICONS[i])}<span>${esc(label)}</span><span>${n||''}</span></button>`;
   const groups=(list,want)=>Object.keys(GROUPS).filter(g=>TOOL_GROUPS.includes(g)===want).map(g=>[g,list.filter(p=>p.group===g).length]).filter(x=>x[1]).map(([g,n])=>item('group',g,'group',n,g)).join('');
   const at=$('nav').scrollTop;
-  $('nav').innerHTML=`<b>Bikeparts</b>${item('all','Parts','all',parts.length)}${item('pinned','Pinned','pin',data.parts.filter(FILTERS.pinned).length)}${item('free','Not installed','free',parts.filter(FILTERS.free).length)}${item('tools','Tools','tools',tools.length)}
+  $('nav').innerHTML=`<b>Bikeparts</b>${item('all','Parts','all',parts.length)}${item('free','Not installed','free',parts.filter(FILTERS.free).length)}${item('tools','Tools','tools',tools.length)}
   <h2>Builds<button data-do="addBuild" aria-label="Add build">${icon(ICONS.add)}</button></h2>${data.builds.map(b=>item('build',b.name,'build',parts.filter(p=>p.build===b.name).length,b.name)).join('')}
   <h2>Groups</h2>${groups(parts,false)}${tools.length?`<h2>Tools</h2>${groups(tools,true)}`:''}
   <h2></h2>${item('trash','Trash','trash',trash().length)}${item('settings','Settings','settings')}`;
@@ -1063,7 +1060,7 @@ function detail(){
   for(const r of $('columns').querySelectorAll('.row'))r.classList.toggle('selected',!!p&&r.dataset.id===selected);
   if(!p){$('detail').innerHTML=place?'':empty('all','Nothing selected','Choose a part from the list.');return}
   const rows=[['Price',p.price==null?'':money(p.price)],['Group',p.group],['Brand',p.brand],['Model',p.model],['Build',isTool(p)?'':p.build||'Not installed'],['Condition',p.condition],['Year bought',p.year],['Notes',p.notes]].filter(r=>r[1]);
-  $('detail').innerHTML=`<div class="acts"><button class="round" data-do="pin" aria-label="${p.pinned?'Unpin':'Pin'}">${icon(ICONS[p.pinned?'unpin':'pin'])}</button><button class="round" data-do="trash" aria-label="Move to trash">${icon(ICONS.trash)}</button><button class="button" data-do="edit">Edit</button></div>
+  $('detail').innerHTML=`<div class="acts"><button class="round" data-do="trash" aria-label="Move to trash">${icon(ICONS.trash)}</button><button class="button" data-do="edit">Edit</button></div>
   ${p.photo?`<img src="${p.photo}" alt="${esc(p.part+' '+name(p))}">`:''}<h2>${esc(p.part)}</h2><p>${esc(name(p))}</p><dl>${rows.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;
 }
 onSaved=p=>{selected=p.id;if(scopeFilter&&!scopeFilter(p))go({type:isTool(p)?'tools':'all'})};
@@ -1104,8 +1101,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&$('sidebar').classList.conta
 const change=(p,fn)=>update(d=>{const q=d.parts.find(x=>x.id===p.id);if(q)fn(q)});
 function act(a,p,at){
   if(a==='edit')dialog(p);
-  if(a==='pin'){change(p,q=>{if(q.pinned)delete q.pinned;else q.pinned=true});notify(p.pinned?`${p.part} unpinned.`:`${p.part} pinned.`)}
-  if(a==='copy')update(d=>{const{pinned,...rest}=p,n={...rest,id:uid(),added:new Date().toISOString()};selected=n.id;d.parts.splice(d.parts.findIndex(x=>x.id===p.id)+1,0,n)}).then(()=>notify(`${p.part} duplicated.`));
+  if(a==='copy')update(d=>{const n={...p,id:uid(),added:new Date().toISOString()};selected=n.id;d.parts.splice(d.parts.findIndex(x=>x.id===p.id)+1,0,n)}).then(()=>notify(`${p.part} duplicated.`));
   if(a==='build')showMenu([...data.builds.map(b=>[p.build===b.name?'check':'none',b.name,()=>change(p,q=>{q.build=b.name})]),[p.build?'none':'check','Not installed',()=>change(p,q=>{q.build=''})]],at,'Add to build');
   if(a==='trash')removePart(p);
   if(a==='restore'){
@@ -1134,9 +1130,10 @@ function partMenu(row,at){
   const p=partOf(row);if(!p)return;
   const I=(i,label,a,red)=>[i,label,()=>act(a,p,at),red];
   showMenu(row.dataset.trash?[I('restore','Restore','restore'),I('trash','Delete forever','forever',true)]
-    :[I('edit','Edit','edit'),I(p.pinned?'unpin':'pin',p.pinned?'Unpin':'Pin','pin'),...isTool(p)?[]:[I('build',p.build?'Change build …':'Add to build …','build')],I('copy','Duplicate','copy'),I('trash','Move to trash','trash',true)],at);
+    :[I('edit','Edit','edit'),...isTool(p)?[]:[I('build',p.build?'Change build …':'Add to build …','build')],I('copy','Duplicate','copy'),I('trash','Move to trash','trash',true)],at);
 }
-$('popMenu').onclick=e=>{const b=e.target.closest('button');if(b){const fn=menuActions[b.dataset.n];closeMenu();fn()}};
+// The finger that opened the menu must not press an entry when it is lifted
+$('popMenu').onclick=e=>{if(Date.now()-muted<=400)return;const b=e.target.closest('button');if(b){const fn=menuActions[b.dataset.n];closeMenu();fn()}};
 $('menuShade').onclick=()=>{if(Date.now()-muted>400)closeMenu()};
 $('menuShade').oncontextmenu=e=>{e.preventDefault();closeMenu()};
 $('popMenu').onkeydown=e=>{
@@ -1155,10 +1152,10 @@ $('nav').addEventListener('contextmenu',e=>{const b=e.target.closest('[data-type
 let touch=null,openRow=null,muted=0,hold;
 const WIDTH=78;
 const swipes=row=>{const p=partOf(row);return row.dataset.trash?{lead:[['restore','Restore']],trail:[['forever','Delete']]}
-  :{lead:[['pin',p.pinned?'Unpin':'Pin']],trail:[...isTool(p)?[]:[['build','Build']],['trash','Delete']]}};
+  :{lead:[],trail:[...isTool(p)?[]:[['build','Build']],['trash','Delete']]}};
 function closeRow(){if(!openRow)return;const{row,bar}=openRow;openRow=null;row.style.transition='';row.style.transform='';setTimeout(()=>{bar.remove();row.classList.remove('moving')},280)}
 function startSwipe(t){
-  const{row}=t,s=swipes(row),bar=document.createElement('div'),b=([a,label])=>`<button tabindex="-1" class="do-${a}" data-act="${a}">${icon(ICONS[{build:'build',pin:partOf(row).pinned?'unpin':'pin',restore:'restore'}[a]||'trash'])}${label}</button>`;
+  const{row}=t,s=swipes(row),bar=document.createElement('div'),b=([a,label])=>`<button tabindex="-1" class="do-${a}" data-act="${a}">${icon(ICONS[{build:'build',restore:'restore'}[a]||'trash'])}${label}</button>`;
   bar.className='swipeBar';bar.innerHTML=`<div>${s.lead.map(b).join('')}</div><div>${s.trail.map(b).join('')}</div>`;
   Object.assign(bar.style,{top:row.offsetTop+'px',height:row.offsetHeight+'px',borderRadius:getComputedStyle(row).borderRadius});
   row.closest('section').prepend(bar);row.classList.add('moving');
@@ -1181,7 +1178,7 @@ $('columns').addEventListener('touchmove',e=>{
     clearTimeout(hold);touch.on=true;openRow??=startSwipe(touch);
   }
   e.preventDefault();
-  const w=touch.row.offsetWidth,at=touch.at=Math.max(-w,Math.min(w,touch.base+dx));openRow.at=at;
+  const w=touch.row.offsetWidth,at=touch.at=Math.max(-w,Math.min(openRow.s.lead.length?w:0,touch.base+dx));openRow.at=at;
   touch.row.style.transition='none';touch.row.style.transform=`translateX(${at}px)`;
   openRow.bar.className='swipeBar '+(at>0?'lead':'trail')+(Math.abs(at)>w*.58?' full':'');
 },{passive:false});
@@ -1190,7 +1187,7 @@ for(const t of['touchend','touchcancel'])$('columns').addEventListener(t,e=>{
   if(!touch)return;const m=touch;touch=null;if(!m.on)return;
   muted=Date.now();const o=openRow,p=partOf(m.row),lead=m.at>0,list=lead?o.s.lead:o.s.trail,full=o.bar.classList.contains('full')&&t==='touchend';
   m.row.style.transition='';
-  if(full){const a=list.at(-1)[0];if(a==='forever'){closeRow();return act(a,p)}m.row.style.transform=`translateX(${lead?100:-100}%)`;setTimeout(()=>{if(a==='pin')closeRow();act(a,p)},200)}
+  if(full){const a=list.at(-1)[0];if(a==='forever'){closeRow();return act(a,p)}m.row.style.transform=`translateX(${lead?100:-100}%)`;setTimeout(()=>act(a,p),200)}
   else if(Math.abs(m.at)>45&&t==='touchend'){o.at=(lead?1:-1)*WIDTH*list.length;m.row.style.transform=`translateX(${o.at}px)`}
   else closeRow();
 });
