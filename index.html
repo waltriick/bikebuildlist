@@ -355,6 +355,11 @@ select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
 @media(min-width:901px),(min-width:640px) and (max-height:500px) and (orientation:landscape){:root.ios{
   --side:250px;--list:clamp(320px,32vw,420px);--bottom:20px;
   &.noSide{--side:0px}
+  /* Only the columns scroll, never the page behind them: Safari would hand a scroll that reached the end to the page and then keep the next ones there.
+     "contain" works only in a box that can scroll, so each one is at least a pixel too tall. */
+  &[data-tab]{height:100%;overflow:hidden!important;overscroll-behavior:none;& body{position:fixed;inset:0!important;overflow:hidden}}
+  &[data-tab] :is(.app,#detail,#nav){overscroll-behavior:contain}
+  &[data-tab] :is(.app,#detail,#nav)::before{content:"";float:left;width:0;height:calc(100dvh + 1px)}
   &:has(dialog[open],aside.open){overflow:auto}
   &[data-tab] #tabs{display:none}
   &[data-tab]{
