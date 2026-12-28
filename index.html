@@ -214,13 +214,19 @@ select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
   & .emptyState .button{margin-top:20px;min-height:44px}
 
   /* Swipe actions and menu */
-  & .row.moving{z-index:1}
-  & .swipeBar{position:absolute;left:0;right:0;display:flex;justify-content:space-between;overflow:hidden}
-  & .swipeBar>div{display:flex;visibility:hidden}& .swipeBar.lead>div:first-child,& .swipeBar.trail>div:last-child{visibility:visible}
-  & .swipeBar button{display:grid;place-content:center;justify-items:center;gap:2px;width:78px;font-size:min(calc(12*var(--u)),17px);font-weight:500;color:#fff;background:#636366}
+  & .row.moving{z-index:1;border-radius:16px;background:var(--fill);transition:background .3s,transform .34s var(--ease),border-radius .2s}
+  & .row.moving::before,& .row.moving+.row::before{opacity:0}
+  & .swipeBar{position:absolute;left:0;right:0;pointer-events:none}
+  & .swipeBar>div{position:absolute;inset:0 0 0 auto;display:none;gap:8px;justify-content:flex-end;width:var(--room,0px);padding-left:8px}
+  & .swipeBar>div:first-child{inset:0 auto 0 0;padding:0 8px 0 0;justify-content:flex-start}
+  & .swipeBar.lead>div:first-child,& .swipeBar.trail>div:last-child{display:flex}
+  & .swipeBar button{flex:1 0 var(--slot,72px);display:grid;place-content:center;justify-items:center;gap:2px;overflow:hidden;border-radius:16px;font-size:min(calc(12*var(--u)),17px);font-weight:500;white-space:nowrap;color:#fff;background:#636366;pointer-events:auto;opacity:var(--show,0);transform:scale(var(--show,0));transform-origin:100% 50%;transition:flex .3s var(--spring),margin .3s var(--ease)}
+  & .swipeBar>div:first-child button{transform-origin:0 50%}
+  & .swipeBar.ease>div{transition:width .34s var(--ease)}
+  & .swipeBar.ease button{transition:flex .3s var(--spring),margin .3s var(--ease),opacity .34s var(--ease),transform .34s var(--ease)}
   & .swipeBar .do-restore{background:light-dark(#1c1c1e,#48484a)}
   & .swipeBar :is(.do-trash,.do-forever){background:#d70015}
-  & .swipeBar.full.trail{background:#d70015}& .swipeBar.full.lead{background:light-dark(#1c1c1e,#48484a)}& .swipeBar.full .do-build{visibility:hidden}
+  & .swipeBar.full .do-build{flex:0 0 0px;margin-right:-8px;opacity:0}
   & #menuShade{position:fixed;inset:0;z-index:40}
   & #popMenu{position:fixed;z-index:41;min-width:230px;max-width:calc(100vw - 24px);max-height:min(420px,calc(100dvh - 24px));overflow-y:auto;overscroll-behavior:contain;padding:6px;border-radius:22px;transform-origin:var(--from,50% 0);animation:pop .32s var(--spring)}
   & #popMenu p{margin:0;padding:8px 12px 6px;font-size:calc(13*var(--u));color:var(--dim)}
@@ -1208,16 +1214,27 @@ $('nav').addEventListener('contextmenu',e=>{const b=e.target.closest('[data-type
 
 /* ---------- Swipe ---------- */
 let touch=null,openRow=null,muted=0,hold;
-const WIDTH=78;
+const slot=()=>Math.max(80,Math.min(112,80*parseFloat(getComputedStyle(root).fontSize)/17)); // room per button
+// Row and buttons always move together: the buttons share exactly the room that the row gives free
+function moveRow(o,at,ease){
+  const{row,bar,s}=o,side=at>0?'lead':'trail',list=s[side],room=Math.abs(at);
+  o.at=at;row.style.transition=ease?'':'none';row.style.transform=at?`translateX(${at}px)`:'';
+  bar.classList.toggle('ease',!!ease);if(at){bar.classList.toggle('lead',at>0);bar.classList.toggle('trail',at<0)}
+  bar.style.setProperty('--room',room+'px');
+  const w=slot(),n=list.length; // one after the other, from the edge inwards
+  if(at)[...bar.children[at>0?0:1].children].forEach((b,i)=>b.style.setProperty('--show',Math.max(0,Math.min(1,room/w-(at>0?i:n-1-i)))));
+  else for(const b of bar.querySelectorAll('button'))b.style.setProperty('--show',0);
+  bar.style.setProperty('--slot',w-8+'px');
+}
 const swipes=row=>{const p=partOf(row);return row.dataset.trash?{lead:[['restore','Restore']],trail:[['forever','Delete']]}
   :{lead:[],trail:[...isTool(p)?[]:[['build','Build']],['trash','Trash']]}};
-function closeRow(){if(!openRow)return;const{row,bar}=openRow;openRow=null;row.style.transition='';row.style.transform='';setTimeout(()=>{bar.remove();row.classList.remove('moving')},280)}
+function closeRow(){if(!openRow)return;const o=openRow;openRow=null;o.bar.classList.remove('full');moveRow(o,0,true);setTimeout(()=>{o.bar.remove();if(openRow?.row!==o.row)o.row.classList.remove('moving')},340)}
 function startSwipe(t){
-  const{row}=t,s=swipes(row),bar=document.createElement('div'),b=([a,label])=>`<button tabindex="-1" class="do-${a}" data-act="${a}">${icon(ICONS[{build:'build',restore:'restore'}[a]||'trash'])}${label}</button>`;
+  const{row}=t,s=swipes(row),bar=document.createElement('div'),b=([a,label])=>`<button tabindex="-1" class="do-${a}" data-act="${a}">${icon(ICONS[{build:'build',restore:'restore'}[a]||'trash'])}<span>${label}</span></button>`;
   bar.className='swipeBar';bar.innerHTML=`<div>${s.lead.map(b).join('')}</div><div>${s.trail.map(b).join('')}</div>`;
-  Object.assign(bar.style,{top:row.offsetTop+'px',height:row.offsetHeight+'px',borderRadius:getComputedStyle(row).borderRadius});
+  Object.assign(bar.style,{top:row.offsetTop+'px',height:row.offsetHeight+'px'});
   row.closest('section').prepend(bar);row.classList.add('moving');
-  return{row,bar,s};
+  bar.offsetWidth;return{row,bar,s,at:0};
 }
 $('columns').addEventListener('touchstart',e=>{
   clearTimeout(hold);touch=null;
@@ -1225,7 +1242,7 @@ $('columns').addEventListener('touchstart',e=>{
   const row=e.target.closest(ROWS),t=e.touches[0];
   if(openRow&&openRow.row!==row){closeRow();muted=Date.now();return}
   if(!row||e.touches.length>1||t.clientX<20)return;
-  touch={row,x:t.clientX,y:t.clientY,base:openRow?openRow.at:0,at:0,on:false};
+  touch={row,x:t.clientX,y:t.clientY,base:openRow?openRow.at:0,at:0,on:false,seen:[]};
   hold=setTimeout(()=>{if(!touch||touch.on)return;const at={x:touch.x-60,y:touch.y+12};touch=null;closeRow();muted=Date.now()+1e5;partMenu(row,at)},480);
 },{passive:true});
 $('columns').addEventListener('touchmove',e=>{
@@ -1233,23 +1250,29 @@ $('columns').addEventListener('touchmove',e=>{
   if(!touch.on){
     if(Math.abs(dy)>8&&Math.abs(dy)>=Math.abs(dx)){clearTimeout(hold);touch=null;return}
     if(Math.abs(dx)<9)return;
-    clearTimeout(hold);touch.on=true;openRow??=startSwipe(touch);
+    clearTimeout(hold);touch.on=true;touch.x=t.clientX;openRow??=startSwipe(touch); // starts without a jump
   }
   e.preventDefault();
-  const w=touch.row.offsetWidth,at=touch.at=Math.max(-w,Math.min(openRow.s.lead.length?w:0,touch.base+dx));openRow.at=at;
-  touch.row.style.transition='none';touch.row.style.transform=`translateX(${at}px)`;
-  openRow.bar.className='swipeBar '+(at>0?'lead':'trail')+(Math.abs(at)>w*.58?' full':'');
+  const w=touch.row.offsetWidth,to=touch.base+t.clientX-touch.x,soft=v=>v/(1+Math.abs(v)/60); // resistance where nothing is hidden
+  const side=to>0?'lead':'trail',at=touch.at=openRow.s[side].length?Math.max(-w,Math.min(w,to)):soft(to);
+  touch.seen=[...touch.seen.filter(p=>e.timeStamp-p[0]<90),[e.timeStamp,t.clientX]];
+  moveRow(openRow,at);openRow.bar.classList.toggle('full',openRow.s[side].length>0&&Math.abs(at)>w*.6);
 },{passive:false});
 for(const t of['touchend','touchcancel'])$('columns').addEventListener(t,e=>{
   clearTimeout(hold);if(muted>Date.now())muted=Date.now();
   if(!touch)return;const m=touch;touch=null;if(!m.on)return;
-  muted=Date.now();const o=openRow,p=partOf(m.row),lead=m.at>0,list=lead?o.s.lead:o.s.trail,full=o.bar.classList.contains('full')&&t==='touchend';
-  m.row.style.transition='';
-  if(full){const a=list.at(-1)[0];if(a==='forever'){closeRow();return act(a,p)}m.row.style.transform=`translateX(${lead?100:-100}%)`;setTimeout(()=>act(a,p),200)}
-  else if(Math.abs(m.at)>45&&t==='touchend'){o.at=(lead?1:-1)*WIDTH*list.length;m.row.style.transform=`translateX(${o.at}px)`}
-  else closeRow();
+  muted=Date.now();const o=openRow,p=partOf(m.row),lead=m.at>0,dir=lead?1:-1,list=lead?o.s.lead:o.s.trail,open=slot()*list.length;
+  const[a,z]=[m.seen[0],m.seen.at(-1)],speed=a&&z[0]>a[0]&&e.timeStamp-z[0]<80?dir*(z[1]-a[1])/(z[0]-a[0]):0; // px per ms, positive = opening
+  if(t!=='touchend'||!list.length)return closeRow();
+  if(o.bar.classList.contains('full')&&speed>-.3){
+    const a=list.at(-1)[0];if(a==='forever'){closeRow();return act(a,p)}
+    moveRow(o,dir*(m.row.offsetWidth+8),true);setTimeout(()=>act(a,p),260);return;
+  }
+  o.bar.classList.remove('full');
+  if(speed>.25||speed>-.25&&Math.abs(m.at)>open*.35)moveRow(o,dir*open,true);else closeRow();
 });
 document.addEventListener('touchend',()=>{if(muted>Date.now())muted=Date.now()},{passive:true});
+addEventListener('scroll',()=>{if(openRow&&!touch?.on)closeRow()},{passive:true,capture:true});
 $('columns').addEventListener('click',e=>{
   const stop=()=>{e.stopPropagation();e.preventDefault()};
   const a=e.target.closest('[data-act]');
