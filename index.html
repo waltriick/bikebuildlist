@@ -226,19 +226,22 @@ select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
   & .emptyState .button{margin-top:20px;min-height:44px}
 
   /* Swipe actions and menu */
-  & .row.moving{z-index:1;border-radius:16px;background:var(--fill);transition:background .3s,transform .34s var(--ease),border-radius .2s}
+  & .row.moving{z-index:1;border-radius:30px;background:light-dark(#e5e5ea,#2c2c2e);transition:background .3s,transform .34s var(--ease),border-radius .2s}
   & .row.moving::before,& .row.moving+.row::before{opacity:0}
   & .swipeBar{position:absolute;left:8px;right:8px;pointer-events:none}
-  & .swipeBar>div{position:absolute;inset:0 0 0 auto;display:none;gap:8px;justify-content:flex-end;width:var(--room,0px);padding-left:8px}
-  & .swipeBar>div:first-child{inset:0 auto 0 0;padding:0 8px 0 0;justify-content:flex-start}
+  & .swipeBar>div{position:absolute;inset:0 0 0 auto;display:none;gap:10px;align-items:center;justify-content:flex-end;width:var(--room,0px);padding-left:10px}
+  & .swipeBar>div:first-child{inset:0 auto 0 0;padding:0 10px 0 0;justify-content:flex-start}
   & .swipeBar.lead>div:first-child,& .swipeBar.trail>div:last-child{display:flex}
-  & .swipeBar button{flex:1 0 var(--slot,72px);display:grid;place-content:center;justify-items:center;gap:2px;overflow:hidden;border-radius:16px;font-size:min(calc(12*var(--u)),17px);font-weight:500;white-space:nowrap;color:#fff;background:#636366;pointer-events:auto;opacity:var(--show,0);transform:scale(var(--show,0));transform-origin:100% 50%;transition:flex .3s var(--spring),margin .3s var(--ease)}
+  /* Round buttons with the word below. The outer one grows to a capsule when the row is pulled further. */
+  & .swipeBar button{flex:0 0 var(--slot,52px);display:grid;justify-items:center;gap:4px;min-width:0;padding:0;font-size:min(calc(12*var(--u)),17px);line-height:1.2;white-space:nowrap;color:var(--dim);background:none;pointer-events:auto;opacity:var(--show,0);transform:scale(var(--show,0));transform-origin:100% 50%;transition:flex .3s var(--spring),margin .3s var(--ease)}
+  & .swipeBar :is(.do-trash,.do-forever,.do-restore){flex-grow:1}
+  & .swipeBar i{display:grid;place-items:center;width:100%;height:var(--slot,52px);border-radius:99px;color:#fff;background:#8e8e93}
+  & .swipeBar button:active i{filter:brightness(.85)}
   & .swipeBar>div:first-child button{transform-origin:0 50%}
   & .swipeBar.ease>div{transition:width .34s var(--ease)}
   & .swipeBar.ease button{transition:flex .3s var(--spring),margin .3s var(--ease),opacity .34s var(--ease),transform .34s var(--ease)}
-  & .swipeBar .do-restore{background:light-dark(#1c1c1e,#48484a)}
-  & .swipeBar :is(.do-trash,.do-forever){background:#d70015}
-  & .swipeBar.full .do-build{flex:0 0 0px;margin-right:-8px;opacity:0}
+  & .swipeBar :is(.do-trash,.do-forever) i{background:light-dark(#ff3b30,#f0483e)}
+  & .swipeBar.full .do-build{flex:0 0 0px;margin-right:-10px;opacity:0}
   & #menuShade{position:fixed;inset:0;z-index:40}
   & #popMenu{position:fixed;z-index:41;min-width:230px;max-width:calc(100vw - 24px);max-height:min(420px,calc(100dvh - 24px));overflow-y:auto;overscroll-behavior:contain;padding:6px;border-radius:22px;transform-origin:var(--from,50% 0);animation:pop .32s var(--spring)}
   & #popMenu p{margin:0!important;padding:8px 12px 6px;font-size:calc(13*var(--u));color:var(--dim)}
@@ -1375,7 +1378,7 @@ $('nav').addEventListener('contextmenu',e=>{const b=e.target.closest('[data-type
 
 /* ---------- Swipe ---------- */
 let touch=null,openRow=null,muted=0,hold;
-const slot=()=>Math.max(80,Math.min(112,80*parseFloat(getComputedStyle(root).fontSize)/17)); // room per button
+const slot=()=>Math.max(62,Math.min(88,62*parseFloat(getComputedStyle(root).fontSize)/17)); // room per button, 10 of it are the gap
 // Row and buttons always move together: the buttons share exactly the room that the row gives free
 function moveRow(o,at,ease){
   const{row,bar,s}=o,side=at>0?'lead':'trail',list=s[side],room=Math.abs(at);
@@ -1385,13 +1388,13 @@ function moveRow(o,at,ease){
   const w=slot(),n=list.length; // one after the other, from the edge inwards
   if(at)[...bar.children[at>0?0:1].children].forEach((b,i)=>b.style.setProperty('--show',Math.max(0,Math.min(1,room/w-(at>0?i:n-1-i)))));
   else for(const b of bar.querySelectorAll('button'))b.style.setProperty('--show',0);
-  bar.style.setProperty('--slot',w-8+'px');
+  bar.style.setProperty('--slot',w-10+'px');
 }
 const swipes=row=>{const p=partOf(row);return row.dataset.trash?{lead:[['restore','Restore']],trail:[['forever','Delete']]}
   :{lead:[],trail:[...isTool(p)?[]:[['build','Build']],['trash','Trash']]}};
 function closeRow(){if(!openRow)return;const o=openRow;openRow=null;o.bar.classList.remove('full');moveRow(o,0,true);setTimeout(()=>{o.bar.remove();if(openRow?.row!==o.row)o.row.classList.remove('moving')},340)}
 function startSwipe(t){
-  const{row}=t,s=swipes(row),bar=document.createElement('div'),b=([a,label])=>`<button tabindex="-1" class="do-${a}" data-act="${a}">${icon({build:'build',restore:'restore'}[a]||'trash')}<span>${label}</span></button>`;
+  const{row}=t,s=swipes(row),bar=document.createElement('div'),b=([a,label])=>`<button tabindex="-1" class="do-${a}" data-act="${a}"><i>${icon({build:'build',restore:'restore'}[a]||'trash')}</i><span>${label}</span></button>`;
   bar.className='swipeBar';bar.innerHTML=`<div>${s.lead.map(b).join('')}</div><div>${s.trail.map(b).join('')}</div>`;
   Object.assign(bar.style,{top:row.offsetTop+'px',height:row.offsetHeight+'px'});
   row.closest('section').prepend(bar);row.classList.add('moving');
