@@ -165,7 +165,7 @@ select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
   &.moved #navbar::before,& .pageCopy.moved #navbar::before{opacity:1}
   &[data-tab] #topEdge{display:block;position:fixed;inset:0 0 auto;z-index:3;height:calc(var(--top) + 12px);background-color:var(--bg);pointer-events:none} /* must stay opaque: iOS takes the colour of the status bar from here */
   &[data-tab] :is(.app,.pageCopy)::after{content:"";position:fixed;inset:auto 0 0;z-index:4;height:calc(var(--bar) + 72px);background:linear-gradient(transparent,var(--bg) 92%);pointer-events:none}
-  &.scrolled #smallTitle{opacity:1}
+  &.scrolled #smallTitle{opacity:1}&.still #navbar :is(.logo,#smallTitle),&.still #navbar::before{transition:none}
   & .logo{fill:currentColor;stroke:none}& #navbar .logo{position:absolute;left:16px;top:calc(var(--top) + 11px);width:96px;height:38px;transform-origin:0 50%;transition:transform .3s var(--ease)}&.scrolled #navbar .logo{transform:scale(.6)}
   &[data-tab]:not([data-tab=trash]) #largeTitle{padding-top:16px}& #navbar #smallTitle{padding-left:104px}&[data-tab=trash] #navbar #smallTitle{padding:0}
   &[data-tab=trash] #navbar .logo{display:none}
@@ -1244,9 +1244,9 @@ function animate(tab){
   for(const e of $('columns').querySelectorAll('.row[data-id],.row[data-trash],.groupTitle'))rows.set(e.dataset.id||e.dataset.trash||'#'+e.firstElementChild.textContent,[e,e.getBoundingClientRect().top+scroll]);
   before={page,view,content,rows,width:innerWidth};
   if(!old||old.width!==innerWidth)return;
-  if(old.page!==page){ // another page: trash slides in from the side, all others fade in
-    const from=tab==='trash'&&!wide()?{opacity:0,transform:'translateX(48px)'}:old.page.startsWith('trash')&&tab==='settings'?{opacity:0,transform:'translateX(-48px)'}:{opacity:0,transform:'translateY(10px)'};
-    for(const id of['largeTitle','columns','theme','trashRow','file'])play($(id),from,280);
+  if(old.page!==page){ // another page: the trash slides in from the side. Between tabs the title stands still, only the content fades in.
+    const slide=tab==='trash'&&!wide()?{opacity:0,transform:'translateX(48px)'}:old.page.startsWith('trash')&&tab==='settings'?{opacity:0,transform:'translateX(-48px)'}:null;
+    for(const id of[...slide?['largeTitle']:[],'columns','theme','trashRow','file'])play($(id),slide||{opacity:0},slide?280:180);
   }else if(old.view!==view)play($('columns'),{opacity:0},220);
   else if(old.content!==content)for(const[id,[e,y]]of rows){ // rows glide to their new place
     const was=old.rows.get(id)?.[1],near=v=>v>scroll-200&&v<scroll+innerHeight+200;
@@ -1301,7 +1301,10 @@ $('tabs').onclick=e=>{
   if(tab===old)return scrollTo({top:0,behavior:'smooth'});
   scrolled[old]=scrollY;pick={type:'all'};scopeFilter=null;place=tab==='settings'?tab:null;
   if(!place)setView(tab==='parts'?lastParts:tab);
-  render();scrollTo(0,scrolled[tab]||0);
+  // Logo and small title are in place at once, they move only while scrolling
+  root.classList.add('still');render();scrollTo(0,scrolled[tab]||0);
+  root.classList.toggle('scrolled',$('titleText').getBoundingClientRect().bottom<70);moved();
+  setTimeout(()=>root.classList.remove('still'),120);
 };
 $('openTrash').onclick=()=>{place='trash';render();scrollTo(0,0)};
 $('backBtn').onclick=()=>{place='settings';render()};
