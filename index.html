@@ -351,8 +351,8 @@ select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
   & #toast{bottom:calc(var(--bar) + 74px);width:max-content;max-width:min(340px,calc(100vw - 32px));border-radius:18px;padding:8px 14px;gap:12px;align-items:center;line-height:1.38;color:var(--ink);animation:rise .4s var(--spring);font-size:min(calc(13*var(--u)),20px)}
   & #toast button{position:relative;opacity:1;font-weight:600}& #toast button::after{content:"";position:absolute;inset:-13px -14px} /* small to look at, 44px to touch */
 }}
-/* iPad: sidebar, list and detail side by side */
-@media(min-width:901px){:root.ios{
+/* iPad: sidebar, list and detail side by side. An iPhone held sideways gets the same, see below. The queries are also in ios.js. */
+@media(min-width:901px),(min-width:640px) and (max-height:500px) and (orientation:landscape){:root.ios{
   --side:250px;--list:clamp(320px,32vw,420px);--bottom:20px;
   &.noSide{--side:0px}
   &:has(dialog[open],aside.open){overflow:auto}
@@ -393,6 +393,27 @@ select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
   & .open~#shade{background:none;animation:none}
   & :is(dialog h2,#sheetHead)::before{display:none}
   & #toast{bottom:24px}
+}}
+/* iPhone held sideways: list and detail, the sidebar slides over them. Little height, so the title is only in the bar. */
+@media(min-width:640px) and (max-height:500px) and (orientation:landscape){:root.ios{
+  --left:env(safe-area-inset-left,0px);--right:env(safe-area-inset-right,0px);--side:0px;--list:calc(var(--left) + clamp(300px,41vw,370px));
+  &[data-tab]{
+    & .app{padding:0 0 var(--bottom) var(--left)}
+    & #navbar{height:56px}
+    & #detail{padding:6px calc(max(var(--right),4px) + 16px) calc(var(--bottom) + 12px) 20px}
+    & #nav{z-index:12;width:calc(var(--left) + 270px);padding:12px 10px var(--bottom) calc(var(--left) + 10px);border:0;box-shadow:0 0 40px rgb(0 0 0/.25)}
+  }
+  &[data-tab]:not(.noSide) #shade{display:block;position:fixed;inset:0;z-index:11;background:rgb(0 0 0/.32);animation:fade .3s}
+  & #largeTitle h1{display:none}& #largeTitle{padding-bottom:8px!important}& #largeTitle:has(#titleEdit:not([hidden])){min-height:44px}& #titleEdit:not([hidden]){top:-8px}
+  & #detail .acts{margin-bottom:4px}& #detail img{max-height:56vh;margin-bottom:16px}& #detail .emptyState{padding-top:18vh}& dl div{grid-template-columns:110px minmax(0,1fr)}
+  & dialog:not(#x){width:min(600px,calc(100vw - var(--left) - var(--right) - 24px));max-height:calc(100dvh - 16px - var(--keyboard,0px))}
+  & dialog>:is(form,.in){padding-bottom:16px}
+  & dialog>:is(form,.in)>h2,& dialog>:is(form,.in)>.buttons:last-child>.button{height:52px;padding-top:0}
+  & dialog>:is(form,.in)>.buttons:last-child>.button.filled{padding-top:0}
+  & #navbar #smallTitle{padding-left:4px;text-align:left}
+  & #filter{inset:56px auto auto calc(var(--left) + 16px);width:calc(var(--list) - var(--left) - 32px);max-height:calc(100dvh - 64px)}
+  &:not([data-tab]) .head{padding:20px calc(var(--left) + 20px) 0}& .start{padding:16px calc(var(--right) + 20px) calc(var(--bottom) + 12px) calc(var(--left) + 20px);max-width:calc(var(--left) + 460px)}
+  & #toast{bottom:var(--bottom)}
 }}
 @keyframes pop{from{opacity:0;transform:scale(.5)}}
 @keyframes rise{from{opacity:0;transform:translate(-50%,28px) scale(.9)}}
@@ -1097,7 +1118,7 @@ $('csv').onclick=()=>{const q=v=>{v=str(v);if(/^[=+@-]/.test(v))v="'"+v;return'"
 /* ---------- Apple look of the app on phones and tablets (only in app/) ---------- */
 if(IOS){
 const root=document.documentElement;
-const APP_BOX=document.querySelector('.app'),wideQuery=matchMedia('(min-width:901px)'),wide=()=>wideQuery.matches;
+const APP_BOX=document.querySelector('.app'),shortQuery=matchMedia('(min-width:640px) and (max-height:500px) and (orientation:landscape)'),wideQuery=matchMedia('(min-width:901px),'+shortQuery.media),wide=()=>wideQuery.matches; // short: an iPhone held sideways
 const icon=i=>{const n=ICONS[i]??i;return`<svg viewBox="0 0 24 24" aria-hidden="true">${n?`<use href="icons/${n}.svg#i"/>`:''}</svg>`};
 const ICONS={all:'parts',free:'box',build:'builds',group:'folder',none:''}; // where the file in icons/ has another name
 
@@ -1113,7 +1134,15 @@ function go(to){
   scopeFilter=FILTERS[to.type]||null;clearFilters();
 }
 if(wide())go({type:view==='tools'?'tools':'all'});
-wideQuery.addEventListener('change',()=>{sheet(false);go({type:'all'});if(data)render()});
+// Turning the device keeps the place, the search and the filters
+wideQuery.addEventListener('change',()=>{
+  const tab=tabNow(),was=pick.type;sheet(false);lock();
+  if(wide()){
+    pick=tab==='build'?data?.builds.some(b=>b.name===lastBuild)?{type:'build',value:lastBuild}:{type:'all'}:{type:tab==='parts'?'all':tab};
+    if(tab==='build')setView(lastParts);
+  }else{if(was==='build'){lastBuild=pick.value;setView('build')}pick={type:'all'}}
+  scopeFilter=FILTERS[pick.type]||null;if(data)render();scrollTo(0,0);APP_BOX.scrollTop=0;
+});
 
 $('filter').before($('search')); // the search stays visible, the filters move into a sheet
 $('search').hidden=true;
@@ -1204,12 +1233,14 @@ $('nav').onclick=e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.do)return openBuildDialog();
   go({type:b.dataset.type,...'value'in b.dataset?{value:b.dataset.value}:{}});selected=null;render();APP_BOX.scrollTop=0;
+  if(shortQuery.matches)showSide(false);
 };
 $('detail').onclick=e=>{const p=data.parts.find(x=>x.id===selected),a=e.target.closest('[data-do]')?.dataset.do;if(p&&a)act(a,p)};
 $('titleEdit').onclick=()=>openBuildDialog(pick.value);
-const showSide=on=>{root.classList.toggle('noSide',!on);try{on?localStorage.removeItem('bikebuildlistSidebar'):localStorage.bikebuildlistSidebar='hidden'}catch{}};
+const showSide=on=>{root.classList.toggle('noSide',!on);if(!shortQuery.matches)try{on?localStorage.removeItem('bikebuildlistSidebar'):localStorage.bikebuildlistSidebar='hidden'}catch{}};
 $('sideBtn').onclick=()=>showSide(root.classList.contains('noSide'));
-try{if(localStorage.bikebuildlistSidebar==='hidden')root.classList.add('noSide')}catch{}
+const startSide=()=>{let hidden=shortQuery.matches;try{hidden||=localStorage.bikebuildlistSidebar==='hidden'}catch{}root.classList.toggle('noSide',hidden)};
+startSide();shortQuery.addEventListener('change',startSide);
 
 /* ---------- Phone: tabs ---------- */
 $('tabs').onclick=e=>{
@@ -1229,8 +1260,8 @@ $('addBtn').onclick=()=>{
 $('emptyBtn').onclick=()=>{if(confirm(`Delete ${plural(trash().length,'item')} forever? This can’t be undone.`))update(d=>{d.trash=[]})};
 const sheet=open=>{$('sidebar').classList.toggle('open',open);$('filterBtn').setAttribute('aria-expanded',open)};
 $('filterBtn').onclick=()=>{$('filter').scrollTop=0;sheet(!$('sidebar').classList.contains('open'))};
-$('filterDone').onclick=$('shade').onclick=()=>sheet(false);
-addEventListener('keydown',e=>{if(e.key==='Escape'&&$('sidebar').classList.contains('open'))sheet(false)});
+$('filterDone').onclick=$('shade').onclick=()=>{sheet(false);if(shortQuery.matches)showSide(false)};
+addEventListener('keydown',e=>{if(e.key==='Escape')$('shade').click()});
 
 /* ---------- Actions on a part ---------- */
 const change=(p,fn)=>update(d=>{const q=d.parts.find(x=>x.id===p.id);if(q)fn(q)});
