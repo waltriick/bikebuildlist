@@ -160,9 +160,9 @@ select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
   &[data-tab] #navbar{display:flex;position:sticky;top:0;z-index:4;align-items:center;gap:10px;height:calc(var(--top) + 60px);padding:var(--top) 16px 0;pointer-events:none}
   & #navbar>button{pointer-events:auto}
   & #navbar::before{content:"";position:absolute;inset:0 0 -16px;z-index:-1;opacity:0;transition:opacity .2s;background:linear-gradient(var(--bg) 35%,transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);-webkit-mask:linear-gradient(#000 55%,transparent);mask:linear-gradient(#000 55%,transparent)}
-  &.moved #navbar::before{opacity:1}
+  &.moved #navbar::before,& .pageCopy.moved #navbar::before{opacity:1}
   &[data-tab] #topEdge{display:block;position:fixed;inset:0 0 auto;z-index:3;height:calc(var(--top) + 12px);background-color:var(--bg);pointer-events:none} /* must stay opaque: iOS takes the colour of the status bar from here */
-  &[data-tab] .app::after{content:"";position:fixed;inset:auto 0 0;z-index:4;height:calc(var(--bar) + 72px);background:linear-gradient(transparent,var(--bg) 92%);pointer-events:none}
+  &[data-tab] :is(.app,.pageCopy)::after{content:"";position:fixed;inset:auto 0 0;z-index:4;height:calc(var(--bar) + 72px);background:linear-gradient(transparent,var(--bg) 92%);pointer-events:none}
   &.scrolled #smallTitle{opacity:1}
   & #smallTitle{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:min(calc(17*var(--u)),21px);text-align:center;font-weight:600;padding-left:54px;opacity:0;transition:opacity .2s}
   &[data-tab=settings] #navbar .round:not(#sideBtn){visibility:hidden}
@@ -238,6 +238,10 @@ select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
   /* Settings */
   & :is(#theme,#file,#trashRow){display:none}
   &:not([data-tab=trash]) :is(#backBtn,#emptyBtn){display:none}
+  & .pageCopy{position:fixed;inset:0;z-index:4;overflow:hidden;background:var(--bg);box-shadow:-1px 0 0 var(--line),-8px 0 28px rgb(0 0 0/.14);pointer-events:none}
+  &.sliding{& :is(#largeTitle,#theme,#trashRow,#file){transform:translateX(var(--under))}& .app{overflow-x:clip}}
+  &.settling :is(.pageCopy,#largeTitle,#theme,#trashRow,#file){transition:transform .3s var(--ease)}
+  @media(prefers-reduced-motion:reduce){&.settling :is(.pageCopy,#largeTitle,#theme,#trashRow,#file){transition:none}}
   &[data-tab=trash]{& :is(#search,#filterBtn,#addBtn,.top,.groupTitle){display:none}& #smallTitle{padding:0}}
   &[data-tab=settings]{& :is(main,#search){display:none}& #theme{display:flex;margin:10px 16px 20px}& #file{display:block;padding:0 16px;border:0}& #trashRow{display:block;margin:0 16px 20px}}
   & :is(#file button:not(#save,[hidden]),#openTrash){display:flex;align-items:center;gap:10px;width:100%;min-height:50px;padding:0 18px 0 14px;color:var(--ink);background:linear-gradient(var(--line),var(--line)) 14px 0/100% .5px no-repeat var(--fill)}
@@ -1283,7 +1287,7 @@ $('columns').addEventListener('touchstart',e=>{
   if(e.target.closest('.swipeBar'))return;
   const row=e.target.closest(ROWS),t=e.touches[0];
   if(openRow&&openRow.row!==row){closeRow();muted=Date.now();return}
-  if(!row||e.touches.length>1||t.clientX<20)return;
+  if(!row||e.touches.length>1||t.clientX<EDGE)return;
   touch={row,x:t.clientX,y:t.clientY,base:openRow?openRow.at:0,at:0,on:false,seen:[]};light(row,110);
   hold=setTimeout(()=>{if(!touch||touch.on)return;const at={x:touch.x-60,y:touch.y+12};touch=null;light();closeRow();muted=Date.now()+1e5;partMenu(row,at)},480);
 },{passive:true});
@@ -1391,6 +1395,47 @@ if(TOUCH){
   document.addEventListener('touchstart',e=>{y=document.activeElement===$('search')&&e.target!==$('search')&&e.touches.length===1?e.touches[0].clientY:null},{passive:true,capture:true});
   document.addEventListener('touchmove',e=>{if(y!==null&&Math.abs(e.touches[0].clientY-y)>10){y=null;$('search').blur()}},{passive:true,capture:true});
 }
+
+// Pulling from the left edge goes back. A copy of the page follows the finger, the page before it is already underneath.
+const EDGE=28;
+function pullBack(e){
+  const start=e.touches[0],began=e.timeStamp,target=e.target,under=v=>root.style.setProperty('--under',v+'px');
+  let copy=null,x=0,seen=[],y=0;
+  const begin=()=>{
+    y=scrollY;copy=document.createElement('div');copy.className='pageCopy'+(root.classList.contains('moved')?' moved':'');copy.setAttribute('aria-hidden','true');
+    for(const e of[$('largeTitle'),$('columns'),$('topEdge'),$('navbar')]){
+      const r=e.getBoundingClientRect(),c=e.cloneNode(true),from=[e,...e.querySelectorAll('*')],to=[c,...c.querySelectorAll('*')];
+      from.forEach((f,i)=>{if(f.closest('svg')&&f.tagName!=='svg')return;const s=getComputedStyle(f);for(const k of['display','opacity','visibility','padding'])to[i].style[k]=s[k]});
+      Object.assign(c.style,{position:'absolute',top:r.top+'px',left:r.left+'px',width:r.width+'px',margin:0});copy.append(c);
+    }
+    document.body.append(copy);root.classList.add('sliding');before=null;place='settings';render();scrollTo(0,0);
+  };
+  const move=e=>{
+    const t=e.touches[0],dx=t.clientX-start.clientX,dy=t.clientY-start.clientY;
+    if(!copy){
+      if(e.touches.length>1||!e.cancelable||Math.abs(dy)>8&&Math.abs(dy)>=Math.abs(dx)||dx<-8)return stop();
+      if(dx<8)return;
+      begin();
+    }
+    e.preventDefault();x=Math.max(0,Math.min(innerWidth,dx));seen=[...seen.filter(p=>e.timeStamp-p[0]<90),[e.timeStamp,t.clientX]];
+    copy.style.transform=`translateX(${x}px)`;under((x-innerWidth)*.3);
+  };
+  const stop=()=>{target.removeEventListener('touchmove',move);for(const t of['touchend','touchcancel'])target.removeEventListener(t,end)};
+  const end=e=>{
+    stop();if(!copy)return;muted=Date.now();
+    const[a,z]=[seen.length>1?seen[0]:[began,start.clientX],seen.at(-1)],speed=z[0]>a[0]&&e.timeStamp-z[0]<80?(z[1]-a[1])/(z[0]-a[0]):0;
+    const back=e.type==='touchend'&&speed>-.2&&(x>innerWidth/2||x>30&&speed>.3),ms=calm.matches?0:300;
+    root.classList.add('settling');copy.style.transform=`translateX(${back?innerWidth:0}px)`;under(back?0:innerWidth*-.3);
+    setTimeout(()=>{
+      if(!back){before=null;place='trash';render();scrollTo(0,y)}
+      root.classList.remove('sliding','settling');root.style.removeProperty('--under');copy.remove();
+    },ms);
+  };
+  target.addEventListener('touchmove',move,{passive:false});for(const t of['touchend','touchcancel'])target.addEventListener(t,end);
+}
+if(TOUCH)document.addEventListener('touchstart',e=>{
+  if(place==='trash'&&!wide()&&lockedAt===null&&e.touches.length===1&&e.touches[0].clientX<EDGE&&!document.querySelector('.pageCopy')&&!e.target.closest('#tabs,#popMenu,#menuShade,#toast'))pullBack(e);
+},{passive:true});
 
 // Sheets close when they are pulled down anywhere. A scrolled sheet scrolls first, it moves only from its top.
 $('photoRemove').addEventListener('click',()=>$('form').dispatchEvent(new Event('change')));
