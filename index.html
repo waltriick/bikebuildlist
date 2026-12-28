@@ -2,12 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Buildlist</title>
+<title>Bike Build List</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
-<meta name="apple-mobile-web-app-title" content="Buildlist">
+<meta name="apple-mobile-web-app-title" content="Bike Build List">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#ffffff">
 <script>if(matchMedia('(pointer:coarse)').matches)document.documentElement.classList.add('ios')</script>
@@ -16,7 +16,7 @@ const r=document.documentElement,q=matchMedia('(prefers-color-scheme:dark)'),m=d
 const bar=()=>{const dark=r.dataset.theme?r.dataset.theme==='dark':q.matches;m.content=dark?(r.classList.contains('ios')?'#000000':'#161616'):'#ffffff'};
 bar();q.addEventListener('change',bar);new MutationObserver(bar).observe(r,{attributes:true,attributeFilter:['data-theme']})}</script>
 <script>if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js')</script>
-<script>try{for(const[a,b]of[["bikeparts","buildlist"],["fahrradteile","buildlist"],["bikepartsTheme","buildlistTheme"],["bikepartsModus","buildlistTheme"],["fahrradteileModus","buildlistTheme"],["bikepartsSidebar","buildlistSidebar"]]){const v=localStorage.getItem(a);if(v!==null){if(localStorage.getItem(b)===null)localStorage.setItem(b,v);localStorage.removeItem(a)}}const m=localStorage.buildlistTheme;if(m==="light"||m==="dark")document.documentElement.dataset.theme=m}catch{}</script>
+<script>try{for(const[a,b]of[["buildlist","bikebuildlist"],["bikeparts","bikebuildlist"],["buildlistTheme","bikebuildlistTheme"],["bikepartsTheme","bikebuildlistTheme"],["buildlistSidebar","bikebuildlistSidebar"],["bikepartsSidebar","bikebuildlistSidebar"],["fahrradteile","bikebuildlist"],["bikepartsModus","bikebuildlistTheme"],["fahrradteileModus","bikebuildlistTheme"]]){const v=localStorage.getItem(a);if(v!==null){if(localStorage.getItem(b)===null)localStorage.setItem(b,v);localStorage.removeItem(a)}}const m=localStorage.bikebuildlistTheme;if(m==="light"||m==="dark")document.documentElement.dataset.theme=m}catch{}</script>
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#161616);--ink:light-dark(#161616,#e6e6e3);--dim:light-dark(#6a6a6a,#979794);--line:light-dark(#4c4c4c,#6b6b68)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -402,7 +402,7 @@ select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
 <header id="navbar" class="phone"><button id="sideBtn" class="round" aria-label="Show or hide sidebar"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M9.5 5v14"/></svg></button><button id="backBtn" class="round" aria-label="Back to settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5.5-6.5 6.5 6.5 6.5"/></svg></button><span id="smallTitle" aria-hidden="true"></span><button id="filterBtn" class="round" aria-label="Filter and sort" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg></button><button id="addBtn" class="round" aria-label="Add part"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button id="emptyBtn" class="round" aria-label="Empty trash"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4.5h4V7M7 7l1 12.5h8L17 7M10.5 11v5M13.5 11v5"/></svg></button></header>
 <div id="largeTitle" class="phone"><h1 id="titleText"></h1><button id="titleEdit" class="dim">Edit</button><p id="subtitle"></p><p id="titleNote"></p></div>
 <aside id="sidebar">
-  <h1 class="head">Buildlist<br><span class="dim" id="count">Overview</span></h1>
+  <h1 class="head">Bike Build List<br><span class="dim" id="count">Overview</span></h1>
   <button class="smallOnly" id="filterToggle" aria-expanded="false">Filter and search</button>
   <div id="filter" hidden>
     <div id="sheetHead" class="phone"><b style="grid-column:2">Filter</b><button id="filterDone">Done</button></div>
@@ -529,7 +529,7 @@ const DIRECT=!APP&&'showOpenFilePicker'in window&&window.self===window.top;
 let onRender=null,onSaved=null,scopeFilter=null; // hooks for the app
 let data=null,handle=null,folder=null,stamp=0,queue=Promise.resolve(),dirty=false;
 // Browser storage: m is 'get', 'put' or 'delete'
-let store='buildlist';
+let store='bikebuildlist';
 const idb=(m,k,v)=>new Promise(r=>{try{const o=indexedDB.open(store,1);o.onupgradeneeded=()=>o.result.createObjectStore('s');o.onerror=()=>r();o.onsuccess=()=>{try{const t=o.result.transaction('s',m==='get'?'readonly':'readwrite'),q=m==='put'?t.objectStore('s').put(v,k):t.objectStore('s')[m](k);t.oncomplete=()=>{o.result.close();r(m==='get'?q.result:true)};t.onabort=()=>r()}catch{r()}}}catch{r()}});
 const VERSION=3;
 // Files up to version 2 used German field names
@@ -543,7 +543,7 @@ const isOld=text=>JSON.parse(text).version!==VERSION;
 function parse(text){
   let d=JSON.parse(text);
   if(d&&Array.isArray(d.teile)&&!d.parts)d=upgrade(d);
-  if(!d||!Array.isArray(d.parts))throw Error('This is not a Buildlist file.');
+  if(!d||!Array.isArray(d.parts))throw Error('This is not a Bike Build List file.');
   const clean=list=>list.filter(p=>p&&typeof p==='object').map(({pinned,...p})=>{ // pinning no longer exists
     const part=en(p.part)||'Part',group=en(p.group),wasGerman=GERMAN.has(str(p.part).trim().toLowerCase());
     return{...p,id:str(p.id)||uid(),part,group:wasGerman&&TOOL_GROUPS.includes(groupOf(part))?groupOf(part):group in GROUPS?group:groupOf(part),brand:str(p.brand),model:str(p.model),build:str(p.build),condition:en(p.condition),year:str(p.year),notes:str(p.notes),paid:toNumber(p.paid),price:toNumber(p.price),photo:isImage(p.photo)?p.photo:'',njs:p.njs===true};
@@ -559,7 +559,7 @@ function parse(text){
 const same=(a,b)=>a.trim().toLowerCase()===b.trim().toLowerCase();
 // Every build named by a part is also in the list of builds
 function normalize(d){d.builds??=[];for(const p of d.parts){if(!p.build)continue;const b=d.builds.find(x=>same(x.name,p.build));if(b)p.build=b.name;else d.builds.push({name:p.build,notes:''})}return d}
-const serialize=()=>JSON.stringify({program:'Buildlist',version:VERSION,...data},null,1);
+const serialize=()=>JSON.stringify({program:'Bike Build List',version:VERSION,...data},null,1);
 async function write(){
   const w=await handle.createWritable();
   await w.write(serialize());await w.close();
@@ -604,21 +604,21 @@ async function download(content,type,n){
 $('save').onclick=async()=>{
   if(DIRECT){queue=queue.then(async()=>{try{await write();dirty=false}catch{notify('Saving failed again. Is the file still in the same place?')}status()});return}
   const changes=backup.changes;
-  if(!await download(serialize(),'application/json','buildlist.json'))return;
+  if(!await download(serialize(),'application/json','bike-build-list.json'))return;
   if(APP)await setBackup({at:Date.now(),changes:backup.changes-changes});
   dirty=false;status();
 };
 addEventListener('beforeunload',e=>{if(dirty||$('partDialog').open||$('buildDialog').open)e.preventDefault()});
 addEventListener('focus',()=>{if(DIRECT&&data)queue=queue.then(async()=>{try{if(await refresh())render()}catch{}})});
 const attempt=fn=>async()=>{try{await fn()}catch(e){if(e.name!=='AbortError')notify(e instanceof SyntaxError?'This file can’t be read. It has not been changed.':e.name==='NotFoundError'?'The file is gone. Was it moved?':e.message)}};
-const FILE_TYPES={types:[{description:'Buildlist file',accept:{'application/json':['.json']}}]};
+const FILE_TYPES={types:[{description:'Bike Build List file',accept:{'application/json':['.json']}}]};
 async function connect(h,o=null){const f=await h.getFile(),t=await f.text(),d=t.trim()?parse(t):{parts:[],builds:[]};handle=h;folder=o;data=d;stamp=f.lastModified;dirty=false;if(!t.trim()||isOld(t))await write();await idb('put','handle',o||h);await idb('put','name',h.name);showApp()}
 // Finds the parts file in the folder: the last used one first, otherwise the newest that fits
 async function search(o,name){
   const good=[];let broken='';
   for await(const h of o.values()){if(h.kind!=='file'||!/\.json$/i.test(h.name))continue;
     const d=await h.getFile(),t=await d.text();
-    try{parse(t);good.push([h,d.lastModified])}catch{if(/^(buildlist|bike-parts|fahrradteile)\.json$/i.test(h.name)&&t.trim())broken=h.name}}
+    try{parse(t);good.push([h,d.lastModified])}catch{if(/^(bike-build-list|buildlist|bike-parts|fahrradteile)\.json$/i.test(h.name)&&t.trim())broken=h.name}}
   good.sort((a,b)=>(b[0].name===name)-(a[0].name===name)||b[1]-a[1]);
   if(!good.length&&broken)throw Error(`${broken} in this folder can’t be read. It has not been changed.`);
   return{h:good[0]?.[0],n:good.length};
@@ -636,8 +636,8 @@ const chooseFolder=attempt(async()=>{
   await queue;
   const{h,n}=await search(o);
   if(h){await connect(h,o);return notify(`Opened ${h.name} from “${o.name}”.${severalHint(n)}`)}
-  const fresh=await o.getFileHandle('buildlist.json',{create:true});
-  if(!data){await connect(fresh,o);return notify(`Created buildlist.json in “${o.name}”.`)}
+  const fresh=await o.getFileHandle('bike-build-list.json',{create:true});
+  if(!data){await connect(fresh,o);return notify(`Created bike-build-list.json in “${o.name}”.`)}
   // Take the current data to the new folder, the old file stays
   const previous=[handle,folder,stamp],w=previous[0].name;
   try{await refresh();handle=fresh;folder=o;await write()}catch(e){[handle,folder,stamp]=previous;throw e}
@@ -668,16 +668,20 @@ const entries=name=>new Promise(r=>{try{let none=false;const o=indexedDB.open(na
 const putAll=e=>new Promise(r=>{try{const o=indexedDB.open(store,1);o.onupgradeneeded=()=>o.result.createObjectStore('s');o.onerror=()=>r(false);
   o.onsuccess=()=>{const end=v=>{o.result.close();r(v)};try{const t=o.result.transaction('s','readwrite');t.oncomplete=()=>end(true);t.onabort=()=>end(false);for(const k in e)t.objectStore('s').put(e[k],k)}catch{end(false)}}}catch{r(false)}});
 async function migrate(){
-  const done=await idb('get','migrated');
-  if(done===1){for(const n of['bikeparts','fahrradteile'])indexedDB.deleteDatabase(n);await idb('put','migrated',2)}
+  const done=await idb('get','migrated'),names=['buildlist','bikeparts','fahrradteile'];
+  if(done===1){for(const n of names)indexedDB.deleteDatabase(n);await idb('put','migrated',2)}
   if(done)return;
-  const old=await entries('bikeparts'),older=old&&(old.migrated||old.umzug)?{}:await entries('fahrradteile'),all={};
-  for(const e of[older,old])for(const[from,key]of[['griff','handle'],['daten','data']])if(e&&from in e){e[key]??=e[from];delete e[from]}
-  Object.assign(all,older,old,await entries(store));delete all.umzug;delete all.migrated;
-  const right=old&&older&&await putAll(all)&&(all.data===undefined||await idb('get','data')===all.data)&&(all.handle===undefined||await idb('get','handle')!==undefined);
+  let old={},from='';
+  for(from of names){ // the latest name that was in use
+    old=await entries(from);if(!old)break;
+    for(const[german,key]of[['griff','handle'],['daten','data']])if(german in old){old[key]??=old[german];delete old[german]}
+    if(old.data!==undefined||old.handle!==undefined||old.migrated||old.umzug)break;
+  }
+  const all={...old,...await entries(store)};delete all.umzug;delete all.migrated;
+  const right=old&&await putAll(all)&&(all.data===undefined||await idb('get','data')===all.data)&&(all.handle===undefined||await idb('get','handle')!==undefined);
   if(right)return idb('put','migrated',1);
   // If the copy is not right, this start keeps using the old storage and the next one tries again
-  if(!old||old.data!==undefined||old.handle!==undefined){indexedDB.deleteDatabase(store);store='bikeparts'}
+  if(!old||old.data!==undefined||old.handle!==undefined){indexedDB.deleteDatabase(store);store=from}
 }
 async function init(){
   await migrate();
@@ -699,10 +703,10 @@ function startScreen(h){
 const FACETS={group:['Group',p=>p.group],njs:['NJS',p=>p.njs?'Certified':''],part:['Part',p=>p.part],brand:['Brand',p=>p.brand||'No brand'],build:['Build',p=>p.build||'Not installed'],condition:['Condition',p=>p.condition||'Not specified']};
 const empty=()=>({q:'',from:'',to:'',group:[],njs:[],part:[],brand:[],build:[],condition:[]});
 let f=empty(),view='group',sort='part',closed={condition:1},all={};
-try{const m=JSON.parse(localStorage.buildlist),old={gruppe:'group',marke:'brand',rad:'build',teil:'part',ab:'priceDown',auf:'priceUp',neu:'recent'},v=m.view||old[m.sicht]||m.sicht,o=old[m.sort]||m.sort;
+try{const m=JSON.parse(localStorage.bikebuildlist),old={gruppe:'group',marke:'brand',rad:'build',teil:'part',ab:'priceDown',auf:'priceUp',neu:'recent'},v=m.view||old[m.sicht]||m.sicht,o=old[m.sort]||m.sort;
   if(['group','build','brand','tools'].includes(v))view=v;if([...$('sort').options].some(x=>x.value===o))sort=o}catch{}
 $('sort').value=sort;
-const savePrefs=()=>{try{localStorage.buildlist=JSON.stringify({view,sort})}catch{}};
+const savePrefs=()=>{try{localStorage.bikebuildlist=JSON.stringify({view,sort})}catch{}};
 savePrefs();
 const scope=()=>scopeFilter?data.parts.filter(scopeFilter):data.parts.filter(p=>isTool(p)===(view==='tools'));
 const noun=()=>view==='tools'?'tool':'part';
@@ -792,7 +796,7 @@ addEventListener('keydown',e=>{if(e.key==='Tab'||e.key.startsWith('Arrow'))delet
 
 function theme(m){const d=document.documentElement;if(m)d.dataset.theme=m;else delete d.dataset.theme;for(const b of $('theme').children)b.setAttribute('aria-pressed',b.dataset.m===(m||''))}
 theme(document.documentElement.dataset.theme);
-$('theme').onclick=e=>{const m=e.target.dataset.m;if(m==null)return;theme(m);try{m?localStorage.buildlistTheme=m:localStorage.removeItem('buildlistTheme')}catch{}};
+$('theme').onclick=e=>{const m=e.target.dataset.m;if(m==null)return;theme(m);try{m?localStorage.bikebuildlistTheme=m:localStorage.removeItem('bikebuildlistTheme')}catch{}};
 let mt;
 function notify(t,button,fn,ms=8000){const[s,b]=$('toast').children;s.textContent=t;b.hidden=!button;b.textContent=button||'';b.onclick=()=>{$('toast').hidden=true;fn()};$('toast').hidden=false;clearTimeout(mt);mt=setTimeout(()=>$('toast').hidden=true,ms)}
 
@@ -1025,7 +1029,7 @@ $('importOk').onclick=()=>{
   update(d=>{before=new Set(d.builds.map(b=>b.name));const existing=new Set(d.parts.map(s));fresh=l.filter(p=>!existing.has(s(p)));d.parts.push(...fresh)}).then(()=>{if(!dirty||!DIRECT)notify(`${plural(fresh.length,'item')} imported.${view!=='tools'&&fresh.some(isTool)?` ${plural(fresh.filter(isTool).length,'tool')} under Tools.`:''}${l.length-fresh.length?` ${l.length-fresh.length} already existed.`:''}`,fresh.length?'Undo':'',()=>{const i=new Set(fresh.map(p=>p.id));update(d=>{d.parts=d.parts.filter(p=>!i.has(p.id));d.builds=d.builds.filter(b=>before.has(b.name)||d.parts.some(p=>p.build===b.name))})})});
 };
 $('csv').onclick=()=>{const q=v=>{v=str(v);if(/^[=+@-]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'},K=['part','group','brand','model','build','condition','year','paid','price','notes'];
-  download('\ufeff'+['Part;Group;Brand;Model;Build;Condition;Year;Paid;Price;Notes;NJS',...data.parts.map(p=>K.map(k=>k==='paid'||k==='price'?fieldNumber(p[k]).replace('.',','):q(p[k])).join(';')+(p.njs?';"yes"':';""'))].join('\r\n'),'text/csv','buildlist.csv')};
+  download('\ufeff'+['Part;Group;Brand;Model;Build;Condition;Year;Paid;Price;Notes;NJS',...data.parts.map(p=>K.map(k=>k==='paid'||k==='price'?fieldNumber(p[k]).replace('.',','):q(p[k])).join(';')+(p.njs?';"yes"':';""'))].join('\r\n'),'text/csv','bike-build-list.csv')};
 /* ---------- Apple look of the app on phones and tablets (only in app/) ---------- */
 if(IOS){
 const root=document.documentElement;
@@ -1127,7 +1131,7 @@ function sidebar(){
   const item=(type,label,i,n,value)=>`<button data-type="${type}"${value===undefined?'':` data-value="${esc(value)}"`}${pick.type===type&&pick.value===value?' aria-current="page"':''}>${icon(ICONS[i])}<span>${esc(label)}</span><span>${n||''}</span></button>`;
   const groups=(list,want)=>Object.keys(GROUPS).filter(g=>TOOL_GROUPS.includes(g)===want).map(g=>[g,list.filter(p=>p.group===g).length]).filter(x=>x[1]).map(([g,n])=>item('group',g,'group',n,g)).join('');
   const at=$('nav').scrollTop;
-  $('nav').innerHTML=`<b>Buildlist</b>${item('all','Parts','all',parts.length)}${item('free','Not installed','free',parts.filter(FILTERS.free).length)}${item('tools','Tools','tools',tools.length)}
+  $('nav').innerHTML=`<b>Bike Build List</b>${item('all','Parts','all',parts.length)}${item('free','Not installed','free',parts.filter(FILTERS.free).length)}${item('tools','Tools','tools',tools.length)}
   <h2>Builds<button data-do="addBuild" aria-label="Add build">${icon(ICONS.add)}</button></h2>${data.builds.map(b=>item('build',b.name,'build',parts.filter(p=>p.build===b.name).length,b.name)).join('')}
   <h2>Groups</h2>${groups(parts,false)}${tools.length?`<h2>Tools</h2>${groups(tools,true)}`:''}
   <h2></h2>${item('trash','Trash','trash',trash().length)}${item('settings','Settings','settings')}`;
@@ -1152,9 +1156,9 @@ $('nav').onclick=e=>{
 };
 $('detail').onclick=e=>{const p=data.parts.find(x=>x.id===selected),a=e.target.closest('[data-do]')?.dataset.do;if(p&&a)act(a,p)};
 $('titleEdit').onclick=()=>openBuildDialog(pick.value);
-const showSide=on=>{root.classList.toggle('noSide',!on);try{on?localStorage.removeItem('buildlistSidebar'):localStorage.buildlistSidebar='hidden'}catch{}};
+const showSide=on=>{root.classList.toggle('noSide',!on);try{on?localStorage.removeItem('bikebuildlistSidebar'):localStorage.bikebuildlistSidebar='hidden'}catch{}};
 $('sideBtn').onclick=()=>showSide(root.classList.contains('noSide'));
-try{if(localStorage.buildlistSidebar==='hidden')root.classList.add('noSide')}catch{}
+try{if(localStorage.bikebuildlistSidebar==='hidden')root.classList.add('noSide')}catch{}
 
 /* ---------- Phone: tabs ---------- */
 $('tabs').onclick=e=>{

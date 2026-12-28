@@ -1,6 +1,6 @@
 {
- "name": "Buildlist",
- "short_name": "Buildlist",
+ "name": "Bike Build List",
+ "short_name": "Bike Build List",
  "id": "./",
  "start_url": "./",
  "scope": "./",
