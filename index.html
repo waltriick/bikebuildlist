@@ -133,13 +133,13 @@ select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
 @media all{:root.ios{
   --u:calc(min(1rem,34px)/17);
   --bg:light-dark(#fff,#000);--ink:light-dark(#000,#fff);--dim:light-dark(#6e6e73,#98989f);--line:light-dark(#d8d8dc,#38383a);
-  --top:env(safe-area-inset-top,0px);--bottom:max(env(safe-area-inset-bottom,0px),12px);
+  --top:env(safe-area-inset-top,0px);--bottom:max(env(safe-area-inset-bottom,0px),12px);--bar:max(env(safe-area-inset-bottom,0px) - 13px,12px);
   & body{font-size:calc(17*var(--u));line-height:1.3;-webkit-user-select:none;user-select:none;-webkit-text-size-adjust:100%}
   & :is(input,textarea){-webkit-user-select:text;user-select:text}
   & :is(input:not([type=checkbox]),select,textarea){font-size:calc(17*var(--u))}
   &:has(dialog[open],aside.open){overflow:hidden}
   &.locked body{position:fixed;left:0;right:0}
-  & .app{display:block;padding-bottom:calc(var(--bottom) + 96px)}
+  & .app{display:block;padding-bottom:calc(var(--bar) + 96px)}
   & :is(#nav,#detail,#sideBtn,#titleEdit,#titleNote){display:none}
   & :is(aside,.status){display:contents}
   & main{display:block;border:0}
@@ -160,7 +160,7 @@ select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
   & #navbar::before{content:"";position:absolute;inset:0 0 -16px;z-index:-1;opacity:0;transition:opacity .2s;background:linear-gradient(var(--bg) 35%,transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);-webkit-mask:linear-gradient(#000 55%,transparent);mask:linear-gradient(#000 55%,transparent)}
   &.moved #navbar::before{opacity:1}
   &[data-tab] #topEdge{display:block;position:fixed;inset:0 0 auto;z-index:3;height:calc(var(--top) + 12px);background-color:var(--bg);pointer-events:none} /* must stay opaque: iOS takes the colour of the status bar from here */
-  &[data-tab] .app::after{content:"";position:fixed;inset:auto 0 0;z-index:4;height:calc(var(--bottom) + 72px);background:linear-gradient(transparent,var(--bg) 92%);pointer-events:none}
+  &[data-tab] .app::after{content:"";position:fixed;inset:auto 0 0;z-index:4;height:calc(var(--bar) + 72px);background:linear-gradient(transparent,var(--bg) 92%);pointer-events:none}
   &.scrolled #smallTitle{opacity:1}
   & #smallTitle{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:min(calc(17*var(--u)),21px);text-align:center;font-weight:600;padding-left:54px;opacity:0;transition:opacity .2s}
   &[data-tab=settings] #navbar .round:not(#sideBtn){visibility:hidden}
@@ -248,7 +248,7 @@ select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
   & .links #save.dirty{background:var(--ink);color:var(--bg)}
 
   /* Tab bar */
-  &[data-tab] #tabs{display:flex;position:fixed;z-index:5;left:50%;bottom:var(--bottom);width:min(calc(100% - 40px),380px);padding:4px;border-radius:999px;transform:translateX(-50%)}
+  &[data-tab] #tabs{display:flex;position:fixed;z-index:5;left:50%;bottom:var(--bar);width:min(calc(100% - 40px),380px);padding:4px;border-radius:999px;transform:translateX(-50%)}
   & #tabs button{flex:1;display:grid;justify-items:center;gap:1px;padding:7px 0 6px;border-radius:999px;font-size:11px;font-weight:500;letter-spacing:0;color:light-dark(#515156,#b4b4ba);position:relative}
   & #tabs::before{content:"";position:absolute;inset:4px auto 4px 4px;width:calc((100% - 8px)/4);border-radius:999px;background:light-dark(rgb(0 0 0/.07),rgb(255 255 255/.14));transform:translateX(calc(var(--tab,0)*100%));transition:transform .42s var(--spring)}
   & #tabs [aria-current]{color:var(--ink)}
@@ -326,7 +326,7 @@ select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
 
   & #options{z-index:30;border:0;border-radius:16px}
   & #options div{padding:12px 16px;color:var(--ink)}& #options div+div{border-top:.5px solid var(--line)}& #options div:active{background:var(--press)}
-  & #toast{bottom:calc(var(--bottom) + 74px);width:max-content;max-width:min(340px,calc(100vw - 32px));border-radius:18px;padding:8px 14px;gap:12px;align-items:center;line-height:1.38;color:var(--ink);animation:rise .4s var(--spring);font-size:min(calc(13*var(--u)),20px)}
+  & #toast{bottom:calc(var(--bar) + 74px);width:max-content;max-width:min(340px,calc(100vw - 32px));border-radius:18px;padding:8px 14px;gap:12px;align-items:center;line-height:1.38;color:var(--ink);animation:rise .4s var(--spring);font-size:min(calc(13*var(--u)),20px)}
   & #toast button{position:relative;opacity:1;font-weight:600}& #toast button::after{content:"";position:absolute;inset:-13px -14px} /* small to look at, 44px to touch */
 }}
 /* iPad: sidebar, list and detail side by side */
