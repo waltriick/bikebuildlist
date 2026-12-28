@@ -91,7 +91,7 @@ dialog h2{padding-bottom:16px}
 .field input,.field select,.field textarea{width:100%;height:32px}
 .field textarea{height:54px;padding-top:8px;resize:vertical;display:block}
 .field input[type=checkbox]{appearance:none;width:10px;height:10px;border:1px solid currentColor;cursor:pointer}.field input[type=checkbox]:checked{background:var(--ink)}
-.njs{width:1.15em;height:1.15em;vertical-align:-.22em}
+.njs{width:1em;height:1em;vertical-align:-.14em}
 .photoRow{display:flex;gap:16px;align-items:center;padding:8px 0}
 .photoRow img{max-width:160px;max-height:160px}
 dialog .buttons{border-top:1px solid var(--line);padding-top:16px;margin-top:0}
@@ -287,7 +287,7 @@ select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
   & #f-njs.drawn{position:relative;width:51px;height:31px;border:0;border-radius:99px;background:light-dark(#dcdce0,#48484a);transition:background .25s}
   & #f-njs.drawn::before{content:"";position:absolute;inset:2px auto 2px 2px;width:27px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgb(0 0 0/.2);transition:transform .3s var(--spring)}
   & #f-njs.drawn:checked{background:light-dark(#34c759,#30d158)}& #f-njs.drawn:checked::before{transform:translateX(20px)}
-  & .njs{fill:currentColor;stroke:none;width:calc(17*var(--u));height:calc(17*var(--u));vertical-align:-.18em}
+  & .njs{fill:currentColor;stroke:none;width:calc(14*var(--u));height:calc(14*var(--u));vertical-align:-.11em}
   & dialog :is(input,textarea,select){scroll-margin:72px 0 16px}
   & .field textarea{height:max(76px,calc(76*var(--u)));padding-top:12px;resize:none}
   & .field:has(textarea){align-items:start}& .field:has(textarea)>span{padding-top:12px}
@@ -790,7 +790,7 @@ function notify(t,button,fn,ms=8000){const[s,b]=$('toast').children;s.textConten
 
 /* ---------- Edit a part ---------- */
 $('f-group').innerHTML=Object.keys(GROUPS).map(g=>`<option>${g}</option>`).join('');
-const badge=p=>p.njs?'&nbsp;<svg class="njs" role="img" aria-label="NJS certified" viewBox="16 16 288 288" fill="currentColor"><path fill="none" stroke="currentColor" stroke-width="23" d="M168 292A132 132 0 1 0 92 273C117 286 158.5 275 158.5 230V50"/><path d="M61 100H83L112 164V100H133V224H112L82 158V224H61z"/><path stroke="currentColor" stroke-width="6" transform="translate(21 14)scale(.915)" d="M259 102C246 95.5 233 92 220 92 196 92 180 107 180 129 180 149 193 158 212 166.5L221 170.5C236 177 242.5 183 242.5 196 242.5 210 234 217 219 217 205 217 194 213 181 204.5V222C193 230 206 233 219 233 243 233 258.5 219 258.5 196 258.5 176 248 166 229 157.5L218 153C202 146 195.5 140 195.5 129 195.5 115 205 108 220 108 233 108 245 112 259 119.5z"/></svg>':'';
+const badge=p=>p.njs?'&nbsp;<svg class="njs" role="img" aria-label="NJS certified" viewBox="16 16 288 288" fill="currentColor"><path fill="none" stroke="currentColor" stroke-width="19" d="M167.5 294A134 134 0 1 0 91 275C116 288 158.5 277 158.5 231V50"/><path d="M61 97H80L116 176V97H135V229H117L79 146V229H61z"/><path stroke="currentColor" stroke-width="3" transform="translate(13 8)scale(.95)" d="M259 102C246 95.5 233 92 220 92 196 92 180 107 180 129 180 149 193 158 212 166.5L221 170.5C236 177 242.5 183 242.5 196 242.5 210 234 217 219 217 205 217 194 213 181 204.5V222C193 230 206 233 219 233 243 233 258.5 219 258.5 196 258.5 176 248 166 229 157.5L218 153C202 146 195.5 140 195.5 129 195.5 115 205 108 220 108 233 108 245 112 259 119.5z"/></svg>':'';
 const TEXT_FIELDS=['part','group','brand','model','build','condition','year','notes'];
 let editedPart=null,photo='';
 const SUGGEST={};
