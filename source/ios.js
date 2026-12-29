@@ -73,7 +73,7 @@ $('importTitle').textContent='Excel'; // leaves room for the import button
 $('file').insertAdjacentHTML('beforebegin','<div id="trashRow"><button id="openTrash">Trash<span></span></button></div>');
 
 // Next to the list, not inside it: Safari on the iPhone cuts off fixed elements at the edge of a scrolling box
-APP_BOX.insertAdjacentHTML('afterend','<div id="sideShade"></div>');APP_BOX.after($('nav'),$('detail'));
+APP_BOX.insertAdjacentHTML('afterend','<div id="sideShade"></div>');APP_BOX.after($('nav'),$('detail'),$('filter'),$('shade'));
 $('sideShade').onclick=()=>showSide(false);
 
 for(const[v,i]of[['group','group'],['brand','tag']])$('views').querySelector(`[data-v=${v}]`).insertAdjacentHTML('afterbegin',icon(i));
@@ -241,7 +241,7 @@ $('addBtn').onclick=()=>{
   else $({tools:'addTool',build:'addBuild'}[tabNow()]||'addPart').click();
 };
 $('emptyBtn').onclick=()=>{if(confirm(`Delete ${plural(trash().length,'item')} forever? This can’t be undone.`))update(d=>{d.trash=[]})};
-const sheet=open=>{$('sidebar').classList.toggle('open',open);$('filterBtn').setAttribute('aria-expanded',open)};
+const sheet=open=>{for(const i of['sidebar','filter'])$(i).classList.toggle('open',open);$('filterBtn').setAttribute('aria-expanded',open)};
 $('filterBtn').onclick=()=>{$('filter').scrollTop=0;sheet(!$('sidebar').classList.contains('open'))};
 $('filterDone').onclick=$('shade').onclick=()=>sheet(false);
 addEventListener('keydown',e=>{if(e.key==='Escape'){sheet(false);if(shortQuery.matches)showSide(false)}});
@@ -447,7 +447,7 @@ function reveal(e){
 let keyboard=0,closing;
 function fitKeyboard(){
   const v=visualViewport,gap=innerHeight-v.height,now=v.scale<1.05&&gap>100?Math.round(gap):0;
-  if(lockedAt!==null&&scrollY)scrollTo(0,0);
+  if((lockedAt!==null||wide())&&v.scale<1.05&&(scrollY||v.offsetTop>1))scrollTo(0,0); // iOS pushed the page up for the keyboard: only the columns and sheets may scroll
   clearTimeout(closing);
   if(now===keyboard)return;
   const set=()=>{keyboard=now;root.style.setProperty('--keyboard',now+'px')};
@@ -459,14 +459,14 @@ if(window.visualViewport)for(const t of['resize','scroll'])visualViewport.addEve
 // iOS moves the whole page towards a field that gets the focus. For that one moment the field
 // pretends to be at the top, so iOS sees no reason to scroll.
 if(TOUCH){
-  const inSheet=e=>typesText(e)&&e.closest('dialog,#filter');
+  const inSheet=e=>typesText(e)&&(e.id==='search'||e.closest('dialog,#filter'));
   const park=e=>{e.style.transform='translateY(-2000px)';requestAnimationFrame(()=>{e.style.transform='';if(keyboard)requestAnimationFrame(()=>reveal(e))})};
   let tap=null;
   document.addEventListener('touchstart',e=>{const t=e.touches[0];tap=e.touches.length===1?[t.clientX,t.clientY]:null},{passive:true,capture:true});
   document.addEventListener('touchend',e=>{
     const f=e.target,t=e.changedTouches[0];
     if(!tap||!inSheet(f)||f===document.activeElement||Math.hypot(t.clientX-tap[0],t.clientY-tap[1])>10)return;
-    e.preventDefault();park(f);f.focus({preventScroll:true});
+    e.preventDefault();if(f.id==='search')searching(true);park(f);f.focus({preventScroll:true}); // the search is at the top before the keyboard comes
     if(f.setSelectionRange)f.setSelectionRange(f.value.length,f.value.length);
     requestAnimationFrame(()=>f.click()); // opens the suggestions, as a normal tap would
   },{passive:false,capture:true});
@@ -570,7 +570,7 @@ for(const s of[...document.querySelectorAll('dialog'),$('filter')]){
   const atTop=e=>{for(;e&&e!==s;e=e.parentElement)if(e.scrollTop>0)return false;return s.scrollTop<=0};
   s.addEventListener('touchstart',e=>{
     const t=e.touches[0],x=e.target;from=null;on=false;dy=0;
-    if(!isDialog&&wide()||e.touches.length>1||x.closest('#popMenu,#menuShade,#options')||typesText(x)&&x===document.activeElement)return;
+    if(e.touches.length>1||x.closest('#popMenu,#menuShade,#options')||typesText(x)&&x===document.activeElement)return;
     if(asking||t.clientY-s.getBoundingClientRect().top<64||atTop(x)){from={x:t.clientX,y:t.clientY};seen=[[e.timeStamp,t.clientY]]}
   },{passive:true});
   s.addEventListener('touchmove',e=>{
