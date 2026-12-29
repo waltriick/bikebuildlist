@@ -164,7 +164,7 @@ function emptyState(){
 // iOS gives such a page the whole height only if it is as long as the display. A shorter one ends above the lower edge, and the tab bar with it.
 // Only when the app fills the display, not in a window of an iPad. The sizes of the screen don't turn with the device.
 if(FULL&&navigator.standalone){
-  const fill=()=>root.style.minHeight=innerWidth===screen.width&&matchMedia('(orientation:portrait)').matches?screen.height+'px':'';
+  const fill=()=>root.style.setProperty('--page',innerWidth===screen.width&&matchMedia('(orientation:portrait)').matches?screen.height+'px':'100%');
   fill();addEventListener('resize',fill);
 }
 let barColour='',barTimer;
@@ -696,6 +696,25 @@ $('columns').addEventListener('keydown',e=>{
   const l=[...$('columns').querySelectorAll('button.row')],i=l.indexOf(document.activeElement);if(i<0)return;
   e.preventDefault();const n=l[i+(e.key==='ArrowDown'?1:-1)];if(n){n.focus();if(n.dataset.id)n.click()}
 });
+// A tap on the status bar scrolls to the top everywhere in iOS, but in a web app it only moves the page, never a box in it. So the page, on which
+// nothing can be seen moving, is a little longer than the display and rests at its end. When it goes up without a finger, that was such a tap.
+const PAGE=document.scrollingElement,rest=()=>FULL&&!wide()&&root.dataset.tab?10:0; // 10: see min-height in ios.css
+if(FULL){
+  let fingers=0,quiet=0,back=0;const settle=()=>{if(!fingers&&PAGE.scrollTop!==rest())PAGE.scrollTop=rest()},hush=ms=>{quiet=Math.max(quiet,performance.now()+ms)};
+  for(const t of['touchstart','touchend','touchcancel'])document.addEventListener(t,e=>{fingers=e.touches.length;hush(300)},{passive:true,capture:true});
+  for(const t of['focusin','focusout'])document.addEventListener(t,e=>{if(typesText(e.target))hush(700)}); // the keyboard moves the page, too
+  addEventListener('resize',()=>hush(500));
+  document.addEventListener('scroll',e=>{
+    if(e.target!==document||!rest())return;
+    clearTimeout(back);back=setTimeout(settle,250);
+    if(PAGE.scrollTop>=rest()-1||fingers||performance.now()<quiet||typesText(document.activeElement))return;
+    hush(400);const open=[...document.querySelectorAll('dialog[open],aside.open #filter')].at(-1);
+    (open||APP_BOX).scrollTo({top:0,behavior:calm.matches?'auto':'smooth'});
+  },{passive:true});
+  new MutationObserver(settle).observe(root,{attributes:true,attributeFilter:['data-tab']});
+  document.addEventListener('visibilitychange',()=>setTimeout(settle,300));
+  wideQuery.addEventListener('change',()=>setTimeout(settle,300));
+}
 // The small title in the bar appears when the large one has gone below it
 function titleState(){const r=(part&&$('columns').querySelector('.partInfo h2')||$('titleText')).getBoundingClientRect();root.classList.toggle('scrolled',!r.height||r.bottom<(FULL?$('navbar').getBoundingClientRect().bottom+10:70))}
 new IntersectionObserver(titleState,{rootMargin:'-70px 0px 0px'}).observe($('titleText'));
@@ -735,7 +754,7 @@ function reveal(e){
 let keyboard=0,closing;
 function fitKeyboard(){
   const v=visualViewport,gap=innerHeight-v.height,now=v.scale<1.05&&gap>100?Math.round(gap):0;
-  if((lockedAt!==null||boxed())&&v.scale<1.05&&(scrollY||v.offsetTop>1))scrollTo(0,0); // iOS pushed the page up for the keyboard: only the columns and sheets may scroll
+  if((lockedAt!==null||boxed())&&v.scale<1.05&&(Math.abs(PAGE.scrollTop-rest())>1||v.offsetTop>1))PAGE.scrollTop=rest(); // iOS pushed the page up for the keyboard: only the columns and sheets may scroll
   clearTimeout(closing);
   if(now===keyboard)return;
   const set=()=>{keyboard=now;root.style.setProperty('--keyboard',now+'px')};

@@ -401,7 +401,8 @@ input,select,textarea{font-size:16px} /* smaller text makes iOS zoom in */
 }}
 /* Trial: the app fills the display, the page goes on behind the status bar. Only .app scrolls, the bar lies beside it. */
 @media all{:root.ios.full{
-  --nav:calc(var(--top) + 60px);overscroll-behavior:none;
+  --nav:calc(var(--top) + 60px);overscroll-behavior:none;min-height:var(--page,100%);
+  &[data-tab]{min-height:calc(var(--page,100%) + 10px)} /* for the tap on the status bar, see rest() in ios.js */
   &.searching{--nav:calc(var(--top) + var(--field) + 20px)}
   &[data-tab] .app{position:fixed;inset:0;overflow:hidden auto;overscroll-behavior:contain;padding-top:var(--nav)}
   &[data-tab] .app::before{content:"";position:absolute;top:0;left:0;width:1px;height:calc(100% + 1px);pointer-events:none}
@@ -416,6 +417,7 @@ input,select,textarea{font-size:16px} /* smaller text makes iOS zoom in */
   & #edge::before{content:"";position:absolute;inset:0 0 auto;height:calc(100dvh - var(--nav) - var(--bar) - 90px)}
 }}
 @media(min-width:901px),(min-width:640px) and (max-height:500px) and (orientation:landscape){:root.ios.full{
+  &[data-tab]{min-height:0}
   &[data-tab] .app{inset:0 auto 0 var(--side);padding-top:var(--nav)}
   &[data-tab] #navbar:not(.pageCopy *){inset:0 auto auto calc(var(--side) + var(--left,0px));width:calc(var(--list) - var(--left,0px));transition:left .3s var(--ease)}
   &.searching[data-tab] #topEdge{left:var(--side);right:auto;width:var(--list)}
