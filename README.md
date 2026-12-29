@@ -17,6 +17,7 @@ Only "Search web" for a photo goes online: it sends the words in the search fiel
 | `icon-*.png` | the same two as pictures, because iOS does not take SVG for the app icon |
 | `source/template.html` | the page and its basic functions |
 | `source/ios.js` | gestures, tab bar and animations of the app |
+| `test/` | trial: the same app behind the status bar, with its own storage. Built by `source/build.py`, can be deleted |
 | `source/sw.js` | makes the app work offline |
 | `source/build.py` | puts everything together |
 | `source/xlsx.mini.min.js` | reads Excel files (SheetJS Community Edition, Apache 2.0) |

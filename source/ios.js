@@ -150,6 +150,7 @@ function emptyState(){
 // strip comes or goes, not when a colour changes. So a strip of its own lies above the navigation bar, and every new colour gets a fresh one:
 // at once, and again when all movement is over, in case iOS looked too early. Behind an open sheet everything is darker, the status bar too:
 // there the strip is a popover, because only that lies above the shade of a dialog.
+const FULL=root.classList.contains('full'); // trial (see build.py): the page itself lies behind the status bar
 let barColour='',barTimer;
 const sheets=()=>document.querySelectorAll('dialog[open],aside.open').length;
 const shaded=()=>getComputedStyle(document.body).backgroundColor.replace(/\d+/g,n=>Math.round(n*.68**sheets())); // .68: see dialog::backdrop
@@ -161,7 +162,7 @@ function freshStrip(){
   }));
 }
 function statusBar(){
-  const c=shaded();document.querySelector('meta[name=theme-color]').content=c;if(c===barColour)return;
+  const c=shaded();document.querySelector('meta[name=theme-color]').content=c;if(FULL||c===barColour)return;
   barColour=c;freshStrip();clearTimeout(barTimer);barTimer=setTimeout(freshStrip,600);
 }
 new MutationObserver(statusBar).observe(root,{attributes:true,attributeFilter:['data-theme']});

@@ -40,6 +40,7 @@ input,select,textarea{font-size:16px} /* smaller text makes iOS zoom in */
   &[data-tab] #topEdge{display:block;position:fixed;inset:0 0 auto;z-index:3;height:calc(var(--top) + 12px);background-color:var(--bg);pointer-events:none}
   /* iOS reads the status bar from this strip: it has to be the topmost element there and more than 10px high. Only its first 6px are painted, so it never covers a button. */
   & #statusStrip{position:fixed;inset:0 0 auto;width:100%;margin:0;padding:0;border:0;z-index:5;height:calc(var(--top) + 16px);pointer-events:none;-webkit-mask:linear-gradient(#000 calc(100% - 10px),transparent 0);mask:linear-gradient(#000 calc(100% - 10px),transparent 0)}
+  &.full #topEdge{background:none} /* trial: the page goes on behind the status bar */
   & #statusStrip::backdrop{display:none} /* iOS ignores the colour of everything that has a backdrop, even an invisible one */
   &[data-tab] :is(.app,.pageCopy)::after{content:"";position:fixed;inset:auto 0 0;z-index:4;height:calc(var(--bar) + 72px);background:linear-gradient(transparent,var(--bg) 92%);pointer-events:none}
   &.scrolled #smallTitle{opacity:1}&.still #navbar :is(.logo,#smallTitle),&.still #navbar::before{transition:none}

@@ -56,6 +56,23 @@ page = page.replace('%%BUILD%%', hashlib.sha256(page.encode()).hexdigest()[:6])
     'name': 'BikeBuildList', 'short_name': 'BikeBuildList', 'id': './', 'start_url': './', 'scope': './', 'display': 'standalone',
     'background_color': '#ffffff',
     'icons': [{'src': f'icon-{n}.png', 'sizes': f'{n}x{n}', 'type': 'image/png'} for n in (192, 512)]}, indent=1), 'utf-8')
+# Trial at /test/: the same app, but it uses the whole display, the status bar included. iOS only looks at this when the app is put on the home screen,
+# so it is an app of its own with its own storage. It has no service worker and is always loaded from the network.
+trial = page
+start = trial.index("<script>\n// A new version shows up by itself"); end = trial.index('</script>', start) + len('</script>')
+trial = trial[:start] + trial[end:]
+for old, new in (('<meta charset="utf-8">', '<meta charset="utf-8"><base href="../">'), ('href="manifest.webmanifest"', 'href="test/manifest.webmanifest"'),
+                 ('app-title" content="BikeBuildList">', 'app-title" content="BBL Test">\n<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">'),
+                 ("classList.add('ios')", "classList.add('ios','full')"), ("let store='bikebuildlist';", "let store='bikebuildlist-test';"), ('  await migrate();\n', '')):
+    assert trial.count(old) == 1, old
+    trial = trial.replace(old, new)
+sizes = "<script>addEventListener('load',()=>{const p=document.getElementById('build');if(!p)return;const t=p.textContent,s=()=>{const e=document.createElement('i');e.style.cssText='position:fixed;top:0;height:100vh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)';document.body.append(e);const c=getComputedStyle(e);p.textContent=t+' · Full screen test · '+[screen.height,innerHeight,c.height,c.paddingTop,c.paddingBottom].map(parseFloat).join(' / ');e.remove()};s();addEventListener('resize',s)})</script>"
+trial += sizes
+(app/'test').mkdir(exist_ok=True)
+(app/'test/index.html').write_text(trial, 'utf-8')
+(app/'test/manifest.webmanifest').write_text(json.dumps({
+    'name': 'BBL Test', 'short_name': 'BBL Test', 'id': './', 'start_url': './', 'scope': './', 'display': 'standalone', 'background_color': '#ffffff',
+    'icons': [{'src': f'../icon-{n}.png', 'sizes': f'{n}x{n}', 'type': 'image/png'} for n in (192, 512)]}, indent=1), 'utf-8')
 files = [*(f'icon-{n}.png' for n in (180, 192, 512, 'tab')), 'base.css', 'web.css', 'ios.css', *sorted(f'icons/{f.name}' for f in (app/'icons').glob('*.svg'))]
 version = hashlib.sha256(page.encode() + b''.join((app/f).read_bytes() for f in files)).hexdigest()[:10]
 (app/'sw.js').write_text((src/'sw.js').read_text('utf-8').replace('%%VERSION%%', version).replace("'%%FILES%%'", ', '.join(f"'{f}'" for f in files)), 'utf-8')
