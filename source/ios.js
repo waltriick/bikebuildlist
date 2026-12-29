@@ -137,7 +137,7 @@ function thumb(p,sign=GROUP_ICONS[p.group]||'tools'){
 const deletedOn=p=>p.trashedAt&&'Deleted '+new Date(p.trashedAt).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
 // The third line of a row, in the order of the page of a part. Long notes are cut off, what follows them always stays.
 const infoOf=(p,attr)=>{
-  const head=[attr==='data-trash'&&deletedOn(p),view==='brand'&&p.group,p.notes].filter(Boolean).join(' · '),end=[p.year,p.condition].filter(Boolean).join(' · ');
+  const head=[attr==='data-trash'&&deletedOn(p),p.notes].filter(Boolean).join(' · '),end=[p.year,p.condition].filter(Boolean).join(' · ');
   return`<span>${esc(head)}</span><span>${head&&end?'&nbsp;· ':''}${esc(end)}${head||end?badge(p):badge(p).replace('&nbsp;','').replace('"njs"','"njs first"')}</span>`;
 };
 // An installed part shows the sign of the builds at the right edge, but not in the list of a build
