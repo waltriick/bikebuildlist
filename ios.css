@@ -152,6 +152,7 @@ input,select,textarea{font-size:16px} /* smaller text makes iOS zoom in */
   /* Settings */
   & :is(#theme,#file,#trashRow){display:none}
   &:not(.deep) #backBtn,&:not([data-tab=trash]) #emptyBtn{display:none}
+  & #edge{display:none;position:fixed;inset:calc(var(--top) + 60px) auto 0 0;z-index:3;width:28px;-webkit-touch-callout:none}&.deep:not(.searching) #edge{display:block}
   & .pageCopy{position:fixed;inset:0;z-index:4;overflow:hidden;background:var(--bg);box-shadow:-1px 0 0 var(--line),-8px 0 28px rgb(0 0 0/.14);pointer-events:none}
   /* The settings move along a little under the trash. The lists lie still: Chromium can lose track of where the rows of a list can be tapped once it has been moved. */
   &.sliding{&[data-tab=settings] :is(#largeTitle,#theme,#trashRow,#file):not(.pageCopy *){transform:translateX(var(--under))}& .app{overflow-x:clip}}

@@ -611,7 +611,10 @@ if(TOUCH){
 }
 
 // Pulling from the left edge goes back. A copy of the page follows the finger, the page before it is already underneath.
-const EDGE=28;
+// The finger lies on a strip of its own (#edge), which stays when the page below is drawn again. Safari can lose a touch whose element is gone, and then the copy would stay where it is.
+const EDGE=28;let pulling=null; // ends the pull that is under way
+document.body.insertAdjacentHTML('beforeend','<div id="edge" aria-hidden="true"></div>');
+$('edge').onclick=e=>{$('edge').style.display='none';const under=document.elementFromPoint(e.clientX,e.clientY);$('edge').style.display='';(under?.closest('button,a,label')||under)?.click()};
 function pullBack(e){
   const start=e.touches[0],began=e.timeStamp,target=e.target,under=v=>root.style.setProperty('--under',v+'px');
   const was=[place,pick,scopeFilter],open=part,to=backY();let copy=null,x=0,seen=[],y=0;
@@ -634,19 +637,22 @@ function pullBack(e){
     e.preventDefault();x=Math.max(0,Math.min(innerWidth,dx));seen=[...seen.filter(p=>e.timeStamp-p[0]<90),[e.timeStamp,t.clientX]];
     copy.style.transform=`translateX(${x}px)`;under((x-innerWidth)*.3);
   };
-  const stop=()=>{target.removeEventListener('touchmove',move);for(const t of['touchend','touchcancel'])target.removeEventListener(t,end)};
+  const stop=()=>{target.removeEventListener('touchmove',move);for(const t of['touchend','touchcancel'])target.removeEventListener(t,end);pulling=null};
   const end=e=>{
     stop();if(!copy)return;muted=Date.now();
     const[a,z]=[seen.length>1?seen[0]:[began,start.clientX],seen.at(-1)],speed=z[0]>a[0]&&e.timeStamp-z[0]<80?(z[1]-a[1])/(z[0]-a[0]):0;
     const back=e.type==='touchend'&&speed>-.2&&(x>innerWidth/2||x>30&&speed>.3),ms=calm.matches?0:300;
     root.classList.add('settling');copy.style.transform=`translateX(${back?innerWidth:0}px)`;under(back?0:innerWidth*-.3);
     setTimeout(()=>{
-      if(!back){before=null;[place,pick,scopeFilter]=was;if(open)setPart(open);render();scrollTo(0,y);titleState()}
-      root.classList.remove('sliding','settling');root.style.removeProperty('--under');copy.remove();
+      try{if(!back){before=null;[place,pick,scopeFilter]=was;if(open)setPart(open);render();scrollTo(0,y);titleState()}}
+      finally{root.classList.remove('sliding','settling');root.style.removeProperty('--under');copy.remove()}
     },ms);
   };
   target.addEventListener('touchmove',move,{passive:false});for(const t of['touchend','touchcancel'])target.addEventListener(t,end);
+  pulling=()=>end({type:'touchcancel',timeStamp:performance.now()});
 }
+// A pull whose end never arrived is put back with the next touch, or when the app goes to the background
+if(TOUCH)for(const t of['touchstart','visibilitychange'])document.addEventListener(t,e=>{if(pulling&&(!e.touches||e.touches.length===1))pulling()},{passive:true,capture:true});
 if(TOUCH)document.addEventListener('touchstart',e=>{
   if(deep()&&searchedAt===null&&lockedAt===null&&e.touches.length===1&&e.touches[0].clientX<EDGE&&!document.querySelector('.pageCopy')&&!e.target.closest('#tabs,#popMenu,#menuShade,#toast'))pullBack(e);
 },{passive:true});
