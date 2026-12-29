@@ -119,7 +119,7 @@ input,select,textarea{font-size:16px} /* smaller text makes iOS zoom in */
   & .row>:nth-child(2){grid-area:2/2/3/5;font-size:calc(15*var(--u));color:var(--ink)}
   & .row>:nth-child(3){grid-area:3/2/4/5;font-size:calc(15*var(--u));color:var(--dim)}
   & .row>:nth-child(4){grid-area:1/3;font-size:calc(15*var(--u));color:var(--dim)}
-  & .row .njs{color:var(--dim)}
+  & .row .njs.first{margin-left:0}
   & .row .thumb{grid-area:1/1/4/2;align-self:start;display:grid;place-items:center;width:48px;height:48px;margin-top:2px;border-radius:12px;background:var(--fill);color:var(--dim)}
   & .thumb svg{width:26px;height:26px}& .thumb img{display:block;width:100%;height:100%;object-fit:cover}
   & .thumb.photo{background:#fff;box-shadow:0 0 0 .5px var(--line)}
