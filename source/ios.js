@@ -32,7 +32,7 @@ wideQuery.addEventListener('change',()=>{
     pick=tab==='build'?data?.builds.some(b=>b.name===lastBuild)?{type:'build',value:lastBuild}:{type:'all'}:{type:tab==='parts'?'all':tab};
     if(tab==='build')setView(lastParts);
   }else if(was==='build'){lastBuild=pick.value;setView('build')}else pick={type:'all'};
-  scopeFilter=FILTERS[pick.type]||null;if(data)render();scrollTo(0,0);APP_BOX.scrollTop=0;
+  scopeFilter=FILTERS[pick.type]||null;if(searchedAt!==null)searchedAt=pageNow();if(data)render();scrollTo(0,0);APP_BOX.scrollTop=0;
 });
 
 // The cross that empties a search field, the keyboard stays
@@ -45,6 +45,30 @@ for(const id of['search','b-search']){
 const searchBox=$('search').parentElement;searchBox.id='searchBox';
 $('filter').before(searchBox); // the search stays visible, the filters move into a sheet
 $('search').hidden=true;
+// Searching: the field glides to the top and turns to glass, beside it comes a cross that ends the search
+searchBox.insertAdjacentHTML('beforeend',`<button type="button" class="round" id="searchEnd" aria-label="End search">${icon('close')}</button>`);
+let searchedAt=null; // the page that is being searched
+const pageNow=()=>[tabNow(),pick.type,pick.value].join('|');
+function searching(on,move=true){
+  if(on===(searchedAt!==null))return;
+  const still=[...document.querySelectorAll('.app .top'),...$('columns').children],y=e=>e.getBoundingClientRect().top,i=$('search'),t=$('largeTitle');
+  const top=()=>{if(wide())APP_BOX.scrollTop=0;else scrollTo(0,0)};if(!on)top();
+  const was=[y(searchBox),i.offsetWidth,...still.map(y)];
+  searchedAt=on?pageNow():null;root.classList.toggle('searching',on);top();
+  if(!move||calm.matches)return;
+  const run=(e,from,to={})=>e.animate([from,to],{duration:380,easing:EASE}),up=(e,k)=>{const d=was[k]-y(e);if(d)run(e,{transform:`translateY(${d}px)`})};
+  still.forEach((e,k)=>up(e,k+2));up(searchBox,0);
+  run(i,{width:was[1]+'px'},{width:i.offsetWidth+'px'});
+  const away={opacity:0,transform:'translateX(64px)',visibility:'visible'},here={opacity:1,transform:'none',visibility:'visible'};
+  run($('searchEnd'),on?away:here,on?here:away);
+  const gone={opacity:0,transform:'translateY(-28px)',visibility:'visible'};
+  t.animate(on?[here,{...gone,offset:.5},gone]:[gone,{...gone,offset:.35},here],{duration:380,easing:EASE});
+}
+$('search').addEventListener('focus',()=>searching(true));
+$('searchEnd').onclick=()=>{
+  const i=$('search');i.blur();if(i.value){i.value='';i.dispatchEvent(new Event('input',{bubbles:true}))}
+  searching(false);
+};
 $('importTitle').textContent='Excel'; // leaves room for the import button
 $('file').insertAdjacentHTML('beforebegin','<div id="trashRow"><button id="openTrash">Trash<span></span></button></div>');
 
@@ -110,6 +134,7 @@ onRender=()=>{
   if(inBuild()&&!data.builds.some(b=>b.name===pick.value)){data.builds.some(b=>b.name===lastBuild)?pickBuild(lastBuild):goBack();return render()} // renamed or dissolved
   if(wide()&&!place&&view==='build'){go(data.builds.some(b=>b.name===lastBuild)?{type:'build',value:lastBuild}:{type:'all'});return render()}
   if(pick.type==='build'&&!data.builds.some(b=>b.name===pick.value)||pick.type==='group'&&!data.parts.some(FILTERS.group)){go({type:'all'});return render()}
+  if(searchedAt!==null&&searchedAt!==pageNow()){searching(false,false);$('search').blur();if(f.q){f.q=$('search').value='';return render()}} // another page ends the search
   const tab=tabNow(),shown=scope().filter(p=>matches(p));if(tab==='parts'&&!scopeFilter)lastParts=view;
   const list=tab==='build'&&!inBuild(),builds=list?buildRows():[];
   root.dataset.tab=tab;root.dataset.pick=pick.type;root.classList.toggle('deep',deep());root.classList.toggle('buildList',list);$('search').hidden=false;
@@ -493,7 +518,7 @@ function pullBack(e){
   target.addEventListener('touchmove',move,{passive:false});for(const t of['touchend','touchcancel'])target.addEventListener(t,end);
 }
 if(TOUCH)document.addEventListener('touchstart',e=>{
-  if(deep()&&lockedAt===null&&e.touches.length===1&&e.touches[0].clientX<EDGE&&!document.querySelector('.pageCopy')&&!e.target.closest('#tabs,#popMenu,#menuShade,#toast'))pullBack(e);
+  if(deep()&&searchedAt===null&&lockedAt===null&&e.touches.length===1&&e.touches[0].clientX<EDGE&&!document.querySelector('.pageCopy')&&!e.target.closest('#tabs,#popMenu,#menuShade,#toast'))pullBack(e);
 },{passive:true});
 
 // The bar of a sheet has two round buttons: a cross and a filled tick. The words stay for VoiceOver.
