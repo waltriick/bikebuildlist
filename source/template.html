@@ -108,7 +108,7 @@ const isTool=p=>TOOL_GROUPS.includes(p.group);
 // Keywords (German and English) for the import; specific ones first
 const KEYWORDS=[['Chain checker','kettenlehre|kettenverschlei|chain checker'],['Chain tool','kettenniet|chain (tool|breaker)'],['Chain whip','kettenpeitsche|chain whip'],['Cassette tool','kassettenabzieher|kassettenwerk|cassette (tool|remover)'],['Bottom bracket tool','(innenlager|tretlager)(schl|werk|abz)|bottom bracket (tool|wrench)|bb tool'],['Crank puller','kurbelabzieher|crank (puller|extractor)'],['Pedal wrench','pedalschl|pedal wrench'],['Torque wrench','drehmoment|torque'],['Hex keys','inbus|innensechskant|hex key|allen key'],['Multi-tool','multi-?tool'],['Screwdriver','schraubendreher|schraubenzieher|screwdriver'],['Cable cutter','(kabel|zug|seil)(schneider|zange)|cable cutter'],['Repair stand','montagest|repair stand'],['Grease','montagepaste|schmierfett|grease'],['Mini pump','minipumpe|mini pump'],['Floor pump','standpumpe|pumpe|floor pump'],['Tire levers','reifenheber|(tyre|tire) lever'],['Pressure gauge','luftdruck|pressure gauge'],['Spoke wrench','speichenschl|nippelspanner|spoke (wrench|key)'],['Truing stand','zentrierst|truing'],['Brake lever clamp','(bremshebel|brake lever).*(klemme|schelle|clamp)'],['Brake cable','bremszug|brake cable'],['Brake rotor','bremsscheibe|rotor'],['Brake pads','bremsbel|brake pad'],['Brake levers','bremshebel|brake lever'],['Shifters','schalthebel|shifter|sti\\b|schaltbrems|trigger'],['Brake','brems|brake|caliper'],['Chainring','kettenbl|chainring'],['Cassette','kassette|cassette'],['Sprocket','ritzel|sprocket|\\bcog\\b'],['Crankset','kurbel|crank'],['Bottom bracket','innenlager|tretlager|bottom bracket'],['Rear derailleur','schaltwerk|rear derailleur|schaltauge'],['Front derailleur','umwerfer|front derailleur'],['Pedals','pedal'],['Chain','kette|chain'],['Bar tape','lenkerband|bar ?tape'],['Handlebar','lenker|handlebar'],['Stem','vorbau|\\bstem\\b'],['Seat clamp','klemme|clamp'],['Seatpost','stütze|seatpost'],['Saddle','sattel|saddle'],['Grips','griff|grip'],['Headset','steuersatz|headset'],['Rear shock','dämpfer|shock'],['Fork','gabel|\\bfork\\b'],['Wheelset','laufrad|wheelset'],['Front wheel','vorderrad|front wheel'],['Rear wheel','hinterrad|rear wheel'],['Hub','nabe|\\bhub\\b'],['Rim','felge|\\brim\\b'],['Tire','reifen|mantel|tire|tyre'],['Inner tube','schlauch|tubes?\\b'],['Bottle cage','flaschenh|bottle cage'],['Light','licht|lampe|\\blight\\b'],['Mudguard','schutzblech|mudguard|fender'],['Rack','träger|\\brack\\b'],['Computer','computer|garmin|wahoo'],['Lock','schloss|\\block\\b'],['Frame','rahmen|frame']].map(([t,r])=>[t,new RegExp(r,'i')]);
 const BRANDS='Shimano,SRAM,Campagnolo,Continental,Schwalbe,Vittoria,Pirelli,Michelin,DT Swiss,Mavic,Fulcrum,Zipp,Hope,Chris King,Fox,RockShox,Rock Shox,Ritchey,Thomson,Brooks,Fizik,Selle Italia,Selle San Marco,Selle Royal,Ergon,SQlab,Deda,Cinelli,3T,FSA,Easton,Race Face,Truvativ,Sugino,Miche,KMC,Look,Time,Crankbrothers,Magura,Tektro,TRP,Specialized,Trek,Canyon,Cannondale,Giant,Cervélo,Colnago,Bianchi,Surly,Columbus,Nitto,Velo Orange,White Industries,Paul Components,Rotor,Hunt,Newmen,Syntace,Tune,Bontrager,PRO,Lezyne,Garmin,Wahoo,Tubus,SKS,Lizard Skins,Supacaz,Panaracer,WTB,Maxxis,Enve,Wolf Tooth,Absolute Black,Elite,Tacx'.split(',');
-// German names from older files and Excel sheets
+// German names in Excel sheets
 const GERMAN=new Map(Object.entries({'ritzel':'Sprocket','bremszug':'Brake cable','bremshebelschelle':'Brake lever clamp','achse':'Axle','lenkerendstopfen':'Bar ends','tyre':'Tire','tyre levers':'Tire levers','kettennieter':'Chain tool','kettennietdrücker':'Chain tool','kettenlehre':'Chain checker','kettenverschleißlehre':'Chain checker','kettenpeitsche':'Chain whip','kassettenabzieher':'Cassette tool','innenlagerschlüssel':'Bottom bracket tool','tretlagerschlüssel':'Bottom bracket tool','innenlagerwerkzeug':'Bottom bracket tool','kurbelabzieher':'Crank puller','pedalschlüssel':'Pedal wrench','drehmomentschlüssel':'Torque wrench','inbusschlüssel':'Hex keys','inbus':'Hex keys','multitool':'Multi-tool','schraubendreher':'Screwdriver','schraubenzieher':'Screwdriver','kabelschneider':'Cable cutter','seilschneider':'Cable cutter','montageständer':'Repair stand','fett':'Grease','minipumpe':'Mini pump','standpumpe':'Floor pump','reifenheber':'Tire levers','luftdruckprüfer':'Pressure gauge','speichenschlüssel':'Spoke wrench','nippelspanner':'Spoke wrench','zentrierständer':'Truing stand','rahmen':'Frame','gabel':'Fork','steuersatz':'Headset','dämpfer':'Rear shock','kurbel':'Crankset','innenlager':'Bottom bracket','kettenblatt':'Chainring','kassette':'Cassette','kette':'Chain','schaltwerk':'Rear derailleur','umwerfer':'Front derailleur','schalthebel':'Shifters','pedale':'Pedals','laufradsatz':'Wheelset','vorderrad':'Front wheel','hinterrad':'Rear wheel','nabe':'Hub','felge':'Rim','reifen':'Tire','schlauch':'Inner tube','bremse':'Brake','bremshebel':'Brake levers','bremsscheibe':'Brake rotor','bremsbeläge':'Brake pads','lenker':'Handlebar','vorbau':'Stem','lenkerband':'Bar tape','griffe':'Grips','sattel':'Saddle','sattelstütze':'Seatpost','sattelklemme':'Seat clamp','flaschenhalter':'Bottle cage','licht':'Light','schutzblech':'Mudguard','gepäckträger':'Rack','schloss':'Lock','sonstiges':'Other','teil':'Part','antrieb':'Drivetrain','laufräder':'Wheels','bremsen':'Brakes','cockpit und sitz':'Cockpit and seat','zubehör':'Accessories','neu':'New','sehr gut':'Very good','gut':'Good','gebraucht':'Used'}));
 // Always spell the same part the same way, e.g. “brake pads” and “Brake Pads”
 const CANONICAL=new Map(Object.values(GROUPS).flat().map(t=>[t.toLowerCase(),t]));
@@ -135,27 +135,16 @@ let data=null,handle=null,folder=null,stamp=0,queue=Promise.resolve(),dirty=fals
 const store='bikebuildlist';
 const idb=(m,k,v)=>new Promise(r=>{try{const o=indexedDB.open(store,1);o.onupgradeneeded=()=>o.result.createObjectStore('s');o.onerror=()=>r();o.onsuccess=()=>{try{const t=o.result.transaction('s',m==='get'?'readonly':'readwrite'),q=m==='put'?t.objectStore('s').put(v,k):t.objectStore('s')[m](k);t.oncomplete=()=>{o.result.close();r(m==='get'?q.result:true)};t.onabort=()=>r()}catch{r()}}}catch{r()}});
 const VERSION=3;
-// Files up to version 2 used German field names
-const OLD_KEYS={teil:'part',gruppe:'group',marke:'brand',modell:'model',rad:'build',zustand:'condition',jahr:'year',notiz:'notes',gezahlt:'paid',wert:'price',foto:'photo',am:'added'};
-const renameKeys=o=>o&&typeof o==='object'?Object.fromEntries(Object.entries(o).map(([k,v])=>[OLD_KEYS[k]||k,v])):o;
-function upgrade(d){
-  const{programm,teile,bauten,...rest}=d;
-  return{...rest,parts:teile.map(renameKeys),builds:(Array.isArray(bauten)?bauten:[]).map(renameKeys)};
-}
-const isOld=text=>JSON.parse(text).version!==VERSION;
 function parse(text){
-  let d=JSON.parse(text);
-  if(d&&Array.isArray(d.teile)&&!d.parts)d=upgrade(d);
+  const d=JSON.parse(text);
   if(!d||!Array.isArray(d.parts))throw Error('This is not a BikeBuildList file.');
-  const clean=list=>list.filter(p=>p&&typeof p==='object').map(({pinned,...p})=>{ // pinning no longer exists
-    const part=en(p.part)||'Part',group=en(p.group),wasGerman=GERMAN.has(str(p.part).trim().toLowerCase());
-    return{...p,id:str(p.id)||uid(),part,group:wasGerman&&TOOL_GROUPS.includes(groupOf(part))?groupOf(part):group in GROUPS?group:groupOf(part),brand:str(p.brand),model:str(p.model),build:str(p.build),condition:en(p.condition),year:str(p.year),notes:str(p.notes),paid:toNumber(p.paid),price:toNumber(p.price),photo:isImage(p.photo)?p.photo:'',njs:p.njs===true};
+  const clean=list=>list.filter(p=>p&&typeof p==='object').map(p=>{
+    const part=en(p.part)||'Part',group=en(p.group);
+    return{...p,id:str(p.id)||uid(),part,group:group in GROUPS?group:groupOf(part),brand:str(p.brand),model:str(p.model),build:str(p.build),condition:en(p.condition),year:str(p.year),notes:str(p.notes),paid:toNumber(p.paid),price:toNumber(p.price),photo:isImage(p.photo)?p.photo:'',njs:p.njs===true};
   });
   d.parts=clean(d.parts);
   if(Array.isArray(d.trash))d.trash=clean(d.trash); // only the app on a phone or tablet shows it
   if(Array.isArray(d.trashBuilds))d.trashBuilds=d.trashBuilds.filter(b=>b&&str(b.name).trim()).map(b=>({...b,id:str(b.id)||uid(),name:str(b.name).trim(),notes:str(b.notes),photo:isImage(b.photo)?b.photo:'',parts:Array.isArray(b.parts)?b.parts.map(str):[]}));
-  // In version 1 the conditions Ok and Used were called Used and Broken
-  if(!(d.version>=2)){const c={Used:'Ok',Broken:'Used',Defekt:'Used'};for(const p of d.parts)p.condition=c[p.condition]||p.condition}
   d.version=VERSION;
   d.builds=(Array.isArray(d.builds)?d.builds:[]).filter(b=>b&&str(b.name).trim()).map(b=>({...b,name:str(b.name).trim(),notes:str(b.notes),photo:isImage(b.photo)?b.photo:''}));
   return normalize(d);
@@ -223,13 +212,13 @@ addEventListener('beforeunload',e=>{if(dirty||$('partDialog').open||$('buildDial
 addEventListener('focus',()=>{if(DIRECT&&data)queue=queue.then(async()=>{try{if(await refresh())render()}catch{}})});
 const attempt=fn=>async()=>{try{await fn()}catch(e){if(e.name!=='AbortError')notify(e instanceof SyntaxError?'This file can’t be read. It has not been changed.':e.name==='NotFoundError'?'The file is gone. Was it moved?':e.message)}};
 const FILE_TYPES={types:[{description:'BikeBuildList file',accept:{'application/json':['.json']}}]};
-async function connect(h,o=null){const f=await h.getFile(),t=await f.text(),d=t.trim()?parse(t):{parts:[],builds:[]};handle=h;folder=o;data=d;stamp=f.lastModified;dirty=false;if(!t.trim()||isOld(t))await write();await idb('put','handle',o||h);await idb('put','name',h.name);showApp()}
+async function connect(h,o=null){const f=await h.getFile(),t=await f.text(),d=t.trim()?parse(t):{parts:[],builds:[]};handle=h;folder=o;data=d;stamp=f.lastModified;dirty=false;if(!t.trim())await write();await idb('put','handle',o||h);await idb('put','name',h.name);showApp()}
 // Finds the parts file in the folder: the last used one first, otherwise the newest that fits
 async function search(o,name){
   const good=[];let broken='';
   for await(const h of o.values()){if(h.kind!=='file'||!/\.json$/i.test(h.name))continue;
     const d=await h.getFile(),t=await d.text();
-    try{parse(t);good.push([h,d.lastModified])}catch{if(/^(bikebuildlist|bike-build-list|buildlist|bike-parts|fahrradteile)\.json$/i.test(h.name)&&t.trim())broken=h.name}}
+    try{parse(t);good.push([h,d.lastModified])}catch{if(/^(bikebuildlist|bike-build-list)\.json$/i.test(h.name)&&t.trim())broken=h.name}}
   good.sort((a,b)=>(b[0].name===name)-(a[0].name===name)||b[1]-a[1]);
   if(!good.length&&broken)throw Error(`${broken} in this folder can’t be read. It has not been changed.`);
   return{h:good[0]?.[0],n:good.length};
@@ -300,7 +289,7 @@ const openFile=attempt(async()=>{
       await queue;data=d;
       const ok=await idb('put','data',serialize());
       if(APP){dirty=!ok;await setBackup({at:i.files[0].lastModified||Date.now(),changes:0});notify(ok?`${plural(d.parts.length,'item')} opened.`:'Saving failed. There may not be enough space on this device.',ok&&old&&how?'Undo':'',()=>restoreLibrary(old))}
-      else dirty=isOld(t);
+      else dirty=false;
       showApp()});
     i.click()}});
 const newFile=()=>{if(DIRECT)return chooseFolder();data={parts:[],builds:[]};showApp()};
