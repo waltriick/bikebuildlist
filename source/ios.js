@@ -89,6 +89,17 @@ function emptyState(){
   return view==='tools'?empty('tools','No tools yet','Add your first tool, or import a list in the settings.','<button class="button" data-do="add">Add tool</button>')
     :empty('all','No parts yet','Add your first part, or import a list in the settings.','<button class="button" data-do="add">Add part</button>');
 }
+// iOS copies the colour of its status bar from the strip at the top, but it looks again only when such a strip comes or goes,
+// not when its colour changes. So with every new colour a fresh strip takes the place of the old one.
+let barColour='';
+function statusBar(){
+  const e=$('topEdge');if(!e)return;const c=getComputedStyle(e).backgroundColor;document.querySelector('meta[name=theme-color]').content=c;if(c===barColour)return;
+  barColour=c;
+  const after=e.nextSibling,fresh=e.cloneNode();e.remove();document.body.offsetHeight;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{after.before(fresh);statusBar()}));
+}
+new MutationObserver(statusBar).observe(root,{attributes:true,attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change',statusBar);
 onRender=()=>{
   if(inBuild()&&!data.builds.some(b=>b.name===pick.value)){data.builds.some(b=>b.name===lastBuild)?pickBuild(lastBuild):goBack();return render()} // renamed or dissolved
   if(wide()&&!place&&view==='build'){go(data.builds.some(b=>b.name===lastBuild)?{type:'build',value:lastBuild}:{type:'all'});return render()}
@@ -114,7 +125,7 @@ onRender=()=>{
   else if(inBuild())$('columns').innerHTML=shown.length?`<section><div class="row title"></div>${shown.sort(SORT[sort]).map(p=>rowOf(p,'data-id')).join('')}</section>`:emptyState();
   else if(!$('columns').querySelector('section'))$('columns').innerHTML=emptyState();
   $('tabs').style.setProperty('--tab',['build','parts','tools','settings'].indexOf(tab==='trash'?'settings':tab));
-  sidebar();detail();animate(tab);
+  sidebar();detail();animate(tab);statusBar();
 };
 
 /* ---------- Motion: short, only when something really changes, and never with "Reduce Motion" ---------- */
@@ -444,7 +455,7 @@ function pullBack(e){
   const was=[place,pick,scopeFilter],to=inBuild()?listY:0;let copy=null,x=0,seen=[],y=0;
   const begin=()=>{
     y=scrollY;copy=document.createElement('div');copy.className='pageCopy'+(root.classList.contains('moved')?' moved':'');copy.setAttribute('aria-hidden','true');
-    for(const e of[$('largeTitle'),searchBox,$('columns'),$('topEdge'),$('navbar')]){
+    for(const e of[$('largeTitle'),searchBox,$('columns'),$('topEdge'),$('navbar')].filter(Boolean)){
       const r=e.getBoundingClientRect(),c=e.cloneNode(true),from=[e,...e.querySelectorAll('*')],to=[c,...c.querySelectorAll('*')];
       from.forEach((f,i)=>{if(f.closest('svg')&&f.tagName!=='svg')return;const s=getComputedStyle(f);for(const k of['display','opacity','visibility','padding'])to[i].style[k]=s[k]});
       Object.assign(c.style,{position:'absolute',top:r.top+'px',left:r.left+'px',width:r.width+'px',margin:0});copy.append(c);
