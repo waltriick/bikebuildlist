@@ -19,7 +19,7 @@ bar();q.addEventListener('change',bar);new MutationObserver(bar).observe(r,{attr
 <script>if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js')</script>
 <script>try{for(const[a,b]of[["buildlist","bikebuildlist"],["bikeparts","bikebuildlist"],["buildlistTheme","bikebuildlistTheme"],["bikepartsTheme","bikebuildlistTheme"],["buildlistSidebar","bikebuildlistSidebar"],["bikepartsSidebar","bikebuildlistSidebar"],["fahrradteile","bikebuildlist"],["bikepartsModus","bikebuildlistTheme"],["fahrradteileModus","bikebuildlistTheme"]]){const v=localStorage.getItem(a);if(v!==null){if(localStorage.getItem(b)===null)localStorage.setItem(b,v);localStorage.removeItem(a)}}const m=localStorage.bikebuildlistTheme;if(m==="light"||m==="dark")document.documentElement.dataset.theme=m}catch{}</script>
 <link rel="stylesheet" href="base.css?v=b3567006">
-<script>document.write('<link rel="stylesheet" href="'+(document.documentElement.classList.contains('ios')?'ios.css?v=8c176a94':'web.css?v=6c7b5e52')+'">')</script>
+<script>document.write('<link rel="stylesheet" href="'+(document.documentElement.classList.contains('ios')?'ios.css?v=f39a81e6':'web.css?v=6c7b5e52')+'">')</script>
 </head>
 <body>
 <div class="app">
@@ -219,9 +219,9 @@ function stampChanges(before){
   const old=new Map(before.map(p=>[p.id,p])),now=new Date().toISOString();
   for(const p of data.parts){const o=old.get(p.id);if(!o)continue;if(!samePart(o,p))p.changed=now;else if(o.changed)p.changed=o.changed}
 }
-function update(fn,stamp=true){
+function update(fn,stamp=true,show=true){
   queue=queue.then(async()=>{
-    try{if(DIRECT)await refresh();const before=[...data.parts,...data.trash||[]].map(p=>({...p}));fn(data);normalize(data);if(stamp)stampChanges(before);render();
+    try{if(DIRECT)await refresh();const before=[...data.parts,...data.trash||[]].map(p=>({...p}));fn(data);normalize(data);if(stamp)stampChanges(before);if(show)render();
       if(DIRECT)await write();
       else{const ok=await idb('put','data',serialize());if(!ok)notify(APP?'Saving failed. Please press “Save backup” now.':'Please press “Save file” now. This browser won’t remember your changes.');
         if(APP){await setBackup({...backup,changes:backup.changes+1});dirty=!ok;return status()}}
@@ -919,10 +919,11 @@ let shown=null;
 // Everything about a part. There is no edit button: every line opens a sheet with just this one field.
 const FIELD_NAMES={part:'Part',group:'Group',brand:'Brand',model:'Model',paid:'Paid',price:'Price',build:'Build',condition:'Condition',year:'Year bought',njs:'NJS certified',notes:'Notes',photo:'Photo'};
 const fieldName=(k,p)=>k==='part'&&isTool(p)?'Tool':FIELD_NAMES[k];
+const SWITCH='switch'in HTMLInputElement.prototype;
 function partInfo(p){
-  const v={part:p.part,group:p.group,brand:p.brand,model:p.model,paid:p.paid==null?'':money(p.paid),price:p.price==null?'':money(p.price),...isTool(p)?{}:{build:p.build||'Not installed'},condition:p.condition,year:p.year,...isTool(p)?{}:{njs:p.njs?'Yes':'No'},notes:p.notes};
+  const v={part:p.part,group:p.group,brand:p.brand,model:p.model,paid:p.paid==null?'':money(p.paid),price:p.price==null?'':money(p.price),...isTool(p)?{}:{build:p.build||'Not installed'},condition:p.condition,year:p.year,...isTool(p)?{}:{njs:!!p.njs},notes:p.notes};
   return`<button class="pic" data-f="photo">${p.photo?`<img src="${p.photo}" alt="${esc(p.part+' '+name(p))}">`:`<span class="thumb">${icon(GROUP_ICONS[p.group]||'tools')}</span>`}<span>${p.photo?'Edit photo':'Add photo'}</span></button><h2>${esc(p.part)}</h2><p>${esc(name(p))}${badge(p)}</p>
-  <div class="info">${Object.entries(v).map(([k,x])=>`<button data-f="${k}"><span>${fieldName(k,p)}</span><span${x?'':' class="none"'}>${esc(x||'Add')}</span></button>`).join('')}</div>`;
+  <div class="info">${Object.entries(v).map(([k,x])=>k==='njs'?`<label><span>${fieldName(k,p)}</span><input type="checkbox" switch${SWITCH?'':' class="drawn"'}${x?' checked':''}></label>`:`<button data-f="${k}"><span>${fieldName(k,p)}</span><span${x?'':' class="none"'}>${esc(x||'Add')}</span></button>`).join('')}</div>`;
 }
 /* A sheet for one field: the form as always, with only this field to see. Below it are the choices, if there are any. */
 $('form').querySelector('.fields').insertAdjacentHTML('afterend','<div id="picks" role="listbox" hidden></div>');
@@ -939,7 +940,6 @@ const hasPicks=()=>only&&(isSelect(input())||input().dataset.list);
 $('form').addEventListener('input',e=>{if(e.target.dataset.list&&$('partDialog').dataset.only){typed=true;picks()}});
 $('form').addEventListener('change',e=>{
   if(!$('partDialog').dataset.only)return;
-  if(only==='part'&&$('f-group').value!==editedPart.group){$('f-group').value=editedPart.group;updateKind()} // a new name does not move the part to another group
   $('partTitle').textContent=fieldName(only,editedPart);if(!e.isTrusted&&only!=='photo'&&hasPicks())picks(); // not when the field is only left: the tap that did it needs its button
 });
 function editField(p,k){
@@ -947,6 +947,14 @@ function editField(p,k){
   const f=k==='photo'?$('photoField'):input().closest('.field');for(const e of d.querySelectorAll('.field'))e.classList.toggle('one',e===f);
   if(k!=='photo'&&hasPicks())picks();else $('picks').hidden=true;
 }
+// The switch works right in the line. The page is not drawn again for it, that would cut off the movement of the switch.
+for(const i of['columns','detail'])$(i).addEventListener('change',e=>{
+  if(!e.target.matches('.info input'))return;
+  const on=e.target.checked,p=data.parts.find(x=>x.id===(part||selected)),info=e.target.closest('.info');if(!p)return;
+  update(d=>{const q=d.parts.find(x=>x.id===p.id);if(q)q.njs=on},true,false);
+  const text=esc(name(p)||'')+badge({njs:on}),row=[...$('columns').querySelectorAll('.row')].find(r=>r.dataset.id===p.id);
+  info.previousElementSibling.innerHTML=text;if(row)row.children[1].innerHTML=(name(p)?'':'–')+text;
+});
 function detail(){
   let p=place?null:scope().find(x=>x.id===selected);
   if(!p&&!place&&wide()){const first=$('columns').querySelector('[data-id]');if(first){selected=first.dataset.id;p=data.parts.find(x=>x.id===selected)}}
@@ -1030,7 +1038,7 @@ function showMenu(items,at,title=''){
 function closeMenu(){if($('popMenu').hidden)return;$('popMenu').hidden=$('menuShade').hidden=true;if(menuBack?.isConnected)menuBack.focus({preventScroll:true})}
 // The real switch of the system: it looks and ticks as everywhere on the device. Other browsers get a drawn one.
 $('f-njs').setAttribute('switch','');
-if(!('switch'in HTMLInputElement.prototype))$('f-njs').className='drawn';
+if(!SWITCH)$('f-njs').className='drawn';
 // The circles in lists are switches underneath (see .opt), only switches make the phone tick.
 const ticks=box=>{for(const e of box.querySelectorAll('.opt input'))e.setAttribute('switch','')};
 new MutationObserver(()=>ticks($('b-list'))).observe($('b-list'),{childList:true});

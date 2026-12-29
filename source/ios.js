@@ -211,10 +211,11 @@ let shown=null;
 // Everything about a part. There is no edit button: every line opens a sheet with just this one field.
 const FIELD_NAMES={part:'Part',group:'Group',brand:'Brand',model:'Model',paid:'Paid',price:'Price',build:'Build',condition:'Condition',year:'Year bought',njs:'NJS certified',notes:'Notes',photo:'Photo'};
 const fieldName=(k,p)=>k==='part'&&isTool(p)?'Tool':FIELD_NAMES[k];
+const SWITCH='switch'in HTMLInputElement.prototype;
 function partInfo(p){
-  const v={part:p.part,group:p.group,brand:p.brand,model:p.model,paid:p.paid==null?'':money(p.paid),price:p.price==null?'':money(p.price),...isTool(p)?{}:{build:p.build||'Not installed'},condition:p.condition,year:p.year,...isTool(p)?{}:{njs:p.njs?'Yes':'No'},notes:p.notes};
+  const v={part:p.part,group:p.group,brand:p.brand,model:p.model,paid:p.paid==null?'':money(p.paid),price:p.price==null?'':money(p.price),...isTool(p)?{}:{build:p.build||'Not installed'},condition:p.condition,year:p.year,...isTool(p)?{}:{njs:!!p.njs},notes:p.notes};
   return`<button class="pic" data-f="photo">${p.photo?`<img src="${p.photo}" alt="${esc(p.part+' '+name(p))}">`:`<span class="thumb">${icon(GROUP_ICONS[p.group]||'tools')}</span>`}<span>${p.photo?'Edit photo':'Add photo'}</span></button><h2>${esc(p.part)}</h2><p>${esc(name(p))}${badge(p)}</p>
-  <div class="info">${Object.entries(v).map(([k,x])=>`<button data-f="${k}"><span>${fieldName(k,p)}</span><span${x?'':' class="none"'}>${esc(x||'Add')}</span></button>`).join('')}</div>`;
+  <div class="info">${Object.entries(v).map(([k,x])=>k==='njs'?`<label><span>${fieldName(k,p)}</span><input type="checkbox" switch${SWITCH?'':' class="drawn"'}${x?' checked':''}></label>`:`<button data-f="${k}"><span>${fieldName(k,p)}</span><span${x?'':' class="none"'}>${esc(x||'Add')}</span></button>`).join('')}</div>`;
 }
 /* A sheet for one field: the form as always, with only this field to see. Below it are the choices, if there are any. */
 $('form').querySelector('.fields').insertAdjacentHTML('afterend','<div id="picks" role="listbox" hidden></div>');
@@ -231,7 +232,6 @@ const hasPicks=()=>only&&(isSelect(input())||input().dataset.list);
 $('form').addEventListener('input',e=>{if(e.target.dataset.list&&$('partDialog').dataset.only){typed=true;picks()}});
 $('form').addEventListener('change',e=>{
   if(!$('partDialog').dataset.only)return;
-  if(only==='part'&&$('f-group').value!==editedPart.group){$('f-group').value=editedPart.group;updateKind()} // a new name does not move the part to another group
   $('partTitle').textContent=fieldName(only,editedPart);if(!e.isTrusted&&only!=='photo'&&hasPicks())picks(); // not when the field is only left: the tap that did it needs its button
 });
 function editField(p,k){
@@ -239,6 +239,14 @@ function editField(p,k){
   const f=k==='photo'?$('photoField'):input().closest('.field');for(const e of d.querySelectorAll('.field'))e.classList.toggle('one',e===f);
   if(k!=='photo'&&hasPicks())picks();else $('picks').hidden=true;
 }
+// The switch works right in the line. The page is not drawn again for it, that would cut off the movement of the switch.
+for(const i of['columns','detail'])$(i).addEventListener('change',e=>{
+  if(!e.target.matches('.info input'))return;
+  const on=e.target.checked,p=data.parts.find(x=>x.id===(part||selected)),info=e.target.closest('.info');if(!p)return;
+  update(d=>{const q=d.parts.find(x=>x.id===p.id);if(q)q.njs=on},true,false);
+  const text=esc(name(p)||'')+badge({njs:on}),row=[...$('columns').querySelectorAll('.row')].find(r=>r.dataset.id===p.id);
+  info.previousElementSibling.innerHTML=text;if(row)row.children[1].innerHTML=(name(p)?'':'–')+text;
+});
 function detail(){
   let p=place?null:scope().find(x=>x.id===selected);
   if(!p&&!place&&wide()){const first=$('columns').querySelector('[data-id]');if(first){selected=first.dataset.id;p=data.parts.find(x=>x.id===selected)}}
@@ -322,7 +330,7 @@ function showMenu(items,at,title=''){
 function closeMenu(){if($('popMenu').hidden)return;$('popMenu').hidden=$('menuShade').hidden=true;if(menuBack?.isConnected)menuBack.focus({preventScroll:true})}
 // The real switch of the system: it looks and ticks as everywhere on the device. Other browsers get a drawn one.
 $('f-njs').setAttribute('switch','');
-if(!('switch'in HTMLInputElement.prototype))$('f-njs').className='drawn';
+if(!SWITCH)$('f-njs').className='drawn';
 // The circles in lists are switches underneath (see .opt), only switches make the phone tick.
 const ticks=box=>{for(const e of box.querySelectorAll('.opt input'))e.setAttribute('switch','')};
 new MutationObserver(()=>ticks($('b-list'))).observe($('b-list'),{childList:true});
