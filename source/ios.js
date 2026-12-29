@@ -135,12 +135,14 @@ function thumb(p,sign=GROUP_ICONS[p.group]||'tools'){
   return`<span class="thumb${t?.src?' photo':''}" data-of="${esc(p.id)}" aria-hidden="true">${t?.src?`<img src="${t.src}" alt="">`:icon(sign)}</span>`;
 }
 const deletedOn=p=>p.trashedAt&&'Deleted '+new Date(p.trashedAt).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
-// The third line of a row. The NJS stamp stands behind the year. The notes are only on the page of the part.
+// The third line of a row. The NJS stamp stands at the end, also when long notes are cut off.
 const infoOf=(p,attr)=>{
-  const head=[attr==='data-trash'&&deletedOn(p),view==='brand'&&p.group,!isTool(p)&&view!=='build'&&pick.type!=='build'&&(p.build||'Not installed'),p.condition,p.year].filter(Boolean).join(' · '),stamp=head?badge(p):badge(p).replace('&nbsp;','').replace('"njs"','"njs first"');
-  return esc(head)+stamp;
+  const head=[attr==='data-trash'&&deletedOn(p),view==='brand'&&p.group,p.condition,p.year,p.notes].filter(Boolean).join(' · '),stamp=head?badge(p):badge(p).replace('&nbsp;','').replace('"njs"','"njs first"');
+  return`<span>${esc(head)}</span><span>${stamp}</span>`;
 };
-const rowOf=(p,attr)=>`<button class="row" ${attr}="${esc(p.id)}"><span>${esc(p.part)}</span><span>${esc(name(p)||'–')}</span><span>${infoOf(p,attr)}</span><span>${p.price==null?'':money(p.price)}</span>${thumb(p)}</button>`;
+// An installed part shows the sign of the builds at the right edge, but not in the list of a build
+const builtIn=p=>p.build&&!isTool(p)&&view!=='build'&&pick.type!=='build'?`<span class="built" role="img" aria-label="In ${esc(p.build)}">${icon('build')}</span>`:'';
+const rowOf=(p,attr)=>`<button class="row" ${attr}="${esc(p.id)}"><span>${esc(p.part)}</span><span><span>${esc(name(p)||'–')}</span>${builtIn(p)}</span><span>${infoOf(p,attr)}</span><span>${p.price==null?'':money(p.price)}</span>${thumb(p)}</button>`;
 rowHtml=p=>p?rowOf(p,'data-id'):`<span class="thumb" aria-hidden="true">${icon('add')}</span>`;
 // The list of the builds. The picture is its own, otherwise the one of the frame. The search finds a build by its name, its notes and its parts.
 function buildRows(){
@@ -286,7 +288,7 @@ const FIELD_NAMES={part:'Part',group:'Group',brand:'Brand',model:'Model',paid:'P
 const fieldName=(k,p)=>k==='part'&&isTool(p)?'Tool':FIELD_NAMES[k];
 const SWITCH='switch'in HTMLInputElement.prototype;
 function partInfo(p){
-  const v={part:p.part,group:p.group,brand:p.brand,model:p.model,paid:p.paid==null?'':money(p.paid),price:p.price==null?'':money(p.price),...isTool(p)?{}:{build:p.build||'Not installed'},condition:p.condition,year:p.year,...isTool(p)?{}:{njs:!!p.njs},notes:p.notes};
+  const v={part:p.part,group:p.group,brand:p.brand,model:p.model,paid:p.paid==null?'':money(p.paid),price:p.price==null?'':money(p.price),...isTool(p)?{}:{build:p.build||'Not installed'},condition:p.condition,year:p.year,notes:p.notes,...isTool(p)?{}:{njs:!!p.njs}};
   return`<button class="pic" data-f="photo">${p.photo?`<img src="${p.photo}" alt="${esc(p.part+' '+name(p))}">`:`<span class="thumb">${icon(GROUP_ICONS[p.group]||'tools')}</span>`}<span>Edit photo</span></button><h2>${esc(p.part)}</h2><p>${esc(name(p))}${badge(p)}</p>
   <div class="info">${Object.entries(v).map(([k,x])=>k==='njs'?`<label><span>${fieldName(k,p)}</span><input type="checkbox" switch${SWITCH?'':' class="drawn"'}${x?' checked':''}></label>`:`<button data-f="${k}"><span>${fieldName(k,p)}</span><span${x?'':' class="none"'}>${esc(x||'Add')}</span></button>`).join('')}</div>`;
 }
