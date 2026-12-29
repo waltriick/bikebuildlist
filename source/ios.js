@@ -288,11 +288,13 @@ const FIELD_NAMES={part:'Part',group:'Group',brand:'Brand',model:'Model',paid:'P
 const fieldName=(k,p)=>k==='part'&&isTool(p)?'Tool':FIELD_NAMES[k];
 const SWITCH='switch'in HTMLInputElement.prototype;
 function partInfo(p){
-  const v={part:p.part,group:p.group,brand:p.brand,model:p.model,paid:p.paid==null?'':money(p.paid),price:p.price==null?'':money(p.price),...isTool(p)?{}:{build:p.build||'Not installed'},condition:p.condition,year:p.year,notes:p.notes,...isTool(p)?{}:{njs:!!p.njs}};
+  const v={part:p.part,group:p.group,brand:p.brand,model:p.model,notes:p.notes,paid:p.paid==null?'':money(p.paid),price:p.price==null?'':money(p.price),year:p.year,condition:p.condition,...isTool(p)?{}:{njs:!!p.njs,build:p.build||'Not installed'}};
   return`<button class="pic" data-f="photo">${p.photo?`<img src="${p.photo}" alt="${esc(p.part+' '+name(p))}">`:`<span class="thumb">${icon(GROUP_ICONS[p.group]||'tools')}</span>`}<span>Edit photo</span></button><h2>${esc(p.part)}</h2><p>${esc(name(p))}${badge(p)}</p>
   <div class="info">${Object.entries(v).map(([k,x])=>k==='njs'?`<label><span>${fieldName(k,p)}</span><input type="checkbox" switch${SWITCH?'':' class="drawn"'}${x?' checked':''}></label>`:`<button data-f="${k}"><span>${fieldName(k,p)}</span><span${x?'':' class="none"'}>${esc(x||'Add')}</span></button>`).join('')}</div>`;
 }
 /* A sheet for one field: the form as always, with only this field to see. Below it are the choices, if there are any. */
+// The form has the same order as the page of a part
+$('form').querySelector('.fields').append(...['part','group','brand','model','notes','paid','price','year','condition','njs','build'].map(k=>$('f-'+k).closest('.field')),$('photoField'));
 $('form').querySelector('.fields').insertAdjacentHTML('afterend','<div id="picks" role="listbox" hidden></div>');
 let only=null,typed=false;
 const input=()=>$('f-'+only);
