@@ -139,7 +139,7 @@ select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
 :root.ios{font-size:17px;font:-apple-system-body}
 @media all{:root.ios{
   --u:calc(min(1rem,34px)/17);
-  --bg:light-dark(#fff,#000);--ink:light-dark(#000,#fff);--dim:light-dark(#6e6e73,#98989f);--line:light-dark(#d8d8dc,#38383a);
+  --bg:light-dark(#fff,#000);--ink:light-dark(#000,#fff);--dim:light-dark(#6e6e73,#98989f);--line:light-dark(#d8d8dc,rgb(84 84 88/.6));
   --top:env(safe-area-inset-top,0px);--bottom:max(env(safe-area-inset-bottom,0px),12px);--bar:max(env(safe-area-inset-bottom,0px) - 13px,12px);
   & body{font-size:calc(17*var(--u));line-height:1.3;-webkit-user-select:none;user-select:none;-webkit-text-size-adjust:100%}
   & :is(input,textarea){-webkit-user-select:text;user-select:text}
@@ -268,7 +268,7 @@ select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
   @media(prefers-reduced-motion:reduce){&.settling :is(.pageCopy,#largeTitle,#theme,#trashRow,#file){transition:none}}
   &[data-tab=trash]{& :is(#search,#filterBtn,#addBtn,.top,.groupTitle){display:none}& #smallTitle{padding:0}}
   &[data-tab=settings]{& :is(main,#search){display:none}& #theme{display:flex;margin:10px 16px 20px}& #file{display:block;padding:0 16px;border:0}& #trashRow{display:block;margin:0 16px 20px}}
-  & :is(#file button:not(#save,[hidden]),#openTrash){display:flex;align-items:center;gap:10px;width:100%;min-height:50px;padding:0 18px 0 14px;color:var(--ink);background:linear-gradient(var(--line),var(--line)) 14px 0/100% .5px no-repeat var(--fill)}
+  & :is(#file button:not(#save,[hidden]),#openTrash){display:flex;align-items:center;gap:10px;width:100%;min-height:50px;padding:0 18px 0 14px;color:var(--ink);background:linear-gradient(var(--line),var(--line)) 50% 0/calc(100% - 28px) .5px no-repeat var(--fill)} /* the lines end as far from the edge as they begin */
   & #openTrash{border-radius:14px;background:var(--fill)}& #openTrash span{margin-left:auto;color:var(--dim)}
   & #file #importExcel{border-radius:14px 14px 0 0}& :is(#file #importExcel,#openTrash){background-image:none!important}& #file #openOther{border-radius:0 0 14px 14px}
   & #file button:not(#save)::after{margin-left:auto}
@@ -320,7 +320,7 @@ select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
   & #mapping{padding:0 0 12px}& #mapping>:is(p,.scroll){margin:12px 20px}
   & .fields{display:grid;grid-template-columns:minmax(0,1fr);margin:0 16px;border-radius:14px;background:var(--fill);overflow:hidden}
   & .fields>.field:first-child:not(#photoField),& .filledPhoto+.x{border-top:0}
-  & .field{grid-template-columns:116px minmax(0,1fr);min-height:48px;margin-left:14px;padding-right:14px;border-top:.5px solid var(--line)}
+  & .field{grid-template-columns:116px minmax(0,1fr);min-height:48px;margin:0 14px;padding-right:0;border-top:.5px solid var(--line)}
   & .field.wide{grid-column:auto}
   & .field :is(input,select,textarea){height:max(47px,calc(36*var(--u)))}
   & #njsField{grid-template-columns:minmax(0,1fr) auto}
@@ -332,7 +332,7 @@ select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
   & dialog :is(input,textarea,select){scroll-margin:72px 0 16px}
   & .field textarea{height:max(76px,calc(76*var(--u)));padding-top:12px;resize:none}
   & .field:has(textarea){align-items:start}& .field:has(textarea)>span{padding-top:12px}
-  & .field:has([data-list],select)::after{right:16px;border-color:light-dark(#b0b0b5,#77777c);border-width:0 1.5px 1.5px 0}
+  & .field:has([data-list],select)::after{right:2px;border-color:light-dark(#b0b0b5,#77777c);border-width:0 1.5px 1.5px 0}
   & #photoHint{font-size:calc(15*var(--u))}
   & .photoTools{gap:8px}
   & .photoTools>:is(a,button):not(#photoMenu){display:none}
@@ -345,10 +345,10 @@ select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
   & :is(#deletePart,#dissolveBuild){width:calc(100% - 40px);min-height:50px;margin:20px 20px 0;border-radius:999px;background:var(--fill);color:var(--red);text-align:center}
   & #b-sum{padding:12px 20px 0;font-size:calc(15*var(--u))}
   & #b-search{width:calc(100% - 32px);margin:16px 16px 8px}
-  & #b-list{max-height:none;margin:0 16px;border:0;padding-left:14px;border-radius:14px;background:var(--fill)}
-  & #buildDialog form>.field{margin:0 16px;padding:0 14px;border:0;background:var(--fill)}& #buildDialog form>h2+.field{border-radius:14px 14px 0 0}& #buildDialog form>.field+.field{border-radius:0 0 14px 14px;box-shadow:inset 0 .5px var(--line)}
+  & #b-list{max-height:none;margin:0 16px;border:0;padding:0 14px;border-radius:14px;background:var(--fill)}
+  & #buildDialog form>.field{margin:0 16px;padding:0 14px;border:0;background:var(--fill)}& #buildDialog form>h2+.field{border-radius:14px 14px 0 0}& #buildDialog form>.field+.field{border-radius:0 0 14px 14px;background:linear-gradient(var(--line),var(--line)) 50% 0/calc(100% - 28px) .5px no-repeat var(--fill)}
   & #b-list .opt:first-child{border:0!important}
-  & #b-list .opt{grid-template-columns:36px minmax(0,1fr) auto;gap:0;column-gap:0;border:0;border-top:.5px solid var(--line);min-height:56px;padding:8px 14px 8px 0}
+  & #b-list .opt{grid-template-columns:36px minmax(0,1fr) auto;gap:0;column-gap:0;border:0;border-top:.5px solid var(--line);min-height:56px;padding:8px 0}
   & #b-list .opt>input{grid-row:1/3}& #b-list .opt>:nth-child(2){grid-area:1/2;color:var(--ink)}& #b-list .opt>:nth-child(3){grid-area:2/2;font-size:calc(15*var(--u))}& #b-list .opt>:nth-child(4){grid-area:1/3/3/4;padding-left:12px}
   /* The circle of Reminders: a ring, chosen with a dot inside. The element is a switch of the system without its look, so that the phone ticks. */
   & .opt input{appearance:none;-webkit-appearance:none;box-sizing:border-box;width:23px;height:23px;margin:0;border:1.5px solid light-dark(#b4b4b9,#6c6c71);border-radius:50%;background:transparent;box-shadow:inset 0 0 0 11px var(--fill);transition:box-shadow .3s var(--spring),border-color .15s,transform .3s var(--spring)}
@@ -358,7 +358,7 @@ select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
   /* Filter sheet */
   & #filter{padding:0 20px}& #filter>p:not(:has(#reset[hidden])){margin-top:auto}
   & #sheetHead{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;position:sticky;top:0;z-index:2;height:76px;background:linear-gradient(var(--bg) 72%,transparent)}
-  & #sheetHead{font-size:min(calc(17*var(--u)),21px)}& #sheetHead b{font-weight:600}& #sheetHead button{min-height:44px}& #sheetHead #filterDone{grid-column:3;justify-self:end;margin-right:-4px;padding:0 16px;border-radius:99px;font-weight:600;color:var(--bg);background:var(--ink)}
+  & #sheetHead{font-size:min(calc(17*var(--u)),21px)}& #sheetHead b{font-weight:600}& #sheetHead #filterDone{grid-area:1/1;margin-left:-4px}
   & #filter p:has(#reset){position:sticky;bottom:0;margin:0 -20px;padding:12px 20px calc(var(--bottom) + 8px);background:var(--bg)}
   & #filter p:has(#reset[hidden]){display:none}
   & #reset{width:100%;min-height:50px;border-radius:999px;background:var(--fill);color:var(--ink);text-align:center}
@@ -421,7 +421,7 @@ select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
   & #detail .acts .button{min-height:44px;padding:0 18px;color:var(--ink);background:var(--shine),var(--glass);-webkit-backdrop-filter:blur(20px) saturate(150%);backdrop-filter:blur(20px) saturate(150%);box-shadow:var(--rim)}
   & #detail img{display:block;max-width:100%;max-height:46vh;margin:0 auto 24px;border-radius:14px}
   & #detail>h2{font-size:calc(11px + 17*var(--u));letter-spacing:-.02em}& #detail>p{margin:2px 0 20px;font-size:calc(17*var(--u));color:var(--dim)}
-  & dl{margin:0;border-radius:14px;background:var(--fill)}& dl div{display:grid;grid-template-columns:130px minmax(0,1fr);margin-left:16px;padding:12px 16px 12px 0}& dl div+div{border-top:.5px solid var(--line)}
+  & dl{margin:0;border-radius:14px;background:var(--fill)}& dl div{display:grid;grid-template-columns:130px minmax(0,1fr);margin:0 16px;padding:12px 0}& dl div+div{border-top:.5px solid var(--line)}
   & dt{color:var(--dim)}& dd{margin:0;white-space:pre-line;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text}
   & #detail .emptyState{padding-top:30vh}
   /* Sheets become a centred window, the filter a popover */
@@ -479,7 +479,7 @@ select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
   <h1 class="head"><svg class="logo" viewBox="96 113 1133 451" aria-hidden="true"><use href="icons/logo.svg#i"/></svg><b class="appName">BikeBuildList</b><br><span class="dim" id="count">Overview</span></h1>
   <button class="smallOnly" id="filterToggle" aria-expanded="false">Filter and search</button>
   <div id="filter" hidden>
-    <div id="sheetHead" class="phone"><b style="grid-column:2">Filter</b><button id="filterDone">Done</button></div>
+    <div id="sheetHead" class="phone"><b style="grid-column:2">Filter</b><button id="filterDone" class="round" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/close.svg#i"/></svg></button></div>
     <input class="search" id="search" type="search" placeholder="Search" aria-label="Search">
     <label class="sort"><span>Sort</span><select id="sort"><option value="part">By part</option><option value="brand">By brand</option><option value="priceDown">Price, high to low</option><option value="priceUp">Price, low to high</option><option value="recent">Recently added</option></select></label>
     <div id="facets"></div>
@@ -1238,7 +1238,6 @@ onRender=()=>{
   for(const b of $('tabs').children)b.dataset.tab===(tab==='trash'?'settings':tab)?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');
   $('addBtn').setAttribute('aria-label',{tools:'Add tool',build:'Add build'}[tab]||'Add part');
   const {q,...rest}=f;$('filterBtn').classList.toggle('on',Object.values(rest).some(v=>v.length));
-  $('filterDone').textContent=`Show ${shown.length}`;
   $('openTrash').lastElementChild.textContent=trash().length||'';
   $('emptyBtn').hidden=!trash().length;
   openRow=null;
