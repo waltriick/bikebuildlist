@@ -89,14 +89,20 @@ function emptyState(){
   return view==='tools'?empty('tools','No tools yet','Add your first tool, or import a list in the settings.','<button class="button" data-do="add">Add tool</button>')
     :empty('all','No parts yet','Add your first part, or import a list in the settings.','<button class="button" data-do="add">Add part</button>');
 }
-// iOS copies the colour of its status bar from the strip at the top, but it looks again only when such a strip comes or goes,
-// not when its colour changes. So with every new colour a fresh strip takes the place of the old one.
-let barColour='';
+// iOS copies the colour of its status bar from whatever lies on top at the middle of the upper edge, but it looks again only when a fixed
+// strip comes or goes, not when a colour changes. So a strip of its own lies above the navigation bar, and every new colour gets a fresh one:
+// at once, and again when all movement is over, in case iOS looked too early.
+let barColour='',barTimer;
+function freshStrip(){
+  $('statusStrip')?.remove();document.body.offsetHeight;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    $('statusStrip')?.remove();const e=document.createElement('div');e.id='statusStrip';e.setAttribute('aria-hidden','true');
+    e.style.backgroundColor=getComputedStyle(document.body).backgroundColor;document.body.append(e);
+  }));
+}
 function statusBar(){
-  const e=$('topEdge');if(!e)return;const c=getComputedStyle(e).backgroundColor;document.querySelector('meta[name=theme-color]').content=c;if(c===barColour)return;
-  barColour=c;
-  const after=e.nextSibling,fresh=e.cloneNode();e.remove();document.body.offsetHeight;
-  requestAnimationFrame(()=>requestAnimationFrame(()=>{after.before(fresh);statusBar()}));
+  const c=getComputedStyle(document.body).backgroundColor;document.querySelector('meta[name=theme-color]').content=c;if(c===barColour)return;
+  barColour=c;freshStrip();clearTimeout(barTimer);barTimer=setTimeout(freshStrip,600);
 }
 new MutationObserver(statusBar).observe(root,{attributes:true,attributeFilter:['data-theme']});
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change',statusBar);
@@ -138,11 +144,12 @@ function animate(tab){
   const scroll=wide()?APP_BOX.scrollTop:lockedAt??scrollY;
   for(const e of $('columns').querySelectorAll('.row[data-id],.row[data-trash],.groupTitle'))rows.set(e.dataset.id||e.dataset.trash||'#'+e.firstElementChild.textContent,[e,e.getBoundingClientRect().top+scroll]);
   before={page,view,content,rows,width:innerWidth,tab,deep:deep()};
+  const fresh=[...$('columns').children]; // never animate #columns itself: Chromium would lose the place where its rows can be tapped
   if(!old||old.width!==innerWidth)return;
   if(old.page!==page){ // another page: the trash and a build slide in from the side. Between tabs the title stands still, only the content fades in.
     const slide=before.deep&&!old.deep?{opacity:0,transform:'translateX(48px)'}:old.deep&&!before.deep&&tab===(old.tab==='trash'?'settings':old.tab)?{opacity:0,transform:'translateX(-48px)'}:null;
-    for(const id of[...slide?['largeTitle','searchBox']:[],'columns','theme','trashRow','file'])play($(id),slide||{opacity:0},slide?280:180);
-  }else if(old.view!==view)play($('columns'),{opacity:0},220);
+    for(const id of[...slide?['largeTitle','searchBox']:[],'columns','theme','trashRow','file'])for(const e of id==='columns'?fresh:[$(id)])play(e,slide||{opacity:0},slide?280:180);
+  }else if(old.view!==view)for(const e of fresh)play(e,{opacity:0},220);
   else if(old.content!==content)for(const[id,[e,y]]of rows){ // rows glide to their new place
     const was=old.rows.get(id)?.[1],near=v=>v>scroll-200&&v<scroll+innerHeight+200;
     if(was===undefined){if(near(y))play(e,{opacity:0,transform:'scale(.94)'})}
@@ -395,7 +402,7 @@ const moved=()=>{
 };
 addEventListener('scroll',moved,{passive:true,capture:true});
 
-// While a sheet is open the page behind it stays put, and the sheet ends above the keyboard
+// While a sheet is open the page behind it stays put, and the contents of the sheet end above the keyboard
 function lock(){
   const open=!wide()&&!!document.querySelector('dialog[open],aside.open');
   if(open===(lockedAt!==null))return;
@@ -409,7 +416,7 @@ const typesText=e=>e?.matches?.('textarea,input:not([type=checkbox],[type=file])
 // Scrolls only inside the sheet, and only as far as needed
 function reveal(e){
   const box=e.closest('dialog,#filter');if(!box||document.activeElement!==e)return;
-  const r=e.getBoundingClientRect(),b=box.getBoundingClientRect(),over=r.bottom+20-b.bottom,under=b.top+72-r.top;
+  const r=e.getBoundingClientRect(),b=box.getBoundingClientRect(),over=r.bottom+20-Math.min(b.bottom,innerHeight-keyboard),under=b.top+72-r.top;
   if(under>0)box.scrollBy({top:-under,behavior:'smooth'});else if(over>0)box.scrollBy({top:over,behavior:'smooth'});
 }
 let keyboard=0,closing;
@@ -455,7 +462,7 @@ function pullBack(e){
   const was=[place,pick,scopeFilter],to=inBuild()?listY:0;let copy=null,x=0,seen=[],y=0;
   const begin=()=>{
     y=scrollY;copy=document.createElement('div');copy.className='pageCopy'+(root.classList.contains('moved')?' moved':'');copy.setAttribute('aria-hidden','true');
-    for(const e of[$('largeTitle'),searchBox,$('columns'),$('topEdge'),$('navbar')].filter(Boolean)){
+    for(const e of[$('largeTitle'),searchBox,$('columns'),$('topEdge'),$('navbar')]){
       const r=e.getBoundingClientRect(),c=e.cloneNode(true),from=[e,...e.querySelectorAll('*')],to=[c,...c.querySelectorAll('*')];
       from.forEach((f,i)=>{if(f.closest('svg')&&f.tagName!=='svg')return;const s=getComputedStyle(f);for(const k of['display','opacity','visibility','padding'])to[i].style[k]=s[k]});
       Object.assign(c.style,{position:'absolute',top:r.top+'px',left:r.left+'px',width:r.width+'px',margin:0});copy.append(c);

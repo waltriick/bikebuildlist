@@ -3,7 +3,7 @@ input,select,textarea{font-size:16px} /* smaller text makes iOS zoom in */
 :root.ios{--lens:url("icons/search-field.svg")}
 :root.ios[data-theme=dark]{--lens:url("icons/search-field-dark.svg")}
 @media(prefers-color-scheme:dark){:root.ios:not([data-theme=light]){--lens:url("icons/search-field-dark.svg")}}
-:root.ios{--box:26px;--fill:light-dark(#f4f4f6,#1c1c1e);--press:light-dark(#e5e5ea,#3a3a3c);--red:light-dark(#d70015,#ff6961);--glass:light-dark(rgb(255 255 255/.62),rgb(44 44 46/.6));--shine:linear-gradient(155deg,light-dark(rgb(255 255 255/.75),rgb(255 255 255/.16)),transparent 42%,transparent 68%,light-dark(rgb(255 255 255/.5),rgb(255 255 255/.07)));--rim:inset 0 1px .5px light-dark(#fff,rgb(255 255 255/.26)),inset 0 -.5px .5px light-dark(rgb(0 0 0/.07),rgb(255 255 255/.1)),0 0 0 .5px light-dark(rgb(0 0 0/.09),rgb(255 255 255/.1)),0 8px 28px light-dark(rgb(0 0 0/.12),rgb(0 0 0/.4));--spring:cubic-bezier(.34,1.32,.64,1);--ease:cubic-bezier(.32,.72,0,1)}
+:root.ios{--box:26px;--fill:light-dark(#f4f4f6,#1c1c1e);--press:light-dark(#e5e5ea,#3a3a3c);--red:light-dark(#d70015,#ff6961);--glass:light-dark(rgb(244 244 246/.62),rgb(44 44 46/.55));--shine:linear-gradient(155deg,light-dark(rgb(255 255 255/.8),rgb(255 255 255/.15)),transparent 40%,transparent 66%,light-dark(rgb(255 255 255/.55),rgb(255 255 255/.08)));--rim:inset 1.5px 1.5px .5px -.5px light-dark(#fff,rgb(255 255 255/.42)),inset -1.5px -1.5px .5px -.5px light-dark(#fff,rgb(255 255 255/.26)),inset 0 0 0 .5px light-dark(#fff,rgb(255 255 255/.1)),inset 0 0 9px light-dark(rgb(0 0 0/.09),rgb(255 255 255/.09)),0 0 0 .5px light-dark(rgb(0 0 0/.07),rgb(0 0 0/.5)),0 1px 3px light-dark(rgb(0 0 0/.05),rgb(0 0 0/.3)),0 8px 26px light-dark(rgb(0 0 0/.13),rgb(0 0 0/.45));--spring:cubic-bezier(.34,1.32,.64,1);--ease:cubic-bezier(.32,.72,0,1)}
 :root.ios body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
 /* 1rem is the text size set on the device (17 px by default), --u is one of its 17 parts. Growth stops at twice the size. */
 :root.ios{font-size:17px;font:-apple-system-body}
@@ -36,7 +36,9 @@ input,select,textarea{font-size:16px} /* smaller text makes iOS zoom in */
   & #navbar>button{pointer-events:auto}
   & #navbar::before{content:"";position:absolute;inset:0 0 -16px;z-index:-1;opacity:0;transition:opacity .2s;background:linear-gradient(var(--bg) 35%,transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);-webkit-mask:linear-gradient(#000 55%,transparent);mask:linear-gradient(#000 55%,transparent)}
   &.moved #navbar::before,& .pageCopy.moved #navbar::before{opacity:1}
-  &[data-tab] #topEdge{display:block;position:fixed;inset:0 0 auto;z-index:3;height:calc(var(--top) + 12px);background-color:var(--bg);pointer-events:none} /* must stay opaque: iOS takes the colour of the status bar from here */
+  &[data-tab] #topEdge{display:block;position:fixed;inset:0 0 auto;z-index:3;height:calc(var(--top) + 12px);background-color:var(--bg);pointer-events:none}
+  /* iOS reads the status bar from this strip: it has to be the topmost element there and more than 10px high. Only its first 6px are painted, so it never covers a button. */
+  & #statusStrip{position:fixed;inset:0 0 auto;z-index:5;height:calc(var(--top) + 16px);pointer-events:none;-webkit-mask:linear-gradient(#000 calc(100% - 10px),transparent 0);mask:linear-gradient(#000 calc(100% - 10px),transparent 0)}
   &[data-tab] :is(.app,.pageCopy)::after{content:"";position:fixed;inset:auto 0 0;z-index:4;height:calc(var(--bar) + 72px);background:linear-gradient(transparent,var(--bg) 92%);pointer-events:none}
   &.scrolled #smallTitle{opacity:1}&.still #navbar :is(.logo,#smallTitle),&.still #navbar::before{transition:none}
   & .logo{fill:currentColor;stroke:none}& #navbar .logo{position:absolute;left:16px;top:calc(var(--top) + 11px);width:96px;height:38px;transform-origin:0 50%;transition:transform .3s var(--ease)}&.scrolled #navbar .logo{transform:scale(.6)}
@@ -48,8 +50,9 @@ input,select,textarea{font-size:16px} /* smaller text makes iOS zoom in */
   & #smallTitle{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:min(calc(17*var(--u)),21px);text-align:center;font-weight:600;padding-left:54px;opacity:0;transition:opacity .2s}
   &[data-tab=settings] #navbar .round:not(#sideBtn){visibility:hidden}
   & .round{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;color:var(--ink);position:relative}
-  /* Liquid Glass: only for controls that float above the page, never for the lists */
-  & :is(.round,#tabs,#popMenu,#options,#toast){background:var(--shine),var(--glass);-webkit-backdrop-filter:blur(20px) saturate(150%);backdrop-filter:blur(20px) saturate(150%);box-shadow:var(--rim)}
+  /* Liquid Glass: only for controls that float above the page, never for the lists. One material for all of them (--glass, --shine, --rim at the top), so change it only there.
+     It is a little grey in light mode, otherwise its white edge cannot be seen on a white page. */
+  & :is(.round,#tabs,#popMenu,#options,#toast){background:var(--shine),var(--glass);-webkit-backdrop-filter:blur(14px) saturate(180%);backdrop-filter:blur(14px) saturate(180%);box-shadow:var(--rim)}
   & :is(#popMenu,#options,#toast){--glass:light-dark(rgb(255 255 255/.8),rgb(44 44 46/.8))}
   & #filterBtn.on::after{content:"";position:absolute;top:9px;right:9px;width:8px;height:8px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 2px var(--bg)}
   & svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
@@ -61,9 +64,6 @@ input,select,textarea{font-size:16px} /* smaller text makes iOS zoom in */
   & #largeTitle h1{font-size:calc(17px + 17*var(--u));line-height:1.2;letter-spacing:-.02em}
   & #largeTitle p{margin:2px 0 0;color:var(--dim);font-size:calc(15*var(--u))}
   & .search{display:block;width:calc(100% - 32px);height:max(48px,calc(40*var(--u)));margin:0 16px 12px;padding:0 46px 0 44px;border:0;border-radius:99px;background:var(--fill) var(--lens) 15px 50%/21px no-repeat}
-  /* The search of the page is a control like the round buttons, so it is made of the same glass */
-  & #search{background-image:var(--lens),var(--shine);background-position:15px 50%,0 0;background-size:21px,100% 100%;background-repeat:no-repeat;background-color:var(--glass);-webkit-backdrop-filter:blur(20px) saturate(150%);backdrop-filter:blur(20px) saturate(150%);box-shadow:var(--rim);transition:transform .35s var(--spring)}
-  & #search:active{transform:scale(1.015)}
   & .searchBox{position:relative}& .search::-webkit-search-cancel-button{display:none}
   & .clear{display:none;position:absolute;top:0;right:22px;width:44px;height:max(48px,calc(40*var(--u)));place-items:center;color:var(--ink)}& .search:not(:placeholder-shown)+.clear{display:grid}
   & .clear svg{width:21px;height:21px;fill:currentColor;stroke:none}& .clear:active{opacity:.5}
@@ -145,7 +145,7 @@ input,select,textarea{font-size:16px} /* smaller text makes iOS zoom in */
   @media(prefers-reduced-motion:reduce){&.settling :is(.pageCopy,#largeTitle,#theme,#trashRow,#file){transition:none}}
   &[data-tab=trash]{& :is(#searchBox,#filterBtn,#addBtn,.top,.groupTitle){display:none}& #smallTitle{padding:0}}
   /* Grouped like the settings of iOS: white boxes on light grey. The sheets do the same. The trash that is pulled away from above them stays white. */
-  &[data-tab=settings]{--bg:light-dark(#f2f2f7,#000);--fill:light-dark(#fff,#1c1c1e);& .pageCopy{--bg:light-dark(#fff,#000);--fill:light-dark(#f4f4f6,#1c1c1e)}& #theme{background:light-dark(#e3e3e9,#1c1c1e)}& #tabs{--glass:light-dark(rgb(255 255 255/.7),rgb(44 44 46/.6))}}
+  &[data-tab=settings]{--bg:light-dark(#f2f2f7,#000);--fill:light-dark(#fff,#1c1c1e);& .pageCopy{--bg:light-dark(#fff,#000);--fill:light-dark(#f4f4f6,#1c1c1e)}& #theme{background:light-dark(#e3e3e9,#1c1c1e)}}
   & #detail{--bg:light-dark(#f2f2f7,#000);--fill:light-dark(#fff,#1c1c1e);background:var(--bg)}
   &[data-tab=settings]{& :is(main,#searchBox){display:none}& #theme{display:flex;margin:10px 16px 20px}& #file{display:block;padding:0 16px;border:0}& #trashRow{display:block;margin:0 16px 20px}}
   & :is(#file button:not(#save,[hidden]),#openTrash){display:flex;align-items:center;gap:10px;width:100%;min-height:50px;padding:0 18px 0 14px;color:var(--ink);background:linear-gradient(var(--line),var(--line)) 50% 0/calc(100% - 28px) .5px no-repeat var(--fill)} /* the lines end as far from the edge as they begin */
@@ -161,8 +161,6 @@ input,select,textarea{font-size:16px} /* smaller text makes iOS zoom in */
 
   /* Tab bar */
   &[data-tab] #tabs{display:flex;position:fixed;z-index:5;left:50%;bottom:var(--bar);width:min(calc(100% - 40px),380px);padding:4px;border-radius:999px;transform:translateX(-50%)}
-  /* On a white page the glass has to be a little grey, otherwise its white edge cannot be seen. Dark stays as everywhere. */
-  & #tabs{--glass:light-dark(rgb(239 239 240/.8),rgb(44 44 46/.6));--shine:linear-gradient(155deg,light-dark(transparent,rgb(255 255 255/.16)),transparent 42%,transparent 68%,light-dark(transparent,rgb(255 255 255/.07)));--rim:inset 0 0 0 1px light-dark(#fff,transparent),inset 0 1px .5px light-dark(#fff,rgb(255 255 255/.26)),inset 0 -.5px .5px light-dark(#fff,rgb(255 255 255/.1)),0 0 0 .5px light-dark(rgb(0 0 0/.03),rgb(255 255 255/.1)),0 8px 28px light-dark(transparent,rgb(0 0 0/.4)),0 6px 32px light-dark(rgb(0 0 0/.15),transparent)}
   & #tabs button{flex:1;display:grid;justify-items:center;gap:1px;padding:7px 0 6px;border-radius:999px;font-size:11px;font-weight:500;letter-spacing:0;color:light-dark(#515156,#b4b4ba);position:relative}
   & #tabs::before{content:"";position:absolute;inset:4px auto 4px 4px;width:calc((100% - 8px)/4);border-radius:999px;background:light-dark(rgb(0 0 0/.07),rgb(255 255 255/.14));transform:translateX(calc(var(--tab,0)*100%));transition:transform .42s var(--spring)}
   & #tabs [aria-current]{color:var(--ink)}
@@ -172,7 +170,8 @@ input,select,textarea{font-size:16px} /* smaller text makes iOS zoom in */
   &:has(#search:focus) #tabs{opacity:0;visibility:hidden;transition:none}
 
   /* Sheets */
-  & :is(dialog,#filter){--bg:light-dark(#f2f2f7,#1c1c1e);--fill:light-dark(#fff,#2c2c2e);position:fixed;inset:auto 0 var(--keyboard,0px);z-index:20;display:none;width:100%;max-width:none;height:calc(100dvh - var(--top) - 12px - var(--keyboard,0px));max-height:none;margin:0;padding:0;border:0;border-radius:28px 28px 0 0;background:var(--bg);overflow:hidden auto;overscroll-behavior:contain;transform:translateY(100%);transition:transform .42s var(--ease),display .42s allow-discrete,overlay .42s allow-discrete}
+  /* The keyboard of iOS lets shine through what is behind it, so the sheet goes on down to the edge and only its contents end above */
+  & :is(dialog,#filter){--bg:light-dark(#f2f2f7,#1c1c1e);--fill:light-dark(#fff,#2c2c2e);position:fixed;inset:auto 0 0;z-index:20;display:none;width:100%;max-width:none;height:calc(100dvh - var(--top) - 12px);max-height:none;margin:0;padding:0 0 var(--keyboard,0px);border:0;border-radius:28px 28px 0 0;background:var(--bg);overflow:hidden auto;overscroll-behavior:contain;transform:translateY(100%);transition:transform .42s var(--ease),display .42s allow-discrete,overlay .42s allow-discrete}
   & :is(dialog[open],.open #filter){display:block;transform:none;@starting-style{transform:translateY(100%)}}
   & .dragging{transition:none!important}
   & dialog::backdrop,& #shade{background:rgb(0 0 0/.32)}
@@ -185,7 +184,7 @@ input,select,textarea{font-size:16px} /* smaller text makes iOS zoom in */
   /* The bar: the title in the middle, a round button on each side, the content fades out below them */
   & dialog{--in:16px}
   & dialog>:is(form,.in)>h2{grid-area:1/1/2/-1;position:sticky;top:0;z-index:2;display:grid;place-items:center;height:calc(44px + 2*var(--in));margin:0;padding:0 72px;font-size:min(calc(17*var(--u)),21px);font-weight:600;text-align:center;white-space:nowrap;background:linear-gradient(var(--bg) 72%,transparent)}
-  & dialog>:is(form,.in)>.buttons:last-child>.button{grid-area:1/1;position:sticky;top:var(--in);z-index:3;display:grid;place-items:center;align-self:start;width:44px;height:44px;min-height:0;margin:var(--in) 0 0 16px;padding:0;border-radius:50%;color:var(--ink);background:var(--shine),var(--glass);-webkit-backdrop-filter:blur(20px) saturate(150%);backdrop-filter:blur(20px) saturate(150%);box-shadow:var(--rim)}
+  & dialog>:is(form,.in)>.buttons:last-child>.button{grid-area:1/1;position:sticky;top:var(--in);z-index:3;display:grid;place-items:center;align-self:start;width:44px;height:44px;min-height:0;margin:var(--in) 0 0 16px;padding:0;border-radius:50%;color:var(--ink);background:var(--shine),var(--glass);-webkit-backdrop-filter:blur(14px) saturate(180%);backdrop-filter:blur(14px) saturate(180%);box-shadow:var(--rim)}
   & dialog>:is(form,.in)>.buttons:last-child>.button.filled{grid-area:1/3;justify-self:end;margin:var(--in) 16px 0 0;color:var(--bg);background:var(--ink)}
   & #importDialog>.in>.buttons:last-child>.button.filled{width:auto;padding:0 16px;border-radius:99px}
   & dialog>:is(form,.in)>.buttons:last-child>.button:disabled{color:var(--dim);background:var(--fill);opacity:1}
@@ -241,7 +240,7 @@ input,select,textarea{font-size:16px} /* smaller text makes iOS zoom in */
   & .opt:active input{transform:scale(.86)}
 
   /* Filter sheet */
-  & #filter{padding:0 20px}& #filter>p:not(:has(#reset[hidden])){margin-top:auto}
+  & #filter{padding:0 20px var(--keyboard,0px)}& #filter>p:not(:has(#reset[hidden])){margin-top:auto}
   & #sheetHead{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;position:sticky;top:0;z-index:2;height:64px;background:linear-gradient(var(--bg) 72%,transparent)}
   & #sheetHead{font-size:min(calc(17*var(--u)),21px)}& #sheetHead b{font-weight:600}& #filterDone{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)} /* only for screen readers, everyone else pulls down or taps outside */
   & #filter p:has(#reset){position:sticky;bottom:0;margin:0 -20px;padding:12px 20px calc(var(--bottom) + 8px);background:var(--bg)}
@@ -288,6 +287,7 @@ input,select,textarea{font-size:16px} /* smaller text makes iOS zoom in */
   & #nav>button svg{width:20px;height:20px;color:var(--dim)}& #nav>button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}& #nav>button>:last-child{color:var(--dim);font-size:calc(15*var(--u))}
   & #nav>button[aria-current]{background:var(--press);font-weight:500}& #nav>button[aria-current] svg{color:var(--ink)}
   & #sideBtn{display:grid}& #backBtn{display:none!important}
+  & #statusStrip{-webkit-mask:linear-gradient(transparent,transparent);mask:linear-gradient(transparent,transparent)} /* the page has two colours here */
   &[data-tab] :is(#topEdge,.app::after){display:none}&[data-tab] .app::after{content:none}
   & #smallTitle{padding:0 0 0 54px}
   & #largeTitle{position:relative}& #largeTitle h1{font-size:calc(11px + 17*var(--u));padding-right:50px;overflow-wrap:anywhere}
@@ -308,7 +308,7 @@ input,select,textarea{font-size:16px} /* smaller text makes iOS zoom in */
   & dt{color:var(--dim)}& dd{margin:0;white-space:pre-line;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text}
   & #detail .emptyState{padding-top:30vh}
   /* Sheets become a centred window, the filter a popover */
-  & dialog:not(#x){inset:0 0 var(--keyboard,0px);margin:auto;width:min(560px,calc(100vw - 40px));height:fit-content;max-height:calc(100dvh - 40px - var(--keyboard,0px));border-radius:20px;transform:scale(.96);opacity:0;transition:transform .25s var(--ease),opacity .2s,display .25s allow-discrete,overlay .25s allow-discrete}
+  & dialog:not(#x){inset:0 0 var(--keyboard,0px);margin:auto;padding:0;width:min(560px,calc(100vw - 40px));height:fit-content;max-height:calc(100dvh - 40px - var(--keyboard,0px));border-radius:20px;transform:scale(.96);opacity:0;transition:transform .25s var(--ease),opacity .2s,display .25s allow-discrete,overlay .25s allow-discrete}
   & dialog[open]:not(#x){transform:none;opacity:1;@starting-style{transform:scale(.96);opacity:0}}
   & #filter{inset:64px auto auto calc(var(--side) + 16px);width:calc(var(--list) - 32px);height:auto;max-height:calc(100dvh - 90px);border-radius:18px;transform:none;transition:none;box-shadow:0 0 0 .5px light-dark(rgb(0 0 0/.1),rgb(255 255 255/.14)),0 10px 40px rgb(0 0 0/.18)}
   & .open~#shade{background:none;animation:none}
@@ -349,5 +349,5 @@ input,select,textarea{font-size:16px} /* smaller text makes iOS zoom in */
   & dl div{grid-template-columns:minmax(0,1fr)}
 }
 @media(prefers-contrast:more){:root.ios{--dim:light-dark(#3a3a3c,#d1d1d6);--line:light-dark(#8e8e93,#8e8e93);--glass:light-dark(#fff,#1c1c1e);& :is(.round,#search,#tabs,#popMenu,#options,#toast){box-shadow:0 0 0 1px var(--dim)}}}
-@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){:root.ios{& #search{background-image:var(--lens);background-color:light-dark(#fff,#2c2c2e);-webkit-backdrop-filter:none;backdrop-filter:none}& :is(#ask,dialog>*>.buttons:last-child>.button:not(.filled),.round,#tabs,#popMenu,#options,#toast){background:light-dark(#fff,#2c2c2e);-webkit-backdrop-filter:none;backdrop-filter:none}}}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){:root.ios{& :is(#ask,dialog>*>.buttons:last-child>.button:not(.filled),.round,#tabs,#popMenu,#options,#toast){background:light-dark(#fff,#2c2c2e);-webkit-backdrop-filter:none;backdrop-filter:none}}}
 @media(prefers-reduced-motion:reduce){:root.ios *,:root.ios ::before,:root.ios ::backdrop{transition:none!important;animation:none!important}}
