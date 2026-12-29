@@ -339,6 +339,7 @@ input,select,textarea{font-size:16px} /* smaller text makes iOS zoom in */
     & #nav{z-index:12;width:calc(var(--left) + 270px);padding:12px 10px var(--bottom) calc(var(--left) + 10px);border:0;box-shadow:0 0 40px rgb(0 0 0/.25)}
   }
   & .columns{--rl:var(--left)}&[data-tab=trash] .columns{--rr:var(--right)} /* behind the camera, too */
+  & #navbar::before{left:calc(-1*var(--left))}&[data-tab=trash] #navbar::before{right:calc(-1*var(--right))}
   &[data-tab]:not(.noSide) #sideShade{display:block;position:fixed;inset:0;z-index:11;background:rgb(0 0 0/.32);animation:fade .3s}
   & #largeTitle h1{display:none}& #largeTitle{padding-bottom:8px!important}&.searching #largeTitle{left:var(--left)!important}
   &[data-pick=build] #smallTitle{white-space:normal;font-size:min(calc(15*var(--u)),19px);line-height:1.15;max-height:2.3em;overflow-wrap:anywhere}
