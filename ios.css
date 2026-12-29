@@ -3,7 +3,7 @@ input,select,textarea{font-size:16px} /* smaller text makes iOS zoom in */
 :root.ios{--lens:url("icons/search-field.svg")}
 :root.ios[data-theme=dark]{--lens:url("icons/search-field-dark.svg")}
 @media(prefers-color-scheme:dark){:root.ios:not([data-theme=light]){--lens:url("icons/search-field-dark.svg")}}
-:root.ios{--box:26px;--fill:light-dark(#f4f4f6,#1c1c1e);--press:light-dark(#e5e5ea,#3a3a3c);--red:light-dark(#d70015,#ff6961);--glass:light-dark(rgb(244 244 246/.62),rgb(44 44 46/.55));--shine:linear-gradient(155deg,light-dark(rgb(255 255 255/.8),rgb(255 255 255/.15)),transparent 40%,transparent 66%,light-dark(rgb(255 255 255/.55),rgb(255 255 255/.08)));--rim:inset 1.5px 1.5px .5px -.5px light-dark(#fff,rgb(255 255 255/.42)),inset -1.5px -1.5px .5px -.5px light-dark(#fff,rgb(255 255 255/.26)),inset 0 0 0 .5px light-dark(#fff,rgb(255 255 255/.1)),inset 0 0 9px light-dark(rgb(0 0 0/.09),rgb(255 255 255/.09)),0 0 0 .5px light-dark(rgb(0 0 0/.07),rgb(0 0 0/.5)),0 1px 3px light-dark(rgb(0 0 0/.05),rgb(0 0 0/.3)),0 8px 26px light-dark(rgb(0 0 0/.13),rgb(0 0 0/.45));--spring:cubic-bezier(.34,1.32,.64,1);--ease:cubic-bezier(.32,.72,0,1)}
+:root.ios{--box:26px;--fill:light-dark(#f4f4f6,#1c1c1e);--press:light-dark(#e5e5ea,#3a3a3c);--red:light-dark(#d70015,#ff6961);--glass:light-dark(rgb(244 244 246/.62),rgb(29 29 30/.83));--shine:linear-gradient(155deg,light-dark(rgb(255 255 255/.8),transparent),transparent 40%,transparent 66%,light-dark(rgb(255 255 255/.55),transparent));--rim:inset 1.5px 1.5px .5px -.5px light-dark(#fff,transparent),inset -1.5px -1.5px .5px -.5px light-dark(#fff,transparent),inset .7px .7px .3px light-dark(transparent,rgb(255 255 255/.15)),inset -.7px -.7px .3px light-dark(transparent,rgb(255 255 255/.15)),inset 0 0 0 .5px light-dark(#fff,rgb(255 255 255/.09)),inset 0 0 9px light-dark(rgb(0 0 0/.09),transparent),0 0 0 .5px light-dark(rgb(0 0 0/.07),transparent),0 1px 3px light-dark(rgb(0 0 0/.05),transparent),0 8px 26px light-dark(rgb(0 0 0/.13),rgb(0 0 0/.4));--spring:cubic-bezier(.34,1.32,.64,1);--ease:cubic-bezier(.32,.72,0,1)}
 :root.ios body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
 /* 1rem is the text size set on the device (17 px by default), --u is one of its 17 parts. Growth stops at twice the size. */
 :root.ios{font-size:17px;font:-apple-system-body}
@@ -53,7 +53,7 @@ input,select,textarea{font-size:16px} /* smaller text makes iOS zoom in */
   /* Liquid Glass: only for controls that float above the page, never for the lists. One material for all of them (--glass, --shine, --rim at the top), so change it only there.
      It is a little grey in light mode, otherwise its white edge cannot be seen on a white page. */
   & :is(.round,#tabs,#popMenu,#options,#toast){background:var(--shine),var(--glass);-webkit-backdrop-filter:blur(14px) saturate(180%);backdrop-filter:blur(14px) saturate(180%);box-shadow:var(--rim)}
-  & :is(#popMenu,#options,#toast){--glass:light-dark(rgb(255 255 255/.8),rgb(44 44 46/.8))}
+  & :is(#popMenu,#options,#toast){--glass:light-dark(rgb(255 255 255/.8),rgb(34 34 36/.9))}
   & #filterBtn.on::after{content:"";position:absolute;top:9px;right:9px;width:8px;height:8px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 2px var(--bg)}
   & svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
   & :is(.round,#tabs button,.button,#save){transition:transform .35s var(--spring),opacity .15s}
@@ -99,14 +99,14 @@ input,select,textarea{font-size:16px} /* smaller text makes iOS zoom in */
 
   /* Lists */
   & .columns{display:block;overflow:visible}
-  & .columns section{position:relative;display:block;margin:0;padding:0 8px 18px;border:0;overflow-x:clip}
-  & .groupTitle{align-items:baseline;padding:10px 8px 4px;font-size:calc(20*var(--u));letter-spacing:-.015em}
+  & .columns section{position:relative;display:block;margin:0 calc(-1*var(--rr,0px)) 0 calc(-1*var(--rl,0px));padding:0 0 18px;border:0;overflow-x:clip}
+  & .groupTitle{align-items:baseline;padding:10px calc(16px + var(--rr,0px)) 4px calc(16px + var(--rl,0px));font-size:calc(20*var(--u));letter-spacing:-.015em}
   & .groupTitle>span{font-size:calc(15*var(--u));font-weight:400;color:var(--dim)}
   & .groupTitle button{font-size:calc(15*var(--u));min-width:44px;min-height:44px;padding:0 10px;margin:-14px 0}
-  & .groupNotes{margin:-2px 8px 6px;font-size:calc(15*var(--u))}
-  /* Rows as in Mail: no box around them, the line between two starts at the text */
-  & .row{position:relative;grid-template-columns:48px minmax(0,1fr) auto 8px;gap:1px 12px;align-items:baseline;padding:11px 8px 12px;border:0;border-radius:14px;background:var(--bg);transition:background .3s,transform .28s var(--ease);touch-action:pan-y;-webkit-touch-callout:none}
-  & .row::before{content:"";position:absolute;top:0;left:68px;right:8px;border-top:.5px solid var(--line)}& .row.title+.row::before{display:none}
+  & .groupNotes{margin:-2px 16px 6px calc(16px + var(--rl,0px));font-size:calc(15*var(--u))}
+  /* Rows as in Mail: no box around them, the line between two starts at the text. They reach from edge to edge, so a chosen one is grey all over; only a swiped one is a card with round corners. */
+  & .row{position:relative;grid-template-columns:48px minmax(0,1fr) auto 8px;gap:1px 12px;align-items:baseline;padding:11px calc(16px + var(--rr,0px)) 12px calc(16px + var(--rl,0px));border:0;border-radius:0;background:var(--bg);transition:background .3s,transform .28s var(--ease),border-radius .2s;touch-action:pan-y;-webkit-touch-callout:none}
+  & .row::before{content:"";position:absolute;top:0;left:calc(76px + var(--rl,0px));right:calc(16px + var(--rr,0px));border-top:.5px solid var(--line)}& .row.title+.row::before{display:none}
   & .row.pressed{background:var(--press)}& :is(.row.pressed,.row.pressed+.row)::before{opacity:0}
   & .row.title{display:none}
   & .row>*{text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -128,7 +128,7 @@ input,select,textarea{font-size:16px} /* smaller text makes iOS zoom in */
   /* Swipe actions and menu */
   & .row.moving{z-index:1;border-radius:30px;background:light-dark(#e5e5ea,#2c2c2e);transition:background .3s,transform .34s var(--ease),border-radius .2s}
   & .row.moving::before,& .row.moving+.row::before{opacity:0}
-  & .swipeBar{position:absolute;left:8px;right:8px;pointer-events:none}
+  & .swipeBar{position:absolute;left:calc(8px + var(--rl,0px));right:calc(8px + var(--rr,0px));pointer-events:none}
   & .swipeBar>div{position:absolute;inset:0 0 0 auto;display:none;gap:10px;align-items:center;justify-content:flex-end;width:var(--room,0px);padding-left:10px}
   & .swipeBar>div:first-child{inset:0 auto 0 0;padding:0 10px 0 0;justify-content:flex-start}
   & .swipeBar.lead>div:first-child,& .swipeBar.trail>div:last-child{display:flex}
@@ -175,7 +175,7 @@ input,select,textarea{font-size:16px} /* smaller text makes iOS zoom in */
   /* Tab bar */
   &[data-tab] #tabs{display:flex;position:fixed;z-index:5;left:50%;bottom:var(--bar);width:min(calc(100% - 40px),380px);padding:4px;border-radius:999px;transform:translateX(-50%)}
   & #tabs button{flex:1;display:grid;justify-items:center;gap:1px;padding:7px 0 6px;border-radius:999px;font-size:11px;font-weight:500;letter-spacing:0;color:light-dark(#515156,#b4b4ba);position:relative}
-  & #tabs::before{content:"";position:absolute;inset:4px auto 4px 4px;width:calc((100% - 8px)/4);border-radius:999px;background:light-dark(rgb(0 0 0/.07),rgb(255 255 255/.14));transform:translateX(calc(var(--tab,0)*100%));transition:transform .42s var(--spring)}
+  & #tabs::before{content:"";position:absolute;inset:4px auto 4px 4px;width:calc((100% - 8px)/4);border-radius:999px;background:light-dark(rgb(0 0 0/.07),rgb(255 255 255/.11));transform:translateX(calc(var(--tab,0)*100%));transition:transform .42s var(--spring)}
   & #tabs [aria-current]{color:var(--ink)}
   & #tabs button:active{transform:scale(.94)}
   /* At the end of the page iOS lifts everything fixed above the keyboard. The tab bar belongs behind it, so it is gone while searching. */
@@ -184,7 +184,7 @@ input,select,textarea{font-size:16px} /* smaller text makes iOS zoom in */
 
   /* Sheets */
   /* The keyboard of iOS lets shine through what is behind it, so the sheet goes on down to the edge and only its contents end above */
-  & :is(dialog,#filter){--bg:light-dark(#f2f2f7,#1c1c1e);--fill:light-dark(#fff,#2c2c2e);position:fixed;inset:auto 0 0;z-index:20;display:none;width:100%;max-width:none;height:calc(100dvh - var(--top) - 12px);max-height:none;margin:0;padding:0 0 var(--keyboard,0px);border:0;border-radius:28px 28px 0 0;background:var(--bg);overflow:hidden auto;overscroll-behavior:contain;transform:translateY(100%);transition:transform .42s var(--ease),display .42s allow-discrete,overlay .42s allow-discrete}
+  & :is(dialog,#filter){--glass:light-dark(rgb(244 244 246/.62),rgb(50 50 52/.85));--bg:light-dark(#f2f2f7,#1c1c1e);--fill:light-dark(#fff,#2c2c2e);position:fixed;inset:auto 0 0;z-index:20;display:none;width:100%;max-width:none;height:calc(100dvh - var(--top) - 12px);max-height:none;margin:0;padding:0 0 var(--keyboard,0px);border:0;border-radius:28px 28px 0 0;background:var(--bg);overflow:hidden auto;overscroll-behavior:contain;transform:translateY(100%);transition:transform .42s var(--ease),display .42s allow-discrete,overlay .42s allow-discrete}
   & :is(dialog[open],.open #filter){display:block;transform:none;@starting-style{transform:translateY(100%)}}
   & .dragging{transition:none!important}
   & dialog::backdrop,& #shade{background:rgb(0 0 0/.32)}
@@ -339,6 +339,7 @@ input,select,textarea{font-size:16px} /* smaller text makes iOS zoom in */
     & #detail{--pl:20px;--pr:calc(max(var(--right),4px) + 16px);--edge:var(--pr);--barH:56px;padding-bottom:calc(var(--bottom) + 12px)}
     & #nav{z-index:12;width:calc(var(--left) + 270px);padding:12px 10px var(--bottom) calc(var(--left) + 10px);border:0;box-shadow:0 0 40px rgb(0 0 0/.25)}
   }
+  & .columns{--rl:var(--left)}&[data-tab=trash] .columns{--rr:var(--right)} /* behind the camera, too */
   &[data-tab]:not(.noSide) #sideShade{display:block;position:fixed;inset:0;z-index:11;background:rgb(0 0 0/.32);animation:fade .3s}
   & #largeTitle h1{display:none}& #largeTitle{padding-bottom:8px!important}&.searching #largeTitle{left:var(--left)!important}
   &[data-pick=build] #smallTitle{white-space:normal;font-size:min(calc(15*var(--u)),19px);line-height:1.15;max-height:2.3em;overflow-wrap:anywhere}

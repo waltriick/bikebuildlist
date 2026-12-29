@@ -339,7 +339,7 @@ let touch=null,openRow=null,muted=0,hold;
 const slot=()=>Math.max(62,Math.min(88,62*parseFloat(getComputedStyle(root).fontSize)/17)); // room per button, 10 of it are the gap
 // Row and buttons always move together: the buttons share exactly the room that the row gives free
 function moveRow(o,at,ease){
-  const{row,bar,s}=o,side=at>0?'lead':'trail',list=s[side],room=Math.abs(at);
+  const{row,bar,s}=o,side=at>0?'lead':'trail',list=s[side],room=Math.max(0,Math.abs(at)-o.gap[side]);
   o.at=at;row.style.transition=ease?'':'none';row.style.transform=at?`translateX(${at}px)`:'';
   bar.classList.toggle('ease',!!ease);if(at){bar.classList.toggle('lead',at>0);bar.classList.toggle('trail',at<0)}
   bar.style.setProperty('--room',room+'px');
@@ -356,7 +356,7 @@ function startSwipe(t){
   bar.className='swipeBar';bar.innerHTML=`<div>${s.lead.map(b).join('')}</div><div>${s.trail.map(b).join('')}</div>`;
   Object.assign(bar.style,{top:row.offsetTop+'px',height:row.offsetHeight+'px'});
   row.closest('section').prepend(bar);row.classList.add('moving');
-  bar.offsetWidth;return{row,bar,s,at:0};
+  return{row,bar,s,at:0,gap:{lead:bar.offsetLeft,trail:bar.parentNode.offsetWidth-bar.offsetLeft-bar.offsetWidth}}; // gap: from the edge of the row to the buttons
 }
 // A row lights up when the finger rests on it or taps, not when it only starts to scroll
 let lit=null,litTimer;
@@ -387,7 +387,7 @@ $('columns').addEventListener('touchmove',e=>{
 for(const t of['touchend','touchcancel'])$('columns').addEventListener(t,e=>{
   clearTimeout(hold);if(muted>Date.now())muted=Date.now();
   if(!touch){light();return}const m=touch;touch=null;if(!m.on){const c=e.changedTouches[0];t==='touchend'&&Math.hypot(c.clientX-m.x,c.clientY-m.y)<=4?light(m.row,0,160):light();return}
-  muted=Date.now();const o=openRow,p=partOf(m.row),lead=m.at>0,dir=lead?1:-1,list=lead?o.s.lead:o.s.trail,open=slot()*list.length;
+  muted=Date.now();const o=openRow,p=partOf(m.row),lead=m.at>0,dir=lead?1:-1,list=lead?o.s.lead:o.s.trail,open=slot()*list.length+o.gap[lead?'lead':'trail'];
   const[a,z]=[m.seen[0],m.seen.at(-1)],speed=a&&z[0]>a[0]&&e.timeStamp-z[0]<80?dir*(z[1]-a[1])/(z[0]-a[0]):0; // px per ms, positive = opening
   if(t!=='touchend'||!list.length)return closeRow();
   if(o.bar.classList.contains('full')&&speed>-.3){
