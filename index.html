@@ -25,7 +25,7 @@ w.addEventListener('controllerchange',()=>{if(!had)return;fresh=true;if(!used)sh
 w.register('sw.js').then(r=>document.addEventListener('visibilitychange',()=>{if(document.hidden)return;show();r.update().catch(()=>{})}))}</script>
 <script>try{for(const[a,b]of[["buildlist","bikebuildlist"],["bikeparts","bikebuildlist"],["buildlistTheme","bikebuildlistTheme"],["bikepartsTheme","bikebuildlistTheme"],["buildlistSidebar","bikebuildlistSidebar"],["bikepartsSidebar","bikebuildlistSidebar"],["fahrradteile","bikebuildlist"],["bikepartsModus","bikebuildlistTheme"],["fahrradteileModus","bikebuildlistTheme"]]){const v=localStorage.getItem(a);if(v!==null){if(localStorage.getItem(b)===null)localStorage.setItem(b,v);localStorage.removeItem(a)}}const m=localStorage.bikebuildlistTheme;if(m==="light"||m==="dark")document.documentElement.dataset.theme=m}catch{}</script>
 <link rel="stylesheet" href="base.css?v=b3567006">
-<script>document.write('<link rel="stylesheet" href="'+(document.documentElement.classList.contains('ios')?'ios.css?v=2363191f':'web.css?v=6c7b5e52')+'">')</script>
+<script>document.write('<link rel="stylesheet" href="'+(document.documentElement.classList.contains('ios')?'ios.css?v=5746510f':'web.css?v=6c7b5e52')+'">')</script>
 </head>
 <body>
 <div class="app">
@@ -746,14 +746,14 @@ function setPart(id){
   if(id&&!part){paused=searchedAt;searchedAt=null}else if(!id&&part){searchedAt=paused;paused=null}
   part=id;root.classList.toggle('searching',searchedAt!==null);
 }
-const openPart=id=>{partY=scrollY;$('search').blur();setPart(id);render();scrollTo(0,0);titleState()};
+const openPart=id=>{partY=scrollY;$('search').blur();slide(true,()=>{setPart(id);render();scrollTo(0,0);titleState();moved()})};
 const inBuild=()=>!wide()&&!place&&view==='build'&&pick.type==='build';
 const depth=()=>wide()?0:(place==='trash'||inBuild())+!!part,deep=()=>depth()>0;
 const pickBuild=n=>{lastBuild=n;pick={type:'build',value:n};scopeFilter=FILTERS.build;clearFilters()};
-const openBuild=n=>{listY=scrollY;pickBuild(n);render();scrollTo(0,0)};
+const openBuild=n=>{listY=scrollY;slide(true,()=>{pickBuild(n);render();scrollTo(0,0);titleState();moved()})};
 const goBack=()=>{if(part)setPart(null);else if(place==='trash')place='settings';else{pick={type:'all'};scopeFilter=null;clearFilters()}};
 const backY=()=>part?partY:inBuild()?listY:0;
-const back=()=>{const y=backY();goBack();render();scrollTo(0,y);titleState()};
+const back=()=>{const y=backY();slide(false,()=>{goBack();render();scrollTo(0,y);titleState();moved()})};
 function go(to){
   pick=to;place=to.type==='settings'||to.type==='trash'?to.type:null;
   if(!place)setView(to.type==='tools'||to.type==='group'&&TOOL_GROUPS.includes(to.value)?'tools':lastParts);
@@ -822,7 +822,7 @@ $('searchEnd').onclick=()=>{
 $('importTitle').textContent='Excel'; // leaves room for the import button
 $('file').insertAdjacentHTML('beforebegin','<div id="trashRow"><button id="openTrash">Trash<span></span></button></div>');
 
-$('file').insertAdjacentHTML('beforeend','<p id="build">Version a63ef9</p>');
+$('file').insertAdjacentHTML('beforeend','<p id="build">Version 6e6d99</p>');
 
 // Next to the list, not inside it: Safari on the iPhone cuts off fixed elements at the edge of a scrolling box
 APP_BOX.insertAdjacentHTML('afterend','<div id="sideShade"></div>');APP_BOX.after($('nav'),$('detail'),$('filter'),$('shade'));
@@ -920,7 +920,7 @@ onRender=()=>{
 
 /* ---------- Motion: short, only when something really changes, and never with "Reduce Motion" ---------- */
 const calm=matchMedia('(prefers-reduced-motion:reduce)'),EASE='cubic-bezier(.32,.72,0,1)';
-const play=(e,from,ms=320)=>{if(e&&!calm.matches)e.animate([from,{}],{duration:ms,easing:EASE})};
+const play=(e,from,ms=320,easing=EASE)=>{if(e&&!calm.matches)e.animate([from,{}],{duration:ms,easing})};
 let before=null;
 function animate(tab){
   const page=[tab,pick.type,pick.value,part].join('|'),old=before,rows=new Map;
@@ -931,8 +931,8 @@ function animate(tab){
   const fresh=[...$('columns').children]; // never animate #columns itself: Chromium would lose the place where its rows can be tapped
   if(!old||old.width!==innerWidth)return;
   if(old.page!==page){ // another page: the trash and a build slide in from the side. Between tabs the title stands still, only the content fades in.
-    const slide=before.deep>old.deep?{opacity:0,transform:'translateX(48px)'}:old.deep>before.deep&&tab===(old.tab==='trash'?'settings':old.tab)?{opacity:0,transform:'translateX(-48px)'}:null;
-    for(const id of[...slide?['largeTitle','searchBox']:[],'columns','theme','trashRow','file'])for(const e of id==='columns'?fresh:[$(id)])play(e,slide||{opacity:0},slide?280:180);
+    const from=before.deep>old.deep?{opacity:0,transform:'translateX(48px)'}:old.deep>before.deep&&tab===(old.tab==='trash'?'settings':old.tab)?{opacity:0,transform:'translateX(-48px)'}:null;
+    for(const id of[...from?['largeTitle','searchBox']:[],'columns','theme','trashRow','file'])for(const e of id==='columns'?fresh:[$(id)])play(e,from||{opacity:0},from?280:260,SOFT);
   }else if(old.view!==view)for(const e of fresh)play(e,{opacity:0},220);
   else if(old.content!==content)for(const[id,[e,y]]of rows){ // rows glide to their new place
     const was=old.rows.get(id)?.[1],near=v=>v>scroll-200&&v<scroll+innerHeight+200;
@@ -940,6 +940,56 @@ function animate(tab){
     else if(Math.abs(was-y)>1&&(near(was)||near(y)))play(e,{transform:`translateY(${was-y}px)`},360);
   }
 }
+
+/* From page to page as in Mail: the new page comes in from the right over the old one, which moves along more slowly and gets a little darker.
+   The bar stays where it is, only its buttons fade over. Both pages are copies, so the real one is in place at once and can already be tapped. */
+const SOFT=CSS.supports('transition-timing-function','linear(0,1)')?'linear(0,.151,.3,.433,.551,.646,.726,.79,.838,.877,.908,.931,.946,.959,.969,.977,.982,.987,.99,.992,.995,.996,.997,.998,.999,1)':'cubic-bezier(.2,.8,.2,1)',SLIDE=430; // measured in Mail
+let endSlide=null; // ends the change of pages that is under way
+function pageCopy(){
+  const copy=document.createElement('div'),now=getComputedStyle(root);copy.className='pageCopy'+(root.classList.contains('moved')?' moved':'');copy.setAttribute('aria-hidden','true');
+  for(const k of['--bg','--fill'])copy.style.setProperty(k,now.getPropertyValue(k));
+  for(const e of[$('largeTitle'),searchBox,...document.querySelectorAll('.app .top'),$('theme'),$('trashRow'),$('file'),$('columns'),$('topEdge'),$('navbar')]){
+    const r=e.getBoundingClientRect(),bar=e.id==='navbar',c=e.cloneNode(!bar);if(!r.height)continue;
+    const from=[e,...bar?[]:e.querySelectorAll('*')],to=[c,...c.querySelectorAll('*')],far=new Map;
+    from.forEach((f,i)=>{
+      if(f.closest('svg')&&f.tagName!=='svg')return;
+      const row=f.closest('.row');if(row&&!far.has(row)){const q=row.getBoundingClientRect();far.set(row,(q.bottom<0||q.top>innerHeight)&&q.height)}
+      if(row&&far.get(row)){if(f===row){to[i].replaceChildren();Object.assign(to[i].style,{height:far.get(row)+'px',padding:0,visibility:'hidden'})}return} // out of sight: only its room
+      const s=getComputedStyle(f);for(const k of['display','opacity','visibility','padding','backgroundColor','color'])to[i].style[k]=s[k];
+      if(f.tagName==='IMG')to[i].decoding='sync';
+    });
+    Object.assign(c.style,{position:'absolute',top:r.top+'px',left:r.left+'px',width:r.width+'px',margin:0,zIndex:getComputedStyle(e).zIndex});
+    const near=document.createElement('div');near.className=e.parentElement.matches('.links')?'links':'';near.style.display='contents';near.append(c);copy.append(near); // some styles ask for the box around it
+  }
+  return copy;
+}
+const barParts=()=>new Map([...$('navbar').children].flatMap(e=>{const s=getComputedStyle(e),r=e.getBoundingClientRect();return s.display!=='none'&&s.visibility!=='hidden'&&+s.opacity>.01&&r.width&&(e.id!=='smallTitle'||e.textContent)?[[e,{r,text:e.textContent,display:s.display}]]:[]}));
+// Changes the page. at(p) shows how far the upper page is moved to the right, from 0 to 1 (with 60px for its shadow), glide moves it there.
+function stage(change,forward){
+  endSlide?.();root.classList.add('sliding','still');
+  const old=pageCopy(),parts=barParts(),clones=new Map([...parts].map(([e,p])=>{const c=e.cloneNode(true);Object.assign(c.style,{display:p.display,position:'absolute',margin:0,left:p.r.left+'px',top:p.r.top+'px',width:p.r.width+'px',height:p.r.height+'px'});return[e,c]}));
+  before=null;change();
+  const fresh=pageCopy(),now=barParts(),dim=document.createElement('div'),bar=document.createElement('div');dim.className='pageDim';bar.id='navbar';bar.className='oldBar phone';bar.setAttribute('aria-hidden','true');
+  const same=e=>parts.has(e)&&now.has(e)&&parts.get(e).text===now.get(e).text&&Math.abs(parts.get(e).r.left-now.get(e).r.left)<2;
+  const goes=[...clones].filter(([e])=>!same(e)).map(([,c])=>c),comes=[...now.keys()].filter(e=>!same(e));bar.append(...goes);
+  const over=forward?fresh:old,under=forward?old:fresh,ofOver=forward?comes:goes,ofUnder=forward?goes:comes;over.classList.add('over');
+  document.body.append(under,dim,over,bar);
+  const all=[[[over],p=>({transform:`translateX(calc(${p*100}% + ${p*60}px))`})],[[under],p=>({transform:`translateX(${(p-1)*30}%)`})],[[dim],p=>({opacity:1-p})],
+    [ofOver,p=>({opacity:1-p,filter:`blur(${8*p}px)`})],[ofUnder,p=>({opacity:p,filter:`blur(${8-8*p}px)`})]];
+  const running=[];let timer=0,after=null;
+  const end=endSlide=()=>{
+    if(endSlide!==end)return;endSlide=null;clearTimeout(timer);
+    try{after?.()}
+    finally{for(const a of running)a.cancel();for(const e of comes)e.style.opacity=e.style.filter='';for(const e of[old,fresh,dim,bar])e.remove();root.classList.remove('sliding');setTimeout(()=>{if(!endSlide)root.classList.remove('still')},60)}
+  };
+  return{
+    at(p){for(const[l,css]of all)for(const e of l)Object.assign(e.style,css(p))},
+    glide(from,to,then){after=then;for(const[l,css]of all)for(const e of l)running.push(e.animate([css(from),css(to)],{duration:SLIDE,easing:SOFT,fill:'both'}));timer=setTimeout(end,calm.matches?0:SLIDE)}
+  };
+}
+function slide(forward,change){if(wide()||calm.matches)return change();stage(change,forward).glide(forward?1:0,forward?0:1)}
+// Whoever scrolls already wants to see the real page
+document.addEventListener('touchmove',()=>{if(!pulling)endSlide?.()},{passive:true,capture:true});
 
 /* ---------- iPad: sidebar and detail ---------- */
 function sidebar(){
@@ -1001,7 +1051,7 @@ function detail(){
   for(const r of $('columns').querySelectorAll('.row'))r.classList.toggle('selected',!!p&&r.dataset.id===selected);
   if(!p){$('detail').innerHTML=place?'':empty('all','Nothing selected','Choose a part from the list.');return}
   $('detail').innerHTML=`<div class="acts"><b aria-hidden="true">${esc(p.part)}</b><button class="round" data-do="trash" aria-label="${isTool(p)?'Delete tool':'Delete part'}">${icon('trash')}</button></div>${partInfo(p)}`;
-  if(shown!==p.id){shown=p.id;for(const e of $('detail').children)if(!e.matches('.acts'))play(e,{opacity:0,transform:'translateY(8px)'},240)}
+  if(shown!==p.id){shown=p.id;for(const e of $('detail').children)if(!e.matches('.acts'))play(e,{opacity:0,transform:'translateY(8px)'},SLIDE,SOFT)}
   moved();
 }
 onSaved=p=>{selected=p.id;if(!part&&scopeFilter&&!scopeFilter(p))go({type:isTool(p)?'tools':'all'})};
@@ -1032,7 +1082,7 @@ $('tabs').onclick=e=>{
   root.classList.add('still');render();scrollTo(0,scrolled[tab]||0);titleState();moved();
   setTimeout(()=>root.classList.remove('still'),120);
 };
-$('openTrash').onclick=()=>{place='trash';render();scrollTo(0,0)};
+$('openTrash').onclick=()=>slide(true,()=>{place='trash';render();scrollTo(0,0);titleState();moved()});
 $('backBtn').onclick=back;
 $('dropBtn').onclick=()=>act('trash',data.parts.find(p=>p.id===part));
 $('addBtn').onclick=()=>{
@@ -1061,7 +1111,7 @@ function actBuild(a,b){
 function act(a,p,at){
   if(isBuild(p))return actBuild(a,p);
   if(a==='build')showMenu([...data.builds.map(b=>[p.build===b.name?'check':'none',b.name,()=>change(p,q=>{q.build=b.name})]),[p.build?'none':'check','Not installed',()=>change(p,q=>{q.build=''})]],at,'Add to build');
-  if(a==='trash'){const open=part===p.id;if(open)setPart(null);removePart(p);if(open){scrollTo(0,partY);titleState()}}
+  if(a==='trash'){if(part!==p.id)return removePart(p);back();setTimeout(()=>removePart(p),calm.matches?0:SLIDE)} // first back to the list, then the row goes
   if(a==='restore'){
     update(d=>{d.trash=d.trash.filter(x=>x.id!==p.id);const{trashedAt,...q}=p;if(!d.builds.some(b=>b.name===q.build))q.build='';if(!d.parts.some(x=>x.id===q.id))d.parts.push(q)});
     notify(`${p.part} restored`,'',null,2500);
@@ -1420,40 +1470,27 @@ const EDGE=28;let pulling=null; // ends the pull that is under way
 document.body.insertAdjacentHTML('beforeend','<div id="edge" aria-hidden="true"></div>');
 $('edge').onclick=e=>{$('edge').style.display='none';const under=document.elementFromPoint(e.clientX,e.clientY);$('edge').style.display='';(under?.closest('button,a,label')||under)?.click()};
 function pullBack(e){
-  const start=e.touches[0],began=e.timeStamp,target=e.target,under=v=>root.style.setProperty('--under',v+'px');
-  const was=[place,pick,scopeFilter],open=part,to=backY();let copy=null,x=0,seen=[],y=0;
-  const begin=()=>{
-    y=scrollY;copy=document.createElement('div');copy.className='pageCopy'+['moved','partPage','scrolled'].filter(c=>root.classList.contains(c)).map(c=>' '+c).join('');copy.setAttribute('aria-hidden','true');
-    for(const e of[$('largeTitle'),searchBox,$('columns'),$('topEdge'),$('navbar')]){
-      const r=e.getBoundingClientRect(),c=e.cloneNode(true),from=[e,...e.querySelectorAll('*')],to=[c,...c.querySelectorAll('*')];
-      from.forEach((f,i)=>{if(f.closest('svg')&&f.tagName!=='svg')return;const s=getComputedStyle(f);for(const k of['display','opacity','visibility','padding'])to[i].style[k]=s[k]});
-      Object.assign(c.style,{position:'absolute',top:r.top+'px',left:r.left+'px',width:r.width+'px',margin:0});copy.append(c);
-    }
-    document.body.append(copy);root.classList.add('sliding');before=null;goBack();render();scrollTo(0,to);
-  };
+  const start=e.touches[0],began=e.timeStamp,target=e.target,was=[place,pick,scopeFilter],open=part,to=backY();let s=null,x=0,seen=[],y=0;
+  const begin=()=>{y=scrollY;s=stage(()=>{goBack();render();scrollTo(0,to);titleState();moved()},false);s.at(0)};
   const move=e=>{
     const t=e.touches[0],dx=t.clientX-start.clientX,dy=t.clientY-start.clientY;
-    if(!copy){
+    if(!s){
       if(e.touches.length>1||!e.cancelable||Math.abs(dy)>8&&Math.abs(dy)>=Math.abs(dx)||dx<-8)return stop();
       if(dx>0&&dx>=Math.abs(dy))e.preventDefault(); // from the first move on, otherwise iOS starts to scroll and takes the touch away
       if(dx<8)return;
       begin();
     }
     if(e.cancelable)e.preventDefault();waitForMore();x=Math.max(0,Math.min(innerWidth,dx));seen=[...seen.filter(p=>e.timeStamp-p[0]<90),[e.timeStamp,t.clientX]];
-    copy.style.transform=`translateX(${x}px)`;under((x-innerWidth)*.3);
+    s.at(x/(innerWidth+60));
   };
   // Whatever happens to the touch, the page never stays half way: without news from the finger the pull ends by itself
   let quiet=0;const waitForMore=()=>{clearTimeout(quiet);quiet=setTimeout(()=>pulling?.(),900)};
   const stop=()=>{clearTimeout(quiet);target.removeEventListener('touchmove',move);for(const t of['touchend','touchcancel'])target.removeEventListener(t,end);pulling=null};
   const end=e=>{
-    stop();if(!copy)return;muted=Date.now();
+    stop();if(!s)return;muted=Date.now();
     const[a,z]=[seen.length>1?seen[0]:[began,start.clientX],seen.at(-1)],speed=z[0]>a[0]&&e.timeStamp-z[0]<80?(z[1]-a[1])/(z[0]-a[0]):0;
-    const lost=e.type!=='touchend',back=lost?z[1]>=a[1]:speed>-.2&&(x>innerWidth/2||x>30&&speed>.3),ms=calm.matches?0:300;
-    root.classList.add('settling');copy.style.transform=`translateX(${back?innerWidth:0}px)`;under(back?0:innerWidth*-.3);
-    setTimeout(()=>{
-      try{if(!back){before=null;[place,pick,scopeFilter]=was;if(open)setPart(open);render();scrollTo(0,y);titleState()}}
-      finally{root.classList.remove('sliding','settling');root.style.removeProperty('--under');copy.remove()}
-    },ms);
+    const lost=e.type!=='touchend',back=lost?z[1]>=a[1]:speed>-.2&&(x>innerWidth/2||x>30&&speed>.3);
+    s.glide(x/(innerWidth+60),back?1:0,()=>{if(back)return;before=null;[place,pick,scopeFilter]=was;if(open)setPart(open);render();scrollTo(0,y);titleState();moved()});
   };
   target.addEventListener('touchmove',move,{passive:false});for(const t of['touchend','touchcancel'])target.addEventListener(t,end);
   pulling=()=>end({type:'touchcancel',timeStamp:performance.now()});
@@ -1461,7 +1498,7 @@ function pullBack(e){
 // A pull whose end never arrived is put back with the next touch, or when the app goes to the background
 if(TOUCH)for(const t of['touchstart','visibilitychange'])document.addEventListener(t,e=>{pulling?.()},{passive:true,capture:true});
 if(TOUCH)document.addEventListener('touchstart',e=>{
-  if(deep()&&searchedAt===null&&lockedAt===null&&e.touches.length===1&&e.touches[0].clientX<EDGE&&!document.querySelector('.pageCopy')&&!e.target.closest('#tabs,#popMenu,#menuShade,#toast'))pullBack(e);
+  if(deep()&&searchedAt===null&&lockedAt===null&&e.touches.length===1&&e.touches[0].clientX<EDGE&&!e.target.closest('#tabs,#popMenu,#menuShade,#toast'))pullBack(e);
 },{passive:true});
 
 // The bar of a sheet has two round buttons: a cross and a filled tick. The words stay for VoiceOver.

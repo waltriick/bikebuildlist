@@ -36,7 +36,7 @@ input,select,textarea{font-size:16px} /* smaller text makes iOS zoom in */
   &[data-tab] #navbar{display:flex;position:sticky;top:0;z-index:4;align-items:center;gap:10px;height:calc(var(--top) + 60px);padding:var(--top) 16px 0;pointer-events:none}
   & #navbar>button{pointer-events:auto}
   & #navbar::before{content:"";position:absolute;inset:0 0 -16px;z-index:-1;opacity:0;transition:opacity .2s;background:linear-gradient(var(--bg) 35%,transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);-webkit-mask:linear-gradient(#000 55%,transparent);mask:linear-gradient(#000 55%,transparent)}
-  &.moved #navbar::before,& .pageCopy.moved #navbar::before{opacity:1}
+  &.moved #navbar:not(.pageCopy *)::before,& .pageCopy.moved #navbar::before{opacity:1}& .pageCopy:not(.moved) #navbar::before{opacity:0}
   &[data-tab] #topEdge{display:block;position:fixed;inset:0 0 auto;z-index:3;height:calc(var(--top) + 12px);background-color:var(--bg);pointer-events:none}
   /* iOS reads the status bar from this strip: it has to be the topmost element there and more than 10px high. Only its first 6px are painted, so it never covers a button. */
   & #statusStrip{position:fixed;inset:0 0 auto;width:100%;margin:0;padding:0;border:0;z-index:5;height:calc(var(--top) + 16px);pointer-events:none;-webkit-mask:linear-gradient(#000 calc(100% - 10px),transparent 0);mask:linear-gradient(#000 calc(100% - 10px),transparent 0)}
@@ -153,15 +153,16 @@ input,select,textarea{font-size:16px} /* smaller text makes iOS zoom in */
   & :is(#theme,#file,#trashRow){display:none}
   &:not(.deep) #backBtn,&:not([data-tab=trash]) #emptyBtn{display:none}
   & #edge{display:none;position:fixed;inset:calc(var(--top) + 60px) auto 0 0;z-index:3;width:28px;touch-action:pan-y;-webkit-touch-callout:none}&.deep:not(.searching) #edge{display:block}
-  & .pageCopy{position:fixed;inset:0;z-index:4;overflow:hidden;background:var(--bg);box-shadow:-1px 0 0 var(--line),-8px 0 28px rgb(0 0 0/.14);pointer-events:none}
-  /* The settings move along a little under the trash. The lists lie still: Chromium can lose track of where the rows of a list can be tapped once it has been moved. */
-  &.sliding{&[data-tab=settings] :is(#largeTitle,#theme,#trashRow,#file):not(.pageCopy *){transform:translateX(var(--under))}& .app{overflow-x:clip}}
-  &.settling :is(.pageCopy,#largeTitle,#theme,#trashRow,#file){transition:transform .3s var(--ease)}
-  @media(prefers-reduced-motion:reduce){&.settling :is(.pageCopy,#largeTitle,#theme,#trashRow,#file){transition:none}}
+  /* Two copies of pages while one changes to the other, see stage() in ios.js */
+  & .pageCopy{position:fixed;inset:0;z-index:4;overflow:hidden;background:var(--bg);pointer-events:none;will-change:transform}
+  & .pageCopy.over{border-radius:min(12vw,54px) 0 0 min(12vw,54px);box-shadow:-10px 0 40px rgb(0 0 0/.12)}
+  & .pageDim{position:fixed;inset:0;z-index:4;background:light-dark(rgb(0 0 0/.08),rgb(0 0 0/.35));pointer-events:none}
+  &.sliding{& #navbar{z-index:5}& .pageCopy #navbar{z-index:4}& #navbar *{transition:none}& #navbar:not(.pageCopy *)::before{display:none}}
+  &[data-tab] #navbar.oldBar{position:fixed;inset:0 0 auto;z-index:5;padding:0;pointer-events:none}
   &[data-tab=trash]{& :is(#searchBox,#filterBtn,#addBtn,.top,.groupTitle){display:none}& #smallTitle{padding:0}}
-  /* Grouped like the settings of iOS: white boxes on light grey. The sheets do the same. The trash that is pulled away from above them stays white. */
-  &[data-tab=settings]{--bg:light-dark(#f2f2f7,#000);--fill:light-dark(#fff,#1c1c1e);& .pageCopy{--bg:light-dark(#fff,#000);--fill:light-dark(#f4f4f6,#1c1c1e)}& #theme{background:light-dark(#e3e3e9,#1c1c1e)}}
-  &.partPage,& .pageCopy.partPage{--bg:light-dark(#f2f2f7,#000);--fill:light-dark(#fff,#1c1c1e)}&.partPage .pageCopy:not(.partPage){--bg:light-dark(#fff,#000);--fill:light-dark(#f4f4f6,#1c1c1e)}
+  /* Grouped like the settings of iOS: white boxes on light grey. The sheets do the same. */
+  &[data-tab=settings]{--bg:light-dark(#f2f2f7,#000);--fill:light-dark(#fff,#1c1c1e);& #theme{background:light-dark(#e3e3e9,#1c1c1e)}}
+  &.partPage{--bg:light-dark(#f2f2f7,#000);--fill:light-dark(#fff,#1c1c1e)}
   &.partPage[data-tab]{& :is(#largeTitle,#searchBox,.top,#filterBtn){display:none}}
   /* A part: its picture, its name and a line for every field. The same on its own page and beside the list. */
   & .partInfo{padding:4px 16px 0}
