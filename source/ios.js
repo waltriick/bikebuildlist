@@ -160,7 +160,7 @@ function emptyState(){
 // Behind the status bar iOS gives a page the whole height only if it is as long as the display. A shorter one ends above the lower edge, and the tab bar with it.
 // Only when the app fills the display, not in a window of an iPad. The sizes of the screen don't turn with the device.
 if(navigator.standalone){
-  const fill=()=>root.style.setProperty('--page',parseFloat(getComputedStyle($('navbar')).paddingTop)>0&&innerWidth===screen.width&&matchMedia('(orientation:portrait)').matches?screen.height+'px':'100%');
+  const fill=()=>root.style.setProperty('--page',innerWidth===screen.width&&matchMedia('(orientation:portrait)').matches?screen.height+'px':'100%');
   fill();addEventListener('resize',fill);
 }
 const sheets=()=>document.querySelectorAll('dialog[open],aside.open').length;
