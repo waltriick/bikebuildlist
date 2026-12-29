@@ -284,6 +284,8 @@ select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
 
   /* Tab bar */
   &[data-tab] #tabs{display:flex;position:fixed;z-index:5;left:50%;bottom:var(--bar);width:min(calc(100% - 40px),380px);padding:4px;border-radius:999px;transform:translateX(-50%)}
+  /* On a white page the glass has to be a little grey, otherwise its white edge cannot be seen. Dark stays as everywhere. */
+  & #tabs{--glass:light-dark(rgb(239 239 240/.8),rgb(44 44 46/.6));--shine:linear-gradient(155deg,light-dark(transparent,rgb(255 255 255/.16)),transparent 42%,transparent 68%,light-dark(transparent,rgb(255 255 255/.07)));--rim:inset 0 0 0 1px light-dark(#fff,transparent),inset 0 1px .5px light-dark(#fff,rgb(255 255 255/.26)),inset 0 -.5px .5px light-dark(#fff,rgb(255 255 255/.1)),0 0 0 .5px light-dark(rgb(0 0 0/.03),rgb(255 255 255/.1)),0 8px 28px light-dark(transparent,rgb(0 0 0/.4)),0 6px 32px light-dark(rgb(0 0 0/.15),transparent)}
   & #tabs button{flex:1;display:grid;justify-items:center;gap:1px;padding:7px 0 6px;border-radius:999px;font-size:11px;font-weight:500;letter-spacing:0;color:light-dark(#515156,#b4b4ba);position:relative}
   & #tabs::before{content:"";position:absolute;inset:4px auto 4px 4px;width:calc((100% - 8px)/4);border-radius:999px;background:light-dark(rgb(0 0 0/.07),rgb(255 255 255/.14));transform:translateX(calc(var(--tab,0)*100%));transition:transform .42s var(--spring)}
   & #tabs [aria-current]{color:var(--ink)}
