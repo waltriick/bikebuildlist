@@ -137,10 +137,10 @@ function thumb(p,sign=GROUP_ICONS[p.group]||'tools'){
   return`<span class="thumb${t?.src?' photo':''}" data-of="${esc(p.id)}" aria-hidden="true">${t?.src?`<img src="${t.src}" alt="">`:icon(sign)}</span>`;
 }
 const deletedOn=p=>p.trashedAt&&'Deleted '+new Date(p.trashedAt).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
-// The third line of a row. The NJS stamp stands behind the year and before the notes, which can be long and are cut off at the end.
+// The third line of a row. The NJS stamp stands behind the year. The notes are only on the page of the part.
 const infoOf=(p,attr)=>{
   const head=[attr==='data-trash'&&deletedOn(p),view==='brand'&&p.group,!isTool(p)&&view!=='build'&&pick.type!=='build'&&(p.build||'Not installed'),p.condition,p.year].filter(Boolean).join(' · '),stamp=head?badge(p):badge(p).replace('&nbsp;','').replace('"njs"','"njs first"');
-  return esc(head)+stamp+(p.notes?(head||stamp?' · ':'')+esc(p.notes):'');
+  return esc(head)+stamp;
 };
 const rowOf=(p,attr)=>`<button class="row" ${attr}="${esc(p.id)}"><span>${esc(p.part)}</span><span>${esc(name(p)||'–')}</span><span>${infoOf(p,attr)}</span><span>${p.price==null?'':money(p.price)}</span>${thumb(p)}</button>`;
 rowHtml=p=>p?rowOf(p,'data-id'):`<span class="thumb" aria-hidden="true">${icon('add')}</span>`;
