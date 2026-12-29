@@ -32,7 +32,7 @@ input,select,textarea{font-size:16px} /* smaller text makes iOS zoom in */
 
   /* Start screen */
   &:not([data-tab]) .head{padding:calc(var(--top) + 72px) 20px 0;font-size:calc(17px + 17*var(--u));line-height:1.15;letter-spacing:-.02em}
-  &:not([data-tab]) .head span{font-size:calc(17*var(--u));letter-spacing:0}
+  & #count{display:none} /* number of parts, only on a computer */
   & .start{padding:24px 20px}
   & .start .buttons{flex-direction:column;align-items:stretch;gap:12px;padding-top:8px}
   & .button{border:0;border-radius:999px;background:var(--fill);color:var(--ink);min-height:50px;padding:0 20px;text-align:center;font-weight:500}
