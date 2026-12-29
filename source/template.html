@@ -386,10 +386,10 @@ function openList(e,all){
   if(e.closest('[data-only]'))return; // the app shows the choices of a single field below it
   const q=e.value.trim().toLowerCase();
   if(isSelect(e))listItems=[...e.options].map(o=>o.text);
-  else{const l=SUGGEST[e.dataset.list]||[];listItems=all||!q?l:l.filter(v=>v.toLowerCase().includes(q)).sort((a,b)=>b.toLowerCase().startsWith(q)-a.toLowerCase().startsWith(q))}
+  else{const l=SUGGEST[e.dataset.list]||[];listItems=all||!q?[...IOS&&e.id==='f-build'?['–']:[],...l]:l.filter(v=>v.toLowerCase().includes(q)).sort((a,b)=>b.toLowerCase().startsWith(q)-a.toLowerCase().startsWith(q))}
   if(!listItems.length||!all&&listItems.length===1&&listItems[0].toLowerCase()===q)return closeList();
   closeList();
-  const x=$('options'),current=isSelect(e)?e.selectedIndex:listItems.findIndex(v=>v.toLowerCase()===q);
+  const x=$('options'),current=isSelect(e)?e.selectedIndex:listItems.findIndex(v=>v.toLowerCase()===(q||'–'));
   x.innerHTML=listItems.map((v,i)=>`<div role="option" id="options-${i}" aria-selected="false" class="${i===current?'current':''}">${esc(v)}</div>`).join('');
   (e.closest('dialog')||document.body).append(x); // above a dialog the list has to be inside it
   listField=e;listIndex=-1;x.hidden=false;if(!isSelect(e))e.setAttribute('aria-expanded',true);
@@ -406,7 +406,7 @@ function placeList(current=-1){
   if(current>=0)x.scrollTop=x.children[current].offsetTop-60;
 }
 function markOption(i){const o=$('options').children;o[listIndex]?.setAttribute('aria-selected',false);listIndex=(i+o.length)%o.length;o[listIndex].setAttribute('aria-selected',true);o[listIndex].scrollIntoView({block:'nearest'});if(!isSelect(listField))listField.setAttribute('aria-activedescendant',o[listIndex].id)}
-function pickOption(i){const e=listField;closeList();if(isSelect(e)){if(e.selectedIndex===i)return;e.selectedIndex=i}else e.value=listItems[i];e.dispatchEvent(new Event('change',{bubbles:true}))}
+function pickOption(i){const e=listField;closeList();if(isSelect(e)){if(e.selectedIndex===i)return;e.selectedIndex=i}else e.value=listItems[i]==='–'?'':listItems[i];e.dispatchEvent(new Event('change',{bubbles:true}))}
 const fieldOf=e=>e.target.closest?.('select,[data-list]');
 document.addEventListener('mousedown',e=>{
   if(e.target.closest('#options'))return e.preventDefault(); // the field keeps the focus

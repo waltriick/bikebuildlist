@@ -259,6 +259,7 @@ input,select,textarea{font-size:16px} /* smaller text makes iOS zoom in */
   & .field{grid-template-columns:116px minmax(0,1fr);min-height:48px;margin:0 14px;padding-right:0;border-top:.5px solid var(--line)}
   & .field.wide{grid-column:auto}
   & .field :is(input,select,textarea){height:max(47px,calc(36*var(--u)))}
+  & #f-build::placeholder{color:var(--ink)}
   & #njsField{grid-template-columns:minmax(0,1fr) auto}
   & :is(#f-njs,.info input):not(.drawn){appearance:auto;-webkit-appearance:auto;width:auto;height:auto;margin:0;border:0;background:none}
   & :is(#f-njs,.info input).drawn{appearance:none;-webkit-appearance:none;margin:0;position:relative;width:51px;height:31px;border:0;border-radius:99px;background:light-dark(#dcdce0,#48484a);transition:background .25s}

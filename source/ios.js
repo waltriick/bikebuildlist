@@ -295,6 +295,7 @@ function partInfo(p){
 /* A sheet for one field: the form as always, with only this field to see. Below it are the choices, if there are any. */
 // The form has the same order as the page of a part
 $('form').querySelector('.fields').append(...['part','group','brand','model','notes','paid','price','year','condition','njs','build'].map(k=>$('f-'+k).closest('.field')),$('photoField'));
+$('f-build').placeholder='–'; // like the condition: no build
 $('form').querySelector('.fields').insertAdjacentHTML('afterend','<div id="picks" role="listbox" hidden></div>');
 let only=null,typed=false;
 const input=()=>$('f-'+only);
