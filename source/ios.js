@@ -108,7 +108,7 @@ const thumbs=new Map;let thumbJob=Promise.resolve();
 const makeThumb=p=>new Promise(done=>{
   const img=new Image;img.onerror=()=>done();
   img.onload=()=>{
-    const n=144,c=document.createElement('canvas'),g=c.getContext('2d'),k=Math.min(n/img.width,n/img.height),w=img.width*k,h=img.height*k;c.width=c.height=n;
+    const n=144,c=document.createElement('canvas'),g=c.getContext('2d'),k=Math.max(n/img.width,n/img.height),w=img.width*k,h=img.height*k;c.width=c.height=n;
     g.fillStyle='#fff';g.fillRect(0,0,n,n);g.drawImage(img,(n-w)/2,(n-h)/2,w,h);
     const t=thumbs.get(p.id);if(t?.photo===p.photo){t.src=c.toDataURL('image/jpeg',.85);for(const e of $('columns').querySelectorAll('.thumb'))if(e.dataset.of===p.id){e.classList.add('photo');e.innerHTML=`<img src="${t.src}" alt="">`}}
     done()};

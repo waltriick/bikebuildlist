@@ -118,7 +118,7 @@ input,select,textarea{font-size:16px} /* smaller text makes iOS zoom in */
   & .row>:nth-child(4){grid-area:1/3;font-size:calc(15*var(--u));color:var(--dim)}
   & .row .njs{color:var(--dim)}
   & .row .thumb{grid-area:1/1/4/2;align-self:start;display:grid;place-items:center;width:48px;height:48px;margin-top:2px;border-radius:12px;background:var(--fill);color:var(--dim)}
-  & .thumb svg{width:26px;height:26px}& .thumb img{display:block;width:100%;height:100%;object-fit:contain}
+  & .thumb svg{width:26px;height:26px}& .thumb img{display:block;width:100%;height:100%;object-fit:cover}
   & .thumb.photo{background:#fff;box-shadow:0 0 0 .5px var(--line)}
   & :is(.row,#file button:not(#save),#openTrash)::after{content:"";width:8px;height:8px;border:solid light-dark(#c4c4c7,#5a5a5e);border-width:2px 2px 0 0;transform:rotate(45deg) translate(-2px,2px)}
   & .row::after{grid-area:1/4}
@@ -169,8 +169,8 @@ input,select,textarea{font-size:16px} /* smaller text makes iOS zoom in */
   & .partInfo>h2,& #detail>h2{font-size:calc(11px + 17*var(--u));letter-spacing:-.02em}& .partInfo>p,& #detail>p{margin:2px 0 20px;font-size:calc(17*var(--u));color:var(--dim)}
   & .pic{display:grid;justify-items:center;gap:10px;width:100%;margin-bottom:20px;font-size:calc(15*var(--u));font-weight:600;color:var(--ink);text-align:center}& .pic:active{opacity:.6}
   & .pic>:last-child{padding:6px 16px;border-radius:99px;font-weight:500;background:light-dark(#e0e0e6,#2c2c2e)}
-  /* With or without a photo: always the same square. The whole photo is shown, on white. */
-  & .pic{--pic:160px}& .pic img{display:block;width:var(--pic);height:var(--pic);object-fit:contain;border-radius:var(--box);background:#fff}
+  /* With or without a photo: always the same square. The photo fills it, only the view is cut, not the saved photo. */
+  & .pic{--pic:160px}& .pic img{display:block;width:var(--pic);height:var(--pic);object-fit:cover;border-radius:var(--box);background:#fff}
   & .pic .thumb{display:grid;place-items:center;width:var(--pic);height:var(--pic);border-radius:var(--box);background:var(--fill);color:var(--dim)}& .pic .thumb svg{width:calc(var(--pic)/2);height:calc(var(--pic)/2);stroke-width:1.2}
   & .info{border-radius:var(--box);background:var(--fill);overflow:hidden}
   & .info>*{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) 8px;gap:14px;align-items:center;width:100%;min-height:50px;padding:12px 18px 12px 16px;color:var(--ink);text-align:left}
@@ -276,7 +276,7 @@ input,select,textarea{font-size:16px} /* smaller text makes iOS zoom in */
   & #w-search{width:100%;margin:0;background:var(--lens) 15px 50%/21px no-repeat,var(--shine),var(--glass);-webkit-backdrop-filter:blur(14px) saturate(180%);backdrop-filter:blur(14px) saturate(180%);box-shadow:var(--rim)}
   & #webList{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:5px;margin:0 16px}
   & #webList>*{display:block;aspect-ratio:1;overflow:hidden;padding:0;border-radius:8px;background:#fff;box-shadow:inset 0 0 0 .5px var(--line)}& #webList i{background:var(--fill);animation:wait 1.1s ease-in-out infinite alternate}
-  & #webList img{display:block;width:100%;height:100%;object-fit:contain}& #webList :is(button:active,.chosen){opacity:.45}
+  & #webList img{display:block;width:100%;height:100%;object-fit:cover}& #webList :is(button:active,.chosen){opacity:.45}
   & #webText{text-align:center;color:var(--dim);padding:20px 12px}
   & #webMore{display:grid;gap:10px;margin:24px 16px 0}& #webMore[hidden]{display:none}& #webMore .button{display:grid;place-items:center;text-decoration:none}& #webMore .button[hidden]{display:none}
   & #webField{position:relative;height:1px;opacity:0;overflow:hidden;outline:0;caret-color:transparent;-webkit-user-select:text;user-select:text}
