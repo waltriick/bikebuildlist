@@ -43,8 +43,18 @@ wideQuery.addEventListener('change',()=>{
   scopeFilter=FILTERS[pick.type]||null;if(searchedAt!==null)searchedAt=pageNow();if(data)render();scrollTo(0,0);APP_BOX.scrollTop=0;
 });
 
+// The sheets for photos
+document.body.insertAdjacentHTML('beforeend',`<dialog id="photoSheet" aria-labelledby="photoTitle"><div class="in">
+  <div class="sheetBar"><span class="thumb" id="photoNow" aria-hidden="true"></span><h2 id="photoTitle" tabindex="-1" autofocus>Edit photo</h2><button type="button" class="round" data-p="close" aria-label="Close">${icon('close')}</button></div>
+  <div class="menuList">${[['take','camera','Take photo'],['choose','photo','Choose photo'],['web','globe','Search web'],['remove','trash','Remove photo']].map(([a,i,t])=>`<button type="button" data-p="${a}">${icon(i)}<span>${t}</span></button>`).join('')}</div>
+  <p id="photoError" role="alert" hidden>This image can’t be read. Please use a JPG or PNG.</p>
+  <input type="file" id="photoCamera" accept="image/*" capture="environment" hidden><input type="file" id="photoPick" accept="image/*" hidden></div></dialog>
+<dialog id="webDialog" aria-label="Search web"><div class="in">
+  <form id="webForm" class="sheetBar" action="#"><input class="search" id="w-search" type="search" enterkeyhint="search" autocomplete="off" placeholder="Search images" aria-label="Search images"><button type="button" class="round" id="webClose" aria-label="Close" autofocus>${icon('close')}</button></form>
+  <p id="webText" role="status" hidden></p><div id="webList"></div>
+  <div id="webMore"><a class="button" id="webGoogle" target="_blank" rel="noopener noreferrer">Search on Google</a><button type="button" class="button" id="webPaste">Paste copied photo</button></div></div></dialog>`);
 // The cross that empties a search field, the keyboard stays
-for(const id of['search','b-search']){
+for(const id of['search','b-search','w-search']){
   const i=$(id),box=document.createElement('div');box.className='searchBox';i.before(box);
   box.innerHTML=`<button type="button" class="clear" aria-label="Clear text">${icon('clear')}</button>`;box.prepend(i);
   const b=box.lastElementChild;b.onmousedown=e=>e.preventDefault();
@@ -209,12 +219,12 @@ function sidebar(){
 }
 let shown=null;
 // Everything about a part. There is no edit button: every line opens a sheet with just this one field.
-const FIELD_NAMES={part:'Part',group:'Group',brand:'Brand',model:'Model',paid:'Paid',price:'Price',build:'Build',condition:'Condition',year:'Year bought',njs:'NJS certified',notes:'Notes',photo:'Photo'};
+const FIELD_NAMES={part:'Part',group:'Group',brand:'Brand',model:'Model',paid:'Paid',price:'Price',build:'Build',condition:'Condition',year:'Year bought',njs:'NJS certified',notes:'Notes'};
 const fieldName=(k,p)=>k==='part'&&isTool(p)?'Tool':FIELD_NAMES[k];
 const SWITCH='switch'in HTMLInputElement.prototype;
 function partInfo(p){
   const v={part:p.part,group:p.group,brand:p.brand,model:p.model,paid:p.paid==null?'':money(p.paid),price:p.price==null?'':money(p.price),...isTool(p)?{}:{build:p.build||'Not installed'},condition:p.condition,year:p.year,...isTool(p)?{}:{njs:!!p.njs},notes:p.notes};
-  return`<button class="pic" data-f="photo">${p.photo?`<img src="${p.photo}" alt="${esc(p.part+' '+name(p))}">`:`<span class="thumb">${icon(GROUP_ICONS[p.group]||'tools')}</span>`}<span>${p.photo?'Edit photo':'Add photo'}</span></button><h2>${esc(p.part)}</h2><p>${esc(name(p))}${badge(p)}</p>
+  return`<button class="pic" data-f="photo">${p.photo?`<img src="${p.photo}" alt="${esc(p.part+' '+name(p))}">`:`<span class="thumb">${icon(GROUP_ICONS[p.group]||'tools')}</span>`}<span>Edit photo</span></button><h2>${esc(p.part)}</h2><p>${esc(name(p))}${badge(p)}</p>
   <div class="info">${Object.entries(v).map(([k,x])=>k==='njs'?`<label><span>${fieldName(k,p)}</span><input type="checkbox" switch${SWITCH?'':' class="drawn"'}${x?' checked':''}></label>`:`<button data-f="${k}"><span>${fieldName(k,p)}</span><span${x?'':' class="none"'}>${esc(x||'Add')}</span></button>`).join('')}</div>`;
 }
 /* A sheet for one field: the form as always, with only this field to see. Below it are the choices, if there are any. */
@@ -232,12 +242,13 @@ const hasPicks=()=>only&&(isSelect(input())||input().dataset.list);
 $('form').addEventListener('input',e=>{if(e.target.dataset.list&&$('partDialog').dataset.only){typed=true;picks()}});
 $('form').addEventListener('change',e=>{
   if(!$('partDialog').dataset.only)return;
-  $('partTitle').textContent=fieldName(only,editedPart);if(!e.isTrusted&&only!=='photo'&&hasPicks())picks(); // not when the field is only left: the tap that did it needs its button
+  $('partTitle').textContent=fieldName(only,editedPart);if(!e.isTrusted&&hasPicks())picks(); // not when the field is only left: the tap that did it needs its button
 });
 function editField(p,k){
+  if(k==='photo')return photoSheet(p);
   const d=$('partDialog');dialog(p);only=k;typed=false;d.dataset.only=k;$('partTitle').textContent=fieldName(k,p);$('deletePart').hidden=true;
-  const f=k==='photo'?$('photoField'):input().closest('.field');for(const e of d.querySelectorAll('.field'))e.classList.toggle('one',e===f);
-  if(k!=='photo'&&hasPicks())picks();else $('picks').hidden=true;
+  const f=input().closest('.field');for(const e of d.querySelectorAll('.field'))e.classList.toggle('one',e===f);
+  if(hasPicks())picks();else $('picks').hidden=true;
 }
 // The switch works right in the line. The page is not drawn again for it, that would cut off the movement of the switch.
 for(const i of['columns','detail'])$(i).addEventListener('change',e=>{
@@ -352,14 +363,82 @@ drawFacets=html=>{
   };
   merge($('facets'),t.content);
 };
-// The photo has one button, its commands are in a menu
+// The photo has one button, its commands are in a sheet
 $('photoField').querySelector('.photoTools').insertAdjacentHTML('afterbegin','<button type="button" id="photoMenu" aria-haspopup="menu"></button>');
 new MutationObserver(()=>photoLabel()).observe($('photoRemove'),{attributes:true,attributeFilter:['hidden']});
 const photoLabel=()=>{$('photoMenu').textContent=$('photoRemove').hidden?'Add photo':'Edit photo'};photoLabel();
-$('photoMenu').onclick=$('photoPreview').onclick=()=>{
-  const r=$('photoMenu').getBoundingClientRect(),I=(i,label,id,red)=>[i,label,()=>$(id).click(),red],has=!$('photoRemove').hidden;
-  showMenu([I('search','Find image online','photoSearch'),I('photo',has?'Choose another photo':'Choose photo','photoChoose'),...$('photoPaste').hidden?[]:[I('paste','Paste photo','photoPaste')],...has?[I('trash','Remove photo','photoRemove',true)]:[]],{center:r.left+r.width/2,y:r.bottom+8});
+$('photoMenu').onclick=$('photoPreview').onclick=()=>photoSheet();
+
+/* ---------- Photo: a menu from below and the image search ---------- */
+// photoOf: the part that gets the photo at once. Without it the photo goes into the open form.
+let photoOf=null;
+function photoSheet(p=null){
+  photoOf=p?.id??null;const has=p?p.photo:photo,sign=GROUP_ICONS[p?p.group:$('f-group').value]||'tools';
+  $('photoNow').innerHTML=has?`<img src="${has}" alt="">`:icon(sign);$('photoNow').classList.toggle('photo',!!has);
+  $('photoSheet').querySelector('[data-p=remove]').hidden=!has;$('photoError').hidden=true;$('photoSheet').showModal();
+}
+function setPhoto(url){
+  if(!photoOf){photo=url;photoJob++;showPhoto();hint('');$('form').dispatchEvent(new Event('change'));return}
+  const id=photoOf,set=u=>update(d=>{const q=d.parts.find(x=>x.id===id);if(q)q.photo=u}),old=data.parts.find(x=>x.id===id)?.photo||'';
+  set(url);if(old)notify(url?'Photo changed':'Photo removed','Undo',()=>set(old),5000);
+}
+$('photoSheet').onclick=e=>{
+  const a=e.target.closest('[data-p]')?.dataset.p;
+  if(a==='close')$('photoSheet').close();
+  if(a==='take')$('photoCamera').click();
+  if(a==='choose')$('photoPick').click();
+  if(a==='remove'){$('photoSheet').close();setPhoto('')}
+  if(a==='web'){$('photoSheet').close();webSearch()}
 };
+// A tap beside the sheet closes it
+for(const i of['photoSheet','webDialog'])$(i).addEventListener('click',e=>{const r=$(i).getBoundingClientRect();if(e.target===$(i)&&(e.clientY<r.top||e.clientY>r.bottom||e.clientX<r.left||e.clientX>r.right))$(i).close()});
+for(const i of['photoCamera','photoPick'])$(i).onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const url=await readPhoto(f);if($('photoSheet').open){$('photoSheet').close();setPhoto(url)}}catch{$('photoError').hidden=false}
+};
+// Google and the like do not let other pages search them. These bike shops have a public product search (Shopify Storefront API) that every page may use.
+const SHOPS=['www.retro-gression.com','www.rivbike.com','dismountbikeshop.com'];
+const SHOP_QUERY='query($q:String!){search(query:$q,first:30,types:PRODUCT){nodes{...on Product{title vendor images(first:3){nodes{thumb:url(transform:{maxWidth:300}) full:url(transform:{maxWidth:1000})}}}}}}';
+const askShop=(shop,q,signal)=>fetch(`https://${shop}/api/2026-01/graphql.json`,{method:'POST',signal,credentials:'omit',referrerPolicy:'no-referrer',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:SHOP_QUERY,variables:{q}})})
+  .then(r=>{if(!r.ok)throw 0;return r.json()}).then(r=>r.data.search.nodes);
+let webTimer=0,webStop=null,found=[],webJob=0;
+const webText=t=>{$('webText').textContent=t;$('webText').hidden=!t};
+function webSearch(){
+  const p=data.parts.find(x=>x.id===photoOf);
+  $('w-search').value=(p?[p.brand,p.model,p.part]:['brand','model','part'].map(k=>$('f-'+k).value)).map(x=>x.trim()).filter(Boolean).join(' ');
+  $('webDialog').showModal();$('webDialog').scrollTop=0;findImages();
+}
+async function findImages(){
+  clearTimeout(webTimer);webStop?.abort();webJob++;found=[];
+  const q=$('w-search').value.trim(),stop=webStop=new AbortController,late=setTimeout(()=>stop.abort(),12000);
+  $('webGoogle').href='https://www.google.com/search?udm=2&q='+encodeURIComponent(q);$('webMore').hidden=!q;
+  webText('');$('webList').innerHTML=q?'<i></i>'.repeat(20):'';if(!q)return clearTimeout(late);
+  const answers=await Promise.allSettled(SHOPS.map(s=>askShop(s,q,stop.signal)));clearTimeout(late);
+  if(stop!==webStop)return; // there is a newer search
+  // The best matches first: by the number of words of the search that are in the name of the product
+  const words=q.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(w=>w.length>1),seen=new Set;
+  const all=answers.flatMap(a=>a.value||[]).map(n=>{const t=(n.title+' '+n.vendor).toLowerCase();return{n,hits:words.filter(w=>t.includes(w)).length}}).sort((a,b)=>b.hits-a.hits),best=all[0]?.hits||0;
+  found=best?all.filter(a=>a.hits>=best/2).flatMap(({n,hits})=>n.images.nodes.slice(0,hits===best?3:1).map(i=>({...i,title:n.title}))).filter(i=>!seen.has(i.full)&&seen.add(i.full)).slice(0,80):[];
+  $('webList').innerHTML=found.map((i,k)=>`<button type="button" data-k="${k}" aria-label="${esc(i.title)}"><img src="${esc(i.thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer"></button>`).join('');
+  if(!found.length)webText(answers.every(a=>a.status==='rejected')?'The search can’t be reached. Please check your connection.':'No images found. Try fewer words, or search on Google.');
+}
+$('w-search').addEventListener('input',()=>{clearTimeout(webTimer);webTimer=setTimeout(findImages,500)});
+$('webForm').onsubmit=e=>{e.preventDefault();$('w-search').blur();findImages()};
+$('webClose').onclick=()=>$('webDialog').close();
+$('webDialog').addEventListener('close',()=>{clearTimeout(webTimer);webStop?.abort();webStop=null;webJob++;$('webList').innerHTML=''});
+async function takeFromWeb(get,failed){
+  const job=++webJob;webText('');
+  try{const url=await readPhoto(await get());if(job===webJob){$('webDialog').close();setPhoto(url)}}
+  catch{if(job===webJob){webText(failed);$('webDialog').scrollTo({top:0,behavior:'smooth'})}}
+}
+$('webList').onclick=async e=>{
+  const b=e.target.closest('button');if(!b)return;
+  for(const x of $('webList').children)x.classList.toggle('chosen',x===b);
+  await takeFromWeb(()=>fetch(found[b.dataset.k].full,{credentials:'omit',referrerPolicy:'no-referrer'}).then(r=>{if(!r.ok)throw 0;return r.blob()}),'This image can’t be loaded. Please try another one.');
+  b.classList.remove('chosen');
+};
+$('webPaste').hidden=!navigator.clipboard?.read;
+$('webPaste').onclick=()=>takeFromWeb(async()=>{for(const i of await navigator.clipboard.read()){const t=i.types.find(t=>t.startsWith('image/'));if(t)return i.getType(t)}throw 0},'There is no image to paste. Copy one first.');
 function partMenu(row,at){
   const p=partOf(row);if(!p)return;
   const I=(i,label,a,red)=>[i,label,()=>act(a,p,at),red];
@@ -613,7 +692,7 @@ $('photoRemove').addEventListener('click',()=>$('form').dispatchEvent(new Event(
 for(const s of[...document.querySelectorAll('dialog'),$('filter')]){
   let from=null,on=false,dy=0,changed=false,seen=[],ended=0;
   const isDialog=s.tagName==='DIALOG',close=()=>isDialog?s.close():sheet(false);
-  for(const t of['input','change'])s.addEventListener(t,e=>{if(e.target.id!=='b-search'){changed=isDialog;s.classList.toggle('dirty',changed)}},true); // dirty: the tick stands out
+  for(const t of['input','change'])s.addEventListener(t,e=>{if(s.id!=='photoSheet'&&e.target.type!=='search'){changed=isDialog;s.classList.toggle('dirty',changed)}},true); // dirty: the tick stands out
   s.addEventListener('close',()=>{changed=false;setTimeout(()=>s.classList.toggle('dirty',changed),450);closeMenu();endAsk(true);s.style.overflow='';const b=s.querySelector('.buttons:last-child>.button:not(.filled)');if(b)b.style.visibility=''});
   s.addEventListener('click',e=>{if(asking&&!e.target.closest('#ask')){e.stopPropagation();endAsk()}}); // beside it: go on editing
   s.addEventListener('cancel',e=>{if(e.target!==s)return;if(asking){e.preventDefault();endAsk()}else if(changed){e.preventDefault();askDiscard(s,close)}}); // Escape

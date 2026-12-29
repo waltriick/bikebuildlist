@@ -537,13 +537,16 @@ $('photoPaste').onclick=async()=>{
 };
 const hint=t=>$('photoHint').textContent=t;
 let photoJob=0; // an image that arrives late must not end up in another part
+async function readPhoto(blob){
+  const b=await createImageBitmap(blob),s=Math.min(1,1000/Math.max(b.width,b.height)),c=document.createElement('canvas');
+  c.width=Math.max(1,Math.round(b.width*s));c.height=Math.max(1,Math.round(b.height*s));
+  const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(b,0,0,c.width,c.height);
+  return c.toDataURL('image/jpeg',.82);
+}
 async function loadPhoto(blob,job=++photoJob){
   try{
-    const b=await createImageBitmap(blob),s=Math.min(1,1000/Math.max(b.width,b.height)),c=document.createElement('canvas');
-    c.width=Math.max(1,Math.round(b.width*s));c.height=Math.max(1,Math.round(b.height*s));
-    const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(b,0,0,c.width,c.height);
-    if(job!==photoJob)return;
-    photo=c.toDataURL('image/jpeg',.82);showPhoto();hint('');$('form').dispatchEvent(new Event('change'));
+    const url=await readPhoto(blob);if(job!==photoJob)return;
+    photo=url;showPhoto();hint('');$('form').dispatchEvent(new Event('change'));
   }catch{if(job===photoJob)hint('This image can’t be read. Please use a JPG or PNG.')}
 }
 // Takes an image from the clipboard or from drag and drop. Returns false if there is none.
