@@ -12,7 +12,7 @@ const tabNow=()=>place||(view==='build'||view==='tools'?view:'parts');
 // Trial (see build.py): the app uses the whole display, and the page never scrolls. Only .app does, and the bar lies beside it, not in it:
 // a finger on its buttons does not stop the list, and a sheet can open while the list is still running.
 const FULL=root.classList.contains('full'),boxed=()=>FULL||wide(),pageY=()=>boxed()?APP_BOX.scrollTop:scrollY;
-if(FULL)APP_BOX.after($('navbar'));
+if(FULL)APP_BOX.after($('navbar'),$('tabs')); // also above the pages that slide over the list
 let ran=0;APP_BOX.addEventListener('scroll',()=>{ran=performance.now()},{passive:true});
 function toY(y){
   if(!boxed())return scrollTo(0,y);
