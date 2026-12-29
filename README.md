@@ -4,7 +4,7 @@ An overview of bike parts, builds and tools as an installable web app: https://w
 
 The parts are stored only in the browser of the device. They are not in this repository.
 
-Only "Search web" for a photo goes online: it sends the words in the search field to the public product search of three bike shops (`SHOPS` in `source/ios.js`).
+Only "Search web" for a photo goes online: it sends the words in the search field to the public product search of four bike shops (`SHOPS` and `BLUE_LUG` in `source/ios.js`).
 
 ## Files
 

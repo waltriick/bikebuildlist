@@ -427,11 +427,20 @@ for(const i of['photoCamera','photoPick'])$(i).onchange=async e=>{
   const f=e.target.files[0];e.target.value='';if(!f)return;
   try{const url=await readPhoto(f);if($('photoSheet').open){$('photoSheet').close();setPhoto(url)}}catch{$('photoError').hidden=false}
 };
-// Google and the like do not let other pages search them. These bike shops have a public product search (Shopify Storefront API) that every page may use.
+// Google and the like do not let other pages search them. These bike shops have a public product search that every page may use, most of them the Storefront API of Shopify.
 const SHOPS=['www.retro-gression.com','www.rivbike.com','dismountbikeshop.com'];
 const SHOP_QUERY='query($q:String!){search(query:$q,first:30,types:PRODUCT){nodes{...on Product{title vendor images(first:3){nodes{thumb:url(transform:{maxWidth:300}) full:url(transform:{maxWidth:1000})}}}}}}';
-const askShop=(shop,q,signal)=>fetch(`https://${shop}/api/2026-01/graphql.json`,{method:'POST',signal,credentials:'omit',referrerPolicy:'no-referrer',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:SHOP_QUERY,variables:{q}})})
-  .then(r=>{if(!r.ok)throw 0;return r.json()}).then(r=>r.data.search.nodes);
+const ask=(url,query,q,signal)=>fetch(url,{method:'POST',signal,credentials:'omit',referrerPolicy:'no-referrer',headers:{'Content-Type':'application/json'},body:JSON.stringify({query,variables:{q}})})
+  .then(r=>{if(!r.ok)throw 0;return r.json()}).then(r=>r.data);
+const askShop=(shop,q,signal)=>ask(`https://${shop}/api/2026-01/graphql.json`,SHOP_QUERY,q,signal).then(d=>d.search.nodes);
+// Blue Lug uses another system (Magento). It finds only what contains every word, so it is also asked without the last one, usually the kind of part.
+// It names its images on store.bluelug.com. The same ones are on the address of the search, which lets other pages read them.
+const BLUE_LUG='https://global.bluelug.com',BLUE_QUERY='query($q:String!){products(search:$q,pageSize:30){items{name image{url} media_gallery{url}}}}';
+async function askBlueLug(q,signal){
+  const words=q.split(/\s+/),asked=await Promise.allSettled([q,...words.length>2?[words.slice(0,-1).join(' ')]:[]].map(q=>ask(BLUE_LUG+'/graphql',BLUE_QUERY,q,signal).then(d=>d.products.items)));
+  if(asked.every(a=>a.status==='rejected'))throw 0;
+  return asked.flatMap(a=>a.value||[]).map(p=>({title:p.name.replaceAll('*',''),vendor:'',images:{nodes:[...new Set([p.image,...p.media_gallery||[]].filter(i=>i?.url).map(i=>BLUE_LUG+new URL(i.url).pathname))].map(u=>({thumb:u,full:u}))}}));
+}
 let webTimer=0,webStop=null,found=[],webJob=0;
 const webText=t=>{$('webText').textContent=t;$('webText').hidden=!t};
 function webSearch(){
@@ -444,11 +453,11 @@ async function findImages(){
   const q=$('w-search').value.trim(),stop=webStop=new AbortController,late=setTimeout(()=>stop.abort(),12000);
   $('webGoogle').href='https://www.google.com/search?udm=2&q='+encodeURIComponent(q);$('webGoogle').hidden=!q;
   webText('');$('webList').innerHTML=q?'<i></i>'.repeat(20):'';if(!q)return clearTimeout(late);
-  const answers=await Promise.allSettled(SHOPS.map(s=>askShop(s,q,stop.signal)));clearTimeout(late);
+  const answers=await Promise.allSettled([...SHOPS.map(s=>askShop(s,q,stop.signal)),askBlueLug(q,stop.signal)]);clearTimeout(late);
   if(stop!==webStop)return; // there is a newer search
-  // The best matches first: by the number of words of the search that are in the name of the product
+  // The best matches first: by the number of words of the search that are in the name of the product, then the first of every shop, the second of every shop …
   const words=q.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(w=>w.length>1),seen=new Set;
-  const all=answers.flatMap(a=>a.value||[]).map(n=>{const t=(n.title+' '+n.vendor).toLowerCase();return{n,hits:words.filter(w=>t.includes(w)).length}}).sort((a,b)=>b.hits-a.hits),best=all[0]?.hits||0;
+  const all=answers.flatMap(a=>(a.value||[]).map((n,at)=>({n,at}))).map(({n,at})=>{const t=(n.title+' '+n.vendor).toLowerCase();return{n,at,hits:words.filter(w=>t.includes(w)).length}}).sort((a,b)=>b.hits-a.hits||a.at-b.at),best=all[0]?.hits||0;
   found=best?all.filter(a=>a.hits>=best/2).flatMap(({n,hits})=>n.images.nodes.slice(0,hits===best?3:1).map(i=>({...i,title:n.title}))).filter(i=>!seen.has(i.full)&&seen.add(i.full)).slice(0,80):[];
   $('webList').innerHTML=found.map((i,k)=>`<button type="button" data-k="${k}" aria-label="${esc(i.title)}"><img src="${esc(i.thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer"></button>`).join('');
   if(!found.length)webText(answers.every(a=>a.status==='rejected')?'The search can’t be reached. Please check your connection.':'No images found. Try fewer words, or search on Google.');
