@@ -196,7 +196,6 @@ input,select,textarea{font-size:16px} /* smaller text makes iOS zoom in */
   & .info label{grid-template-columns:minmax(0,1fr) auto;padding-block:8px}
   & .info button:active{background:var(--press)}
   & .info button>:nth-child(2){color:var(--dim);text-align:right;white-space:pre-line;overflow-wrap:anywhere}& .info .none{opacity:.75}
-  & .info [data-f=notes]>:nth-child(2):not(.none){grid-area:2/1/3/3;text-align:left}& .info [data-f=notes]:not(:has(.none)){row-gap:4px}& .info [data-f=notes]:not(:has(.none))::after{grid-area:1/3}
   & #detail{--bg:light-dark(#f2f2f7,#000);--fill:light-dark(#fff,#1c1c1e);background:var(--bg)}
   &[data-tab=settings]{& :is(main,#searchBox){display:none}& #theme{display:flex;margin:10px 16px 20px}& #file{display:block;padding:0 16px;border:0}& #trashRow{display:block;margin:0 16px 20px}}
   & :is(#file button:not(#save,[hidden]),#openTrash){display:flex;align-items:center;gap:10px;width:100%;min-height:50px;padding:0 18px 0 14px;color:var(--ink);background:linear-gradient(var(--line),var(--line)) 50% 0/calc(100% - 28px) .5px no-repeat var(--fill)} /* the lines end as far from the edge as they begin */
