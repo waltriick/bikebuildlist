@@ -10,6 +10,7 @@ Only "Search web" for a photo goes online: it sends the words in the search fiel
 
 | File | What it is |
 |---|---|
+| `lists.txt` | the groups, parts, brands and models the app suggests. Can be changed on GitHub at any time, without a build |
 | `base.css` | what computer and app have in common |
 | `web.css` | the reduced look on a computer |
 | `ios.css` | the Apple look on phones and tablets |

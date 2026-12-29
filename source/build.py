@@ -4,6 +4,9 @@ import hashlib, json, pathlib
 src = pathlib.Path(__file__).resolve().parent
 app = src.parent
 html = (src/'template.html').read_text('utf-8').replace('%%XLSX%%', (src/'xlsx.mini.min.js').read_text('utf-8'))
+# The page brings a copy of the lists along for the very first start. After that it loads lists.txt itself.
+assert html.count('%%LISTS%%') == 1
+html = html.replace('%%LISTS%%', json.dumps((app/'lists.txt').read_text('utf-8'), ensure_ascii=False).replace('<', '\\u003c'))
 # The browser tab shows only the letters, black or white to suit the browser. Safari takes the PNG if it can't use the SVG.
 assert html.count('</title>\n') == 1
 tab_icon = lambda png, svg: f'</title>\n<link rel="icon" type="image/png" sizes="64x64" href="{png}">\n<link rel="icon" type="image/svg+xml" sizes="any" href="{svg}">\n'

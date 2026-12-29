@@ -1,0 +1,102 @@
+# The parts, tools, brands and models that BikeBuildList suggests.
+# Change this file on GitHub (pencil at the top right, then "Commit changes"). Every device takes it over
+# by itself within a few minutes. Nothing has to be built. This file is public.
+#
+# One line for each group or brand:   Name: entry, entry, entry
+# The order of the groups and parts is also the order in the app.
+# Keep the groups "Frame", "Accessories" and "General tools", the app needs them.
+# Lines that start with # are notes.
+
+[Parts]
+Frame: Frame, Fork, Headset, Rear shock
+Drivetrain: Crankset, Bottom bracket, Chainring, Cassette, Sprocket, Chain, Rear derailleur, Front derailleur, Shifters, Pedals, Toe clips, Straps
+Wheels: Wheelset, Front wheel, Rear wheel, Hub, Rim, Tire, Inner tube, Axle
+Brakes: Brake, Brake levers, Brake lever clamp, Brake rotor, Brake pads, Brake cable
+Cockpit and seat: Handlebar, Stem, Bar tape, Grips, Bar ends, Saddle, Seatpost, Seat clamp
+Accessories: Bottle cage, Light, Mudguard, Rack, Computer, Lock
+
+[Tools]
+General tools: Multi-tool, Hex keys, Torque wrench, Screwdriver, Cable cutter, Repair stand, Grease
+Drivetrain tools: Chain tool, Chain checker, Chain whip, Cassette tool, Bottom bracket tool, Crank puller, Pedal wrench
+Wheel tools: Floor pump, Mini pump, Tire levers, Pressure gauge, Spoke wrench, Truing stand
+
+# A brand can stand alone or with its models. The models are suggested as soon as the brand is chosen.
+[Brands]
+3T
+Absolute Black
+Bianchi
+Bontrager
+Brooks
+Campagnolo
+Cannondale
+Canyon
+Cervélo
+Chris King
+Cinelli
+Colnago
+Columbus
+Continental
+Crankbrothers
+Deda
+DT Swiss
+Easton
+Elite
+Enve
+Ergon
+Fizik
+Fox
+FSA
+Fulcrum
+Garmin
+Giant
+Hope
+Hunt
+KMC
+Lezyne
+Lizard Skins
+Look
+Magura
+Mavic
+Maxxis
+Miche
+Michelin
+Newmen
+Nitto: B123, Jaguar, Pearl
+Panaracer
+Paul Components
+Pirelli
+PRO
+Race Face
+Ritchey
+Rock Shox
+RockShox
+Rotor
+Schwalbe
+Selle Italia
+Selle Royal
+Selle San Marco
+Shimano
+SKS
+Specialized
+SQlab
+SRAM
+Sugino
+Supacaz
+Surly
+Syntace
+Tacx
+Tektro
+Thomson
+Time
+Trek
+TRP
+Truvativ
+Tubus
+Tune
+Velo Orange
+Vittoria
+Wahoo
+White Industries
+Wolf Tooth
+WTB
+Zipp

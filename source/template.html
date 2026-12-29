@@ -92,29 +92,35 @@
 const $=i=>document.getElementById(i);
 const str=v=>v==null?'':String(v);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-// Groups and the parts in them. Extend both here.
-const GROUPS={
- 'Frame':['Frame','Fork','Headset','Rear shock'],
- 'Drivetrain':['Crankset','Bottom bracket','Chainring','Cassette','Sprocket','Chain','Rear derailleur','Front derailleur','Shifters','Pedals','Toe clips','Straps'],
- 'Wheels':['Wheelset','Front wheel','Rear wheel','Hub','Rim','Tire','Inner tube','Axle'],
- 'Brakes':['Brake','Brake levers','Brake lever clamp','Brake rotor','Brake pads','Brake cable'],
- 'Cockpit and seat':['Handlebar','Stem','Bar tape','Grips','Bar ends','Saddle','Seatpost','Seat clamp'],
- 'Accessories':['Bottle cage','Light','Mudguard','Rack','Computer','Lock'],
- 'General tools':['Multi-tool','Hex keys','Torque wrench','Screwdriver','Cable cutter','Repair stand','Grease'],
- 'Drivetrain tools':['Chain tool','Chain checker','Chain whip','Cassette tool','Bottom bracket tool','Crank puller','Pedal wrench'],
- 'Wheel tools':['Floor pump','Mini pump','Tire levers','Pressure gauge','Spoke wrench','Truing stand']};
-const TOOL_GROUPS=['General tools','Drivetrain tools','Wheel tools'];
+// Groups with their parts, brands and models come from lists.txt. Until the device has loaded that file once, the copy from the last build counts.
+const GROUPS={},TOOL_GROUPS=[],MODELS=new Map(),CANONICAL=new Map();
+let BRANDS=[],listsText='';
+function useLists(text){
+  const r={parts:{},tools:{},brands:{}};let s;
+  for(const l of text.split(/\r?\n/)){
+    const z=l.trim(),h=/^\[\s*(\w+)\s*\]$/.exec(z);if(!z||z[0]==='#')continue;
+    if(h){s=r[h[1].toLowerCase()];continue}
+    const i=z.indexOf(':'),n=(i<0?z:z.slice(0,i)).trim();
+    if(s&&n)s[n]=[...s[n]||[],...i<0?[]:z.slice(i+1).split(',').map(x=>x.trim()).filter(Boolean)];
+  }
+  if(!r.parts.Frame||!r.parts.Accessories||!r.tools['General tools'])return false; // not a complete list
+  for(const g in GROUPS)delete GROUPS[g];Object.assign(GROUPS,r.parts,r.tools);
+  TOOL_GROUPS.splice(0,Infinity,...Object.keys(r.tools));
+  BRANDS=Object.keys(r.brands);MODELS.clear();for(const b of BRANDS)MODELS.set(b.toLowerCase(),r.brands[b]);
+  CANONICAL.clear();for(const t of Object.values(GROUPS).flat())CANONICAL.set(t.toLowerCase(),t);
+  listsText=text;return true;
+}
+if(!useLists(localStorage.bikebuildlistLists||''))useLists(%%LISTS%%);
 const isTool=p=>TOOL_GROUPS.includes(p.group);
 // Keywords (German and English) for the import; specific ones first
 const KEYWORDS=[['Chain checker','kettenlehre|kettenverschlei|chain checker'],['Chain tool','kettenniet|chain (tool|breaker)'],['Chain whip','kettenpeitsche|chain whip'],['Cassette tool','kassettenabzieher|kassettenwerk|cassette (tool|remover)'],['Bottom bracket tool','(innenlager|tretlager)(schl|werk|abz)|bottom bracket (tool|wrench)|bb tool'],['Crank puller','kurbelabzieher|crank (puller|extractor)'],['Pedal wrench','pedalschl|pedal wrench'],['Torque wrench','drehmoment|torque'],['Hex keys','inbus|innensechskant|hex key|allen key'],['Multi-tool','multi-?tool'],['Screwdriver','schraubendreher|schraubenzieher|screwdriver'],['Cable cutter','(kabel|zug|seil)(schneider|zange)|cable cutter'],['Repair stand','montagest|repair stand'],['Grease','montagepaste|schmierfett|grease'],['Mini pump','minipumpe|mini pump'],['Floor pump','standpumpe|pumpe|floor pump'],['Tire levers','reifenheber|(tyre|tire) lever'],['Pressure gauge','luftdruck|pressure gauge'],['Spoke wrench','speichenschl|nippelspanner|spoke (wrench|key)'],['Truing stand','zentrierst|truing'],['Brake lever clamp','(bremshebel|brake lever).*(klemme|schelle|clamp)'],['Brake cable','bremszug|brake cable'],['Brake rotor','bremsscheibe|rotor'],['Brake pads','bremsbel|brake pad'],['Brake levers','bremshebel|brake lever'],['Shifters','schalthebel|shifter|sti\\b|schaltbrems|trigger'],['Brake','brems|brake|caliper'],['Chainring','kettenbl|chainring'],['Cassette','kassette|cassette'],['Sprocket','ritzel|sprocket|\\bcog\\b'],['Crankset','kurbel|crank'],['Bottom bracket','innenlager|tretlager|bottom bracket'],['Rear derailleur','schaltwerk|rear derailleur|schaltauge'],['Front derailleur','umwerfer|front derailleur'],['Pedals','pedal'],['Chain','kette|chain'],['Bar tape','lenkerband|bar ?tape'],['Handlebar','lenker|handlebar'],['Stem','vorbau|\\bstem\\b'],['Seat clamp','klemme|clamp'],['Seatpost','stütze|seatpost'],['Saddle','sattel|saddle'],['Grips','griff|grip'],['Headset','steuersatz|headset'],['Rear shock','dämpfer|shock'],['Fork','gabel|\\bfork\\b'],['Wheelset','laufrad|wheelset'],['Front wheel','vorderrad|front wheel'],['Rear wheel','hinterrad|rear wheel'],['Hub','nabe|\\bhub\\b'],['Rim','felge|\\brim\\b'],['Tire','reifen|mantel|tire|tyre'],['Inner tube','schlauch|tubes?\\b'],['Bottle cage','flaschenh|bottle cage'],['Light','licht|lampe|\\blight\\b'],['Mudguard','schutzblech|mudguard|fender'],['Rack','träger|\\brack\\b'],['Computer','computer|garmin|wahoo'],['Lock','schloss|\\block\\b'],['Frame','rahmen|frame']].map(([t,r])=>[t,new RegExp(r,'i')]);
-const BRANDS='Shimano,SRAM,Campagnolo,Continental,Schwalbe,Vittoria,Pirelli,Michelin,DT Swiss,Mavic,Fulcrum,Zipp,Hope,Chris King,Fox,RockShox,Rock Shox,Ritchey,Thomson,Brooks,Fizik,Selle Italia,Selle San Marco,Selle Royal,Ergon,SQlab,Deda,Cinelli,3T,FSA,Easton,Race Face,Truvativ,Sugino,Miche,KMC,Look,Time,Crankbrothers,Magura,Tektro,TRP,Specialized,Trek,Canyon,Cannondale,Giant,Cervélo,Colnago,Bianchi,Surly,Columbus,Nitto,Velo Orange,White Industries,Paul Components,Rotor,Hunt,Newmen,Syntace,Tune,Bontrager,PRO,Lezyne,Garmin,Wahoo,Tubus,SKS,Lizard Skins,Supacaz,Panaracer,WTB,Maxxis,Enve,Wolf Tooth,Absolute Black,Elite,Tacx'.split(',');
 // German names in Excel sheets
 const GERMAN=new Map(Object.entries({'ritzel':'Sprocket','bremszug':'Brake cable','bremshebelschelle':'Brake lever clamp','achse':'Axle','lenkerendstopfen':'Bar ends','tyre':'Tire','tyre levers':'Tire levers','kettennieter':'Chain tool','kettennietdrücker':'Chain tool','kettenlehre':'Chain checker','kettenverschleißlehre':'Chain checker','kettenpeitsche':'Chain whip','kassettenabzieher':'Cassette tool','innenlagerschlüssel':'Bottom bracket tool','tretlagerschlüssel':'Bottom bracket tool','innenlagerwerkzeug':'Bottom bracket tool','kurbelabzieher':'Crank puller','pedalschlüssel':'Pedal wrench','drehmomentschlüssel':'Torque wrench','inbusschlüssel':'Hex keys','inbus':'Hex keys','multitool':'Multi-tool','schraubendreher':'Screwdriver','schraubenzieher':'Screwdriver','kabelschneider':'Cable cutter','seilschneider':'Cable cutter','montageständer':'Repair stand','fett':'Grease','minipumpe':'Mini pump','standpumpe':'Floor pump','reifenheber':'Tire levers','luftdruckprüfer':'Pressure gauge','speichenschlüssel':'Spoke wrench','nippelspanner':'Spoke wrench','zentrierständer':'Truing stand','rahmen':'Frame','gabel':'Fork','steuersatz':'Headset','dämpfer':'Rear shock','kurbel':'Crankset','innenlager':'Bottom bracket','kettenblatt':'Chainring','kassette':'Cassette','kette':'Chain','schaltwerk':'Rear derailleur','umwerfer':'Front derailleur','schalthebel':'Shifters','pedale':'Pedals','laufradsatz':'Wheelset','vorderrad':'Front wheel','hinterrad':'Rear wheel','nabe':'Hub','felge':'Rim','reifen':'Tire','schlauch':'Inner tube','bremse':'Brake','bremshebel':'Brake levers','bremsscheibe':'Brake rotor','bremsbeläge':'Brake pads','lenker':'Handlebar','vorbau':'Stem','lenkerband':'Bar tape','griffe':'Grips','sattel':'Saddle','sattelstütze':'Seatpost','sattelklemme':'Seat clamp','flaschenhalter':'Bottle cage','licht':'Light','schutzblech':'Mudguard','gepäckträger':'Rack','schloss':'Lock','sonstiges':'Other','teil':'Part','antrieb':'Drivetrain','laufräder':'Wheels','bremsen':'Brakes','cockpit und sitz':'Cockpit and seat','zubehör':'Accessories','neu':'New','sehr gut':'Very good','gut':'Good','gebraucht':'Used'}));
 // Always spell the same part the same way, e.g. “brake pads” and “Brake Pads”
-const CANONICAL=new Map(Object.values(GROUPS).flat().map(t=>[t.toLowerCase(),t]));
 const en=v=>{v=str(v).trim();const k=v.toLowerCase();return GERMAN.get(k)||CANONICAL.get(k)||v};
 const typeFrom=s=>{for(const[t,r]of KEYWORDS)if(r.test(s))return t;return''};
-const groupOf=t=>{const k=t.trim().toLowerCase();for(const g in GROUPS)if(GROUPS[g].some(x=>x.toLowerCase()===k))return g;const s=typeFrom(t);return s?groupOf(s):/werkzeug|schlüssel|abzieher|\btools?\b/i.test(t)?'General tools':'Accessories'};
+const groupWith=t=>Object.keys(GROUPS).find(g=>GROUPS[g].some(x=>x.toLowerCase()===t.trim().toLowerCase()));
+const groupOf=t=>groupWith(t)||groupWith(typeFrom(t))||(/werkzeug|schlüssel|abzieher|\btools?\b/i.test(t)?'General tools':'Accessories');
 const toNumber=v=>{if(typeof v==='number')return isFinite(v)?v:null;let s=String(v??'').replace(/[^\d.,-]/g,'').replace(/[,.]-+$/,'');if(!/\d/.test(s))return null;const k=s.lastIndexOf(','),p=s.lastIndexOf('.');if(k>=0&&p>=0)s=k>p?s.replace(/\./g,'').replace(',','.'):s.replace(/,/g,'');else if(k>=0)s=/^-?\d{1,3}(,\d{3})+$/.test(s)?s.replace(/,/g,''):s.replace(',','.');else if(/^-?\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');const n=Number(s);return isFinite(n)?n:null};
 const money=n=>n==null?'–':(n<0?'-':'')+'€'+Math.abs(n).toLocaleString('en-GB',Number.isInteger(n)?{maximumFractionDigits:0}:{minimumFractionDigits:2,maximumFractionDigits:2});
 const fieldNumber=n=>n==null?'':String(n);
@@ -351,7 +357,24 @@ let mt;
 function notify(t,button,fn,ms=8000){const[s,b]=$('toast').children;s.textContent=t;b.hidden=!button;b.textContent=button||'';b.onclick=()=>{$('toast').hidden=true;fn()};$('toast').hidden=false;clearTimeout(mt);mt=setTimeout(()=>$('toast').hidden=true,ms)}
 
 /* ---------- Edit a part ---------- */
-$('f-group').innerHTML=Object.keys(GROUPS).map(g=>`<option>${g}</option>`).join('');
+const groupOptions=()=>{$('f-group').innerHTML=Object.keys(GROUPS).map(g=>`<option>${esc(g)}</option>`).join('')};
+groupOptions();
+// Looks for a newer lists.txt. It is not taken over while a window is open, but the next time.
+async function loadLists(){
+  try{const a=await fetch('lists.txt',{cache:'no-cache'});if(!a.ok)return;const t=await a.text();
+    if(t===listsText||document.querySelector('dialog[open]')||!useLists(t))return;
+    localStorage.bikebuildlistLists=t;groupOptions();
+    if(data){for(const p of data.parts)if(!(p.group in GROUPS))p.group=groupOf(p.part);render()}
+  }catch{}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadLists()});
+// The models of the chosen brand. Without any, the field is a plain text field.
+function showModels(){
+  const e=$('f-model');SUGGEST.model=unique(MODELS.get($('f-brand').value.trim().toLowerCase())||[]);
+  if(SUGGEST.model.length){e.dataset.list='model';for(const[k,v]of Object.entries({role:'combobox','aria-autocomplete':'list','aria-expanded':'false','aria-controls':'options'}))e.setAttribute(k,v)}
+  else{delete e.dataset.list;for(const k of['role','aria-autocomplete','aria-expanded','aria-controls'])e.removeAttribute(k)}
+}
+$('f-brand').oninput=$('f-brand').onchange=showModels;
 const badge=p=>p.njs?'&nbsp;<svg class="njs" role="img" aria-label="NJS certified" viewBox="16 16 288 288" fill="currentColor"><use href="icons/njs.svg#i"/></svg>':'';
 const TEXT_FIELDS=['part','group','brand','model','build','condition','year','notes'];
 let editedPart=null,photo='';
@@ -424,7 +447,7 @@ function dialog(p,part='',group='Frame'){
   photo=v.photo||'';photoJob++;showPhoto();hint(photo?'':HINT);
   updateKind();
   SUGGEST.brand=unique([...BRANDS,...data.parts.map(x=>x.brand)]);
-  SUGGEST.build=unique(data.builds.map(x=>x.name));
+  SUGGEST.build=unique(data.builds.map(x=>x.name));showModels();
   $('partDialog').showModal();$('partDialog').scrollTop=0;
   if(TOUCH)$('partTitle').focus();else $(part?'f-brand':'f-part').focus(); // on touch the keyboard waits for a tap
 }
@@ -597,7 +620,7 @@ $('importOk').onclick=async()=>{
 $('csv').onclick=()=>{const q=v=>{v=str(v);if(/^[=+@-]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'},K=['part','group','brand','model','build','condition','year','paid','price','notes'];
   download('\ufeff'+['Part;Group;Brand;Model;Build;Condition;Year;Paid;Price;Notes;NJS',...data.parts.map(p=>K.map(k=>k==='paid'||k==='price'?fieldNumber(p[k]).replace('.',','):q(p[k])).join(';')+(p.njs?';"yes"':';""'))].join('\r\n'),'text/csv','bikebuildlist.csv')};
 /*%%IOS_JS%%*/
-init();
+init();loadLists();
 }
 </script>
 </body>
