@@ -10,7 +10,8 @@ let lockedAt=null,place=null,pick={type:'all'},selected=null,lastBuild='',lastPa
 const FILTERS={build:p=>p.build===pick.value,group:p=>p.group===pick.value};
 const tabNow=()=>place||(view==='build'||view==='tools'?view:'parts');
 const box=()=>wide()?APP_BOX:document.scrollingElement;
-const trash=()=>data.trash||[];
+const trash=()=>[...data.trash||[],...data.trashBuilds||[]]; // parts and builds
+const isBuild=x=>!('part'in x);
 // Phone: "Builds" lists the builds, a tap opens one. The trash and an open build are one level deeper and have a back button.
 // A tap on a part opens its page, from a build that is the second level. On a wide screen the part is shown beside the list instead.
 let listY=0,part=null,partY=0,paused=null; // part: id of the open one, paused: the search it was found with
@@ -118,8 +119,9 @@ function thumb(p,sign=GROUP_ICONS[p.group]||'tools'){
   if(p.photo&&t?.photo!==p.photo){thumbs.set(p.id,t={photo:p.photo});thumbJob=thumbJob.then(()=>makeThumb(p))}
   return`<span class="thumb${t?.src?' photo':''}" data-of="${esc(p.id)}" aria-hidden="true">${t?.src?`<img src="${t.src}" alt="">`:icon(sign)}</span>`;
 }
+const deletedOn=p=>p.trashedAt&&'Deleted '+new Date(p.trashedAt).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
 const rowOf=(p,attr)=>{
-  const info=[attr==='data-trash'&&p.trashedAt&&'Deleted '+new Date(p.trashedAt).toLocaleDateString('en-GB',{day:'numeric',month:'short'}),view==='brand'&&p.group,!isTool(p)&&view!=='build'&&pick.type!=='build'&&(p.build||'Not installed'),p.condition,p.year,p.notes].filter(Boolean).join(' · ');
+  const info=[attr==='data-trash'&&deletedOn(p),view==='brand'&&p.group,!isTool(p)&&view!=='build'&&pick.type!=='build'&&(p.build||'Not installed'),p.condition,p.year,p.notes].filter(Boolean).join(' · ');
   return`<button class="row" ${attr}="${esc(p.id)}"><span>${esc(p.part)}</span><span>${esc(name(p)||'–')}${badge(p)}</span><span>${esc(info)}</span><span>${p.price==null?'':money(p.price)}</span>${thumb(p)}</button>`;
 };
 rowHtml=p=>p?rowOf(p,'data-id'):`<span class="thumb" aria-hidden="true">${icon('add')}</span>`;
@@ -130,6 +132,7 @@ function buildRows(){
     .filter(({b,parts})=>{const t=[b.name,b.notes,...parts.map(p=>p.part+' '+name(p))].join(' ').toLowerCase();return w.every(x=>t.includes(x))});
 }
 const buildRow=({b,parts})=>`<button class="row" data-open="${esc(b.name)}"><span>${esc(b.name)}</span><span>${parts.length?plural(parts.length):'No parts yet'}</span><span>${esc(b.notes)}</span><span>${parts.length?money(sum(parts,'price')):''}</span>${thumb(b.photo?{id:'build '+b.name,photo:b.photo}:parts.find(p=>p.part==='Frame'&&p.photo)||{id:''},'build')}</button>`;
+const trashedBuildRow=b=>`<button class="row" data-trash="${esc(b.id)}"><span>${esc(b.name)}</span><span>Build</span><span>${esc([deletedOn(b),b.parts.length&&plural(b.parts.length),b.notes].filter(Boolean).join(' · '))}</span><span></span>${thumb({id:b.id,photo:b.photo},'build')}</button>`;
 const empty=(i,title,text,button='')=>`<div class="emptyState">${icon(i)}<h2>${title}</h2><p>${text}</p>${button}</div>`;
 function emptyState(){
   if(Object.values(f).some(v=>v.length))return empty('search','No results','Check the spelling or remove some filters.','<button class="button" data-do="clear">Clear filters</button>');
@@ -179,7 +182,7 @@ onRender=()=>{
   $('emptyBtn').hidden=!trash().length;
   openRow=null;
   if(one)$('columns').innerHTML=`<article class="partInfo">${partInfo(one)}</article>`;
-  else if(tab==='trash')$('columns').innerHTML=trash().length?`<section><div class="groupTitle"><h2></h2><span></span></div><div class="row title"></div>${[...trash()].sort((a,b)=>str(b.trashedAt).localeCompare(str(a.trashedAt))).map(p=>rowOf(p,'data-trash')).join('')}</section>`:empty('trash','The trash is empty','Deleted parts stay here until you empty it.');
+  else if(tab==='trash')$('columns').innerHTML=trash().length?`<section><div class="groupTitle"><h2></h2><span></span></div><div class="row title"></div>${[...trash()].sort((a,b)=>str(b.trashedAt).localeCompare(str(a.trashedAt))).map(p=>isBuild(p)?trashedBuildRow(p):rowOf(p,'data-trash')).join('')}</section>`:empty('trash','The trash is empty','Deleted parts and builds stay here until you empty it.');
   else if(list)$('columns').innerHTML=builds.length?`<section><div class="row title"></div>${builds.map(buildRow).join('')}</section>`
     :data.builds.length?empty('search','No results','Check the spelling.','<button class="button" data-do="clear">Clear search</button>'):empty('build','No builds yet','A build is a bike made of your parts.','<button class="button" data-do="add">Add build</button>');
   else if(inBuild())$('columns').innerHTML=shown.length?`<section><div class="row title"></div>${shown.sort(SORT[sort]).map(p=>rowOf(p,'data-id')).join('')}</section>`:emptyState();
@@ -196,7 +199,7 @@ function animate(tab){
   const page=[tab,pick.type,pick.value,part].join('|'),old=before,rows=new Map;
   const content=JSON.stringify([data.parts.map(p=>[p.id,p.part,p.group,p.brand,p.build,p.price]),trash().map(p=>p.id),data.builds.map(b=>b.name)]);
   const scroll=wide()?APP_BOX.scrollTop:lockedAt??scrollY;
-  for(const e of $('columns').querySelectorAll('.row[data-id],.row[data-trash],.groupTitle'))rows.set(e.dataset.id||e.dataset.trash||'#'+e.firstElementChild.textContent,[e,e.getBoundingClientRect().top+scroll]);
+  for(const e of $('columns').querySelectorAll('.row[data-id],.row[data-trash],.row[data-open],.groupTitle'))rows.set(e.dataset.id||e.dataset.trash||e.dataset.open&&'build '+e.dataset.open||'#'+e.firstElementChild.textContent,[e,e.getBoundingClientRect().top+scroll]);
   before={page,view,content,rows,width:innerWidth,tab,deep:depth()};
   const fresh=[...$('columns').children]; // never animate #columns itself: Chromium would lose the place where its rows can be tapped
   if(!old||old.width!==innerWidth)return;
@@ -270,13 +273,14 @@ function detail(){
   if(!p&&!place&&wide()){const first=$('columns').querySelector('[data-id]');if(first){selected=first.dataset.id;p=data.parts.find(x=>x.id===selected)}}
   for(const r of $('columns').querySelectorAll('.row'))r.classList.toggle('selected',!!p&&r.dataset.id===selected);
   if(!p){$('detail').innerHTML=place?'':empty('all','Nothing selected','Choose a part from the list.');return}
-  $('detail').innerHTML=`<div class="acts"><b aria-hidden="true">${esc(p.part)}</b><button class="round" data-do="trash" aria-label="Move to trash">${icon('trash')}</button></div>${partInfo(p)}`;
+  $('detail').innerHTML=`<div class="acts"><b aria-hidden="true">${esc(p.part)}</b><button class="round" data-do="trash" aria-label="${isTool(p)?'Delete tool':'Delete part'}">${icon('trash')}</button></div>${partInfo(p)}`;
   if(shown!==p.id){shown=p.id;for(const e of $('detail').children)if(!e.matches('.acts'))play(e,{opacity:0,transform:'translateY(8px)'},240)}
   moved();
 }
 onSaved=p=>{selected=p.id;if(!part&&scopeFilter&&!scopeFilter(p))go({type:isTool(p)?'tools':'all'})};
 $('buildForm').addEventListener('submit',()=>{lastBuild=$('b-name').value.trim()},true);
 $('nav').onclick=e=>{
+  if(Date.now()-muted<=400)return; // the finger that opened the menu
   if($('sidebar').classList.contains('open'))return sheet(false);
   const b=e.target.closest('button');if(!b)return;
   if(shortQuery.matches)showSide(false);
@@ -308,15 +312,27 @@ $('addBtn').onclick=()=>{
   if(pick.type==='group')dialog(null,'',pick.value);
   else $({tools:'addTool',build:'addBuild'}[tabNow()]||'addPart').click();
 };
-$('emptyBtn').onclick=()=>{if(confirm(`Delete ${plural(trash().length,'item')} forever? This can’t be undone.`))update(d=>{d.trash=[]})};
+$('emptyBtn').onclick=()=>{if(confirm(`Delete ${plural(trash().length,'item')} forever? This can’t be undone.`))update(d=>{d.trash=[];d.trashBuilds=[]})};
 const sheet=open=>{for(const i of['sidebar','filter'])$(i).classList.toggle('open',open);$('filterBtn').setAttribute('aria-expanded',open)};
 $('filterBtn').onclick=()=>{$('filter').scrollTop=0;sheet(!$('sidebar').classList.contains('open'))};
 $('filterDone').onclick=$('shade').onclick=()=>sheet(false);
 addEventListener('keydown',e=>{if(e.key==='Escape'){sheet(false);if(shortQuery.matches)showSide(false)}});
 
-/* ---------- Actions on a part ---------- */
+/* ---------- Actions on a part or a build ---------- */
 const change=(p,fn)=>update(d=>{const q=d.parts.find(x=>x.id===p.id);if(q)fn(q)});
+function actBuild(a,b){
+  if(a==='edit')openBuildDialog(b.name);
+  if(a==='trash')removeBuild(b.name);
+  const gone=d=>{d.trashBuilds=d.trashBuilds.filter(x=>x.id!==b.id)};
+  if(a==='restore'){
+    const{trashedAt,parts,id,...own}=b;let n=2;
+    if(data.builds.some(x=>same(x.name,b.name))){while(data.builds.some(x=>same(x.name,`${b.name} ${n}`)))n++;own.name=`${b.name} ${n}`} // the name is taken by now
+    update(d=>{gone(d);bringBuild(d,own,parts)});notify(`${own.name} restored`,'',null,2500);
+  }
+  if(a==='forever'&&confirm(`Delete ${b.name} forever? This can’t be undone.`))update(gone);
+}
 function act(a,p,at){
+  if(isBuild(p))return actBuild(a,p);
   if(a==='build')showMenu([...data.builds.map(b=>[p.build===b.name?'check':'none',b.name,()=>change(p,q=>{q.build=b.name})]),[p.build?'none':'check','Not installed',()=>change(p,q=>{q.build=''})]],at,'Add to build');
   if(a==='trash'){const open=part===p.id;if(open)setPart(null);removePart(p);if(open){scrollTo(0,partY);titleState()}}
   if(a==='restore'){
@@ -327,8 +343,8 @@ function act(a,p,at){
 }
 const textSize=()=>root.classList.toggle('bigText',parseFloat(getComputedStyle(root).fontSize)>=23);
 textSize();for(const t of['resize','pageshow'])addEventListener(t,textSize);document.addEventListener('visibilitychange',textSize);
-const partOf=row=>row.dataset.trash?trash().find(p=>p.id===row.dataset.trash):data.parts.find(p=>p.id===row.dataset.id);
-const ROWS='[data-id],[data-trash]';
+const partOf=row=>row.dataset.open!=null?data.builds.find(b=>b.name===row.dataset.open):row.dataset.trash?trash().find(p=>p.id===row.dataset.trash):data.parts.find(p=>p.id===row.dataset.id);
+const ROWS='[data-id],[data-trash],[data-open]';
 
 /* ---------- Context menu: right-click, or press and hold ---------- */
 document.body.insertAdjacentHTML('beforeend','<div id="menuShade" hidden></div><div id="popMenu" role="menu" hidden></div>');
@@ -478,7 +494,8 @@ function partMenu(row,at){
   const p=partOf(row);if(!p)return;
   const I=(i,label,a,red)=>[i,label,()=>act(a,p,at),red];
   showMenu(row.dataset.trash?[I('restore','Restore','restore'),I('trash','Delete forever','forever',true)]
-    :[...isTool(p)?[]:[I('build',p.build?'Change build …':'Add to build …','build')],I('trash','Move to trash','trash',true)],at);
+    :isBuild(p)?[I('edit','Edit build','edit'),I('trash','Delete build','trash',true)]
+    :[...isTool(p)?[]:[I('build',p.build?'Change build …':'Add to build …','build')],I('trash',isTool(p)?'Delete tool':'Delete part','trash',true)],at);
 }
 // The finger that opened the menu must not press an entry when it is lifted
 $('popMenu').onclick=e=>{if(Date.now()-muted<=400)return;const b=e.target.closest('button');if(b){const fn=menuActions[b.dataset.n];closeMenu();fn()}};
@@ -494,7 +511,15 @@ $('columns').addEventListener('contextmenu',e=>{
   const row=e.target.closest(ROWS);if(!row)return;e.preventDefault();if(TOUCH&&touch)return; // the timer below does it
   const r=row.getBoundingClientRect();hidePhoto();partMenu(row,e.clientX||e.clientY?{x:e.clientX,y:e.clientY}:{x:r.left+40,y:r.bottom});
 });
-$('nav').addEventListener('contextmenu',e=>{const b=e.target.closest('[data-type=build]');if(!b)return;e.preventDefault();showMenu([['edit','Edit build',()=>openBuildDialog(b.dataset.value)]],{x:e.clientX,y:e.clientY})});
+const navMenu=(b,at)=>showMenu([['edit','Edit build',()=>openBuildDialog(b.dataset.value)],['trash','Delete build',()=>removeBuild(b.dataset.value),true]],at);
+$('nav').addEventListener('contextmenu',e=>{const b=e.target.closest('[data-type=build]');if(!b)return;e.preventDefault();if(!navHold)navMenu(b,{x:e.clientX,y:e.clientY})});
+// iOS has no such event for touch: press and hold does it
+let navHold=0;
+$('nav').addEventListener('touchstart',e=>{
+  clearTimeout(navHold);navHold=0;const b=e.target.closest('[data-type=build]'),t=e.touches[0];if(!b||e.touches.length>1)return;
+  navHold=setTimeout(()=>{muted=Date.now()+1e5;navMenu(b,{x:t.clientX-20,y:t.clientY+12})},480);
+},{passive:true});
+for(const t of['touchmove','touchend','touchcancel'])$('nav').addEventListener(t,()=>{clearTimeout(navHold);navHold=0},{passive:true});
 
 /* ---------- Swipe ---------- */
 let touch=null,openRow=null,muted=0,hold;
@@ -511,10 +536,10 @@ function moveRow(o,at,ease){
   bar.style.setProperty('--slot',w-10+'px');
 }
 const swipes=row=>{const p=partOf(row);return row.dataset.trash?{lead:[['restore','Restore']],trail:[['forever','Delete']]}
-  :{lead:[],trail:[...isTool(p)?[]:[['build','Build']],['trash','Trash']]}};
+  :{lead:[],trail:[...isBuild(p)?[['edit','Edit']]:isTool(p)?[]:[['build','Build']],['trash','Delete']]}};
 function closeRow(){if(!openRow)return;const o=openRow;openRow=null;o.bar.classList.remove('full');moveRow(o,0,true);setTimeout(()=>{o.bar.remove();if(openRow?.row!==o.row)o.row.classList.remove('moving')},340)}
 function startSwipe(t){
-  const{row}=t,s=swipes(row),bar=document.createElement('div'),b=([a,label])=>`<button tabindex="-1" class="do-${a}" data-act="${a}"><i>${icon({build:'build',restore:'restore'}[a]||'trash')}</i><span>${label}</span></button>`;
+  const{row}=t,s=swipes(row),bar=document.createElement('div'),b=([a,label])=>`<button tabindex="-1" class="do-${a}" data-act="${a}"><i>${icon({build:'build',edit:'edit',restore:'restore'}[a]||'trash')}</i><span>${label}</span></button>`;
   bar.className='swipeBar';bar.innerHTML=`<div>${s.lead.map(b).join('')}</div><div>${s.trail.map(b).join('')}</div>`;
   Object.assign(bar.style,{top:row.offsetTop+'px',height:row.offsetHeight+'px'});
   row.closest('section').prepend(bar);row.classList.add('moving');

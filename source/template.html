@@ -153,6 +153,7 @@ function parse(text){
   });
   d.parts=clean(d.parts);
   if(Array.isArray(d.trash))d.trash=clean(d.trash); // only the app on a phone or tablet shows it
+  if(Array.isArray(d.trashBuilds))d.trashBuilds=d.trashBuilds.filter(b=>b&&str(b.name).trim()).map(b=>({...b,id:str(b.id)||uid(),name:str(b.name).trim(),notes:str(b.notes),photo:isImage(b.photo)?b.photo:'',parts:Array.isArray(b.parts)?b.parts.map(str):[]}));
   // In version 1 the conditions Ok and Used were called Used and Broken
   if(!(d.version>=2)){const c={Used:'Ok',Broken:'Used',Defekt:'Used'};for(const p of d.parts)p.condition=c[p.condition]||p.condition}
   d.version=VERSION;
@@ -257,7 +258,7 @@ const chooseFolder=attempt(async()=>{
 
 // A loaded file can be added to the library or start a new one. Resolves to 'add', 'new' or '' (cancelled).
 function askLibrary(title,n){
-  const have=(data?.parts.length||0)+(data?.trash?.length||0);
+  const have=(data?.parts.length||0)+(data?.trash?.length||0)+(data?.trashBuilds?.length||0);
   if(!have&&!data?.builds.length)return Promise.resolve('new');
   const d=$('libraryDialog');$('libraryTitle').textContent=title;
   $('libraryText').textContent=`Add ${plural(n,'item')} from the file to your library, or start a new one? A new library replaces the ${plural(data.parts.length,'item')} you have now.${title==='Open file'?' If you add them, the newer version of each part is kept.':''}`;
@@ -265,7 +266,7 @@ function askLibrary(title,n){
   return new Promise(r=>d.addEventListener('close',()=>r(d.returnValue),{once:true}));
 }
 for(const b of document.querySelectorAll('#libraryDialog button'))b.onclick=()=>$('libraryDialog').close(b.value);
-const snapshot=()=>({...data,parts:[...data.parts],builds:[...data.builds],...data.trash&&{trash:[...data.trash]}});
+const snapshot=()=>({...data,parts:[...data.parts],builds:[...data.builds],...data.trash&&{trash:[...data.trash]},...data.trashBuilds&&{trashBuilds:[...data.trashBuilds]}});
 const restoreLibrary=old=>update(d=>{for(const k in d)delete d[k];Object.assign(d,old)},false);
 // If a part is on both sides, the version that was changed last counts. If that is unknown, the one in the library stays.
 async function addToLibrary(parts,builds=[]){
@@ -504,7 +505,7 @@ document.addEventListener('scroll',e=>{if(e.target.id!=='options')moveList()},tr
 const unique=l=>[...new Set(l)].filter(Boolean).sort(compare);
 function showPhoto(){$('photoField').classList.toggle('filledPhoto',!!photo);$('photoPreview').hidden=$('photoRemove').hidden=!photo;if(photo)$('photoPreview').src=photo;else $('photoPreview').removeAttribute('src');$('photoChoose').textContent=photo?'Choose another photo':'Choose photo';drawPhotos()}
 let title='Add';
-function updateKind(){const w=TOOL_GROUPS.includes($('f-group').value),n=w?'tool':'part';$('buildField').hidden=w;$('njsField').hidden=w;$('partLabel').textContent=w?'Tool':'Part';$('partTitle').textContent=title+' '+n;$('deletePart').textContent=IOS?'Move to trash':'Delete '+n;
+function updateKind(){const w=TOOL_GROUPS.includes($('f-group').value),n=w?'tool':'part';$('buildField').hidden=w;$('njsField').hidden=w;$('partLabel').textContent=w?'Tool':'Part';$('partTitle').textContent=title+' '+n;$('deletePart').textContent='Delete '+n;
   SUGGEST.part=unique([...Object.entries(GROUPS).filter(([g])=>TOOL_GROUPS.includes(g)===w).flatMap(g=>g[1]),...data.parts.filter(x=>isTool(x)===w).map(x=>x.part)]);
   $('f-part').placeholder=w?'e.g. Chain tool':'e.g. Crankset';drawPhotos()}
 $('f-group').onchange=updateKind;
@@ -586,7 +587,7 @@ $('form').onsubmit=e=>{e.preventDefault();
 $('cancelPart').onclick=()=>$('partDialog').close();
 function removePart(p){
   update(d=>{d.parts=d.parts.filter(x=>x.id!==p.id);if(IOS)(d.trash??=[]).push({...p,trashedAt:new Date().toISOString()})});
-  notify(IOS?`${p.part} moved to trash`:`${p.part} deleted.`,'Undo',()=>update(d=>{if(IOS)d.trash=d.trash.filter(x=>x.id!==p.id);if(!d.parts.some(x=>x.id===p.id))d.parts.push(p)}),IOS?5000:8000);
+  notify(IOS?`${p.part} deleted`:`${p.part} deleted.`,'Undo',()=>update(d=>{if(IOS)d.trash=d.trash.filter(x=>x.id!==p.id);if(!d.parts.some(x=>x.id===p.id))d.parts.push(p)}),IOS?5000:8000);
 }
 $('deletePart').onclick=()=>{const p=editedPart;$('partDialog').close();removePart(p)};
 $('addPart').onclick=()=>dialog();
@@ -618,9 +619,18 @@ $('buildForm').onsubmit=e=>{e.preventDefault();
     for(const p of d.parts){if(w.has(p.id))p.build=fresh;else if(previous!==null&&p.build===previous)p.build=''}})};
 $('cancelBuild').onclick=()=>$('buildDialog').close();
 $('addBuild').onclick=()=>openBuildDialog();
-$('dissolveBuild').onclick=()=>{const n=editedBuild,i=data.builds.findIndex(b=>b.name===n),b=data.builds[i],ids=new Set(data.parts.filter(p=>p.build===n).map(p=>p.id));$('buildDialog').close();f.build=f.build.filter(x=>x!==n);
-  update(d=>{d.builds=d.builds.filter(x=>x.name!==n);for(const p of d.parts)if(p.build===n)p.build=''});
-  notify(`${n} dissolved. Its parts are still here.`,'Undo',()=>update(d=>{if(!d.builds.some(x=>same(x.name,n)))d.builds.splice(i,0,b);for(const p of d.parts)if(ids.has(p.id)&&!p.build)p.build=n}))};
+// The parts of a build stay. In the app it goes to the trash and remembers its parts, so that it can come back with them.
+function removeBuild(n){
+  const i=data.builds.findIndex(b=>b.name===n),b=data.builds[i],id=uid(),ids=data.parts.filter(p=>p.build===n).map(p=>p.id);f.build=f.build.filter(x=>x!==n);
+  update(d=>{d.builds=d.builds.filter(x=>x.name!==n);for(const p of d.parts)if(p.build===n)p.build='';if(IOS)(d.trashBuilds??=[]).push({...b,id,parts:ids,trashedAt:new Date().toISOString()})});
+  notify(IOS?`${n} deleted${ids.length?', its parts stay':''}`:`${n} dissolved. Its parts are still here.`,'Undo',()=>update(d=>{if(IOS)d.trashBuilds=d.trashBuilds.filter(x=>x.id!==id);bringBuild(d,b,ids,i)}),IOS?5000:undefined);
+}
+function bringBuild(d,b,ids,at=d.builds.length){
+  if(!d.builds.some(x=>same(x.name,b.name)))d.builds.splice(at,0,b);
+  for(const p of d.parts)if(ids.includes(p.id)&&!p.build)p.build=b.name;
+}
+$('dissolveBuild').onclick=()=>{$('buildDialog').close();removeBuild(editedBuild)};
+if(IOS)$('dissolveBuild').textContent='Delete build';
 
 /* ---------- Excel ---------- */
 const TARGETS={part:['Part','teil|typ|kategorie|komponente|bauteil|art|part'],group:['Group','baugruppe|gruppe|group'],brand:['Brand','marke|hersteller|brand|firma'],model:['Model','modell|name|bezeichnung|produkt|beschreibung|artikel|model'],paid:['Paid','gezahlt|bezahlt|kaufpreis|einkauf|gekauft für|kosten|ek\\b|paid'],price:['Price','wert|marktpreis|verkauf|vk\\b|value|neupreis|uvp|preis|price'],build:['Build','bau\\b|aufbau|build|rad|bike|fahrrad|verbaut|projekt'],condition:['Condition','zustand|condition'],year:['Year bought','kaufjahr|kaufdatum|gekauft|baujahr|jahr|datum|date|year'],notes:['Notes','notiz|bemerkung|kommentar|info|größe|details|note'],njs:['NJS','njs']};

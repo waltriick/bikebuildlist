@@ -47,7 +47,6 @@ input,select,textarea{font-size:16px} /* smaller text makes iOS zoom in */
   &[data-tab]:not(.deep) #largeTitle{padding-top:16px}& #navbar #smallTitle{padding-left:104px}&.deep #navbar #smallTitle{padding:0}
   &.deep #navbar .logo{display:none}
   &.buildList #filterBtn{display:none}&.deep[data-tab=build] #titleNote:not(:empty){display:block;white-space:pre-line}
-  & .row[data-open]:active{background:var(--press)}& .row[data-open]:is(:active,:active+.row)::before{opacity:0}
   & .head .appName{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}& .head br{display:none}& .head .logo{width:112px;height:auto;margin:0 0 14px}
   & #smallTitle{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:min(calc(17*var(--u)),21px);text-align:center;font-weight:600;padding-left:54px;opacity:0;transition:opacity .2s}
   &[data-tab=settings] #navbar .round:not(#sideBtn){visibility:hidden}
@@ -143,7 +142,7 @@ input,select,textarea{font-size:16px} /* smaller text makes iOS zoom in */
   & .swipeBar.ease>div{transition:width .34s var(--ease)}
   & .swipeBar.ease button{transition:flex .3s var(--spring),margin .3s var(--ease),opacity .34s var(--ease),transform .34s var(--ease)}
   & .swipeBar :is(.do-trash,.do-forever) i{background:light-dark(#ff3b30,#f0483e)}
-  & .swipeBar.full .do-build{flex:0 0 0px;margin-right:-10px;opacity:0}
+  & .swipeBar.full :is(.do-build,.do-edit){flex:0 0 0px;margin-right:-10px;opacity:0}
   & #menuShade{position:fixed;inset:0;z-index:40}
   & #popMenu{position:fixed;z-index:41;min-width:230px;max-width:calc(100vw - 24px);max-height:min(420px,calc(100dvh - 24px));overflow-y:auto;overscroll-behavior:contain;padding:8px;border-radius:30px;transform-origin:var(--from,50% 0);animation:pop .32s var(--spring)}
   & #popMenu p{margin:0!important;padding:8px 12px 6px;font-size:calc(13*var(--u));color:var(--dim)}
