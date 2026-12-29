@@ -19,7 +19,13 @@ head = """<link rel="manifest" href="manifest.webmanifest">
 const r=document.documentElement,q=matchMedia('(prefers-color-scheme:dark)'),m=document.querySelector('meta[name=theme-color]');
 const bar=()=>{const dark=r.dataset.theme?r.dataset.theme==='dark':q.matches;m.content=dark?(r.classList.contains('ios')?'#000000':'#161616'):'#ffffff'};
 bar();q.addEventListener('change',bar);new MutationObserver(bar).observe(r,{attributes:true,attributeFilter:['data-theme']})}</script>
-<script>if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js')</script>"""
+<script>
+// A new version shows up by itself: at once if nothing has been touched yet, otherwise when the app is opened again and no window is open
+if('serviceWorker'in navigator){const w=navigator.serviceWorker,had=!!w.controller;let used=false,fresh=false;
+const show=()=>{if(fresh&&!document.querySelector('dialog[open]')){fresh=false;location.reload()}};
+addEventListener('pointerdown',()=>{used=true},{capture:true,once:true});
+w.addEventListener('controllerchange',()=>{if(!had)return;fresh=true;if(!used)show()});
+w.register('sw.js').then(r=>document.addEventListener('visibilitychange',()=>{if(document.hidden)return;show();r.update().catch(()=>{})}))}</script>"""
 assert html.count('const APP=false;') == 1
 icon = lambda n: f'<svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/{n}.svg#i"/></svg>'
 NAV = f'''<div id="topEdge" class="phone"></div>
@@ -43,6 +49,8 @@ for mark, text in (('<!--%%IOS_NAV%%-->', NAV), ('<!--%%IOS_SHEET%%-->', SHEET),
                    ('initial-scale=1">', 'initial-scale=1,viewport-fit=cover">')):
     assert page.count(mark) == 1, mark
     page = page.replace(mark, text)
+# Shown in the settings, to see which version a phone has
+page = page.replace('%%BUILD%%', hashlib.sha256(page.encode()).hexdigest()[:6])
 (app/'index.html').write_text(page, 'utf-8')
 (app/'manifest.webmanifest').write_text(json.dumps({
     'name': 'BikeBuildList', 'short_name': 'BikeBuildList', 'id': './', 'start_url': './', 'scope': './', 'display': 'standalone',

@@ -90,6 +90,8 @@ $('searchEnd').onclick=()=>{
 $('importTitle').textContent='Excel'; // leaves room for the import button
 $('file').insertAdjacentHTML('beforebegin','<div id="trashRow"><button id="openTrash">Trash<span></span></button></div>');
 
+$('file').insertAdjacentHTML('beforeend','<p id="build">Version %%BUILD%%</p>');
+
 // Next to the list, not inside it: Safari on the iPhone cuts off fixed elements at the edge of a scrolling box
 APP_BOX.insertAdjacentHTML('afterend','<div id="sideShade"></div>');APP_BOX.after($('nav'),$('detail'),$('filter'),$('shade'));
 $('sideShade').onclick=()=>showSide(false);
@@ -259,6 +261,7 @@ for(const i of['columns','detail'])$(i).addEventListener('change',e=>{
   info.previousElementSibling.innerHTML=text;if(row)row.children[1].innerHTML=(name(p)?'':'–')+text;
 });
 function detail(){
+  if(!wide()){$('detail').innerHTML='';return} // not to be seen, so no second copy of the photo
   let p=place?null:scope().find(x=>x.id===selected);
   if(!p&&!place&&wide()){const first=$('columns').querySelector('[data-id]');if(first){selected=first.dataset.id;p=data.parts.find(x=>x.id===selected)}}
   for(const r of $('columns').querySelectorAll('.row'))r.classList.toggle('selected',!!p&&r.dataset.id===selected);
@@ -631,17 +634,20 @@ function pullBack(e){
     const t=e.touches[0],dx=t.clientX-start.clientX,dy=t.clientY-start.clientY;
     if(!copy){
       if(e.touches.length>1||!e.cancelable||Math.abs(dy)>8&&Math.abs(dy)>=Math.abs(dx)||dx<-8)return stop();
+      if(dx>0&&dx>=Math.abs(dy))e.preventDefault(); // from the first move on, otherwise iOS starts to scroll and takes the touch away
       if(dx<8)return;
       begin();
     }
-    e.preventDefault();x=Math.max(0,Math.min(innerWidth,dx));seen=[...seen.filter(p=>e.timeStamp-p[0]<90),[e.timeStamp,t.clientX]];
+    if(e.cancelable)e.preventDefault();waitForMore();x=Math.max(0,Math.min(innerWidth,dx));seen=[...seen.filter(p=>e.timeStamp-p[0]<90),[e.timeStamp,t.clientX]];
     copy.style.transform=`translateX(${x}px)`;under((x-innerWidth)*.3);
   };
-  const stop=()=>{target.removeEventListener('touchmove',move);for(const t of['touchend','touchcancel'])target.removeEventListener(t,end);pulling=null};
+  // Whatever happens to the touch, the page never stays half way: without news from the finger the pull ends by itself
+  let quiet=0;const waitForMore=()=>{clearTimeout(quiet);quiet=setTimeout(()=>pulling?.(),900)};
+  const stop=()=>{clearTimeout(quiet);target.removeEventListener('touchmove',move);for(const t of['touchend','touchcancel'])target.removeEventListener(t,end);pulling=null};
   const end=e=>{
     stop();if(!copy)return;muted=Date.now();
     const[a,z]=[seen.length>1?seen[0]:[began,start.clientX],seen.at(-1)],speed=z[0]>a[0]&&e.timeStamp-z[0]<80?(z[1]-a[1])/(z[0]-a[0]):0;
-    const back=e.type==='touchend'&&speed>-.2&&(x>innerWidth/2||x>30&&speed>.3),ms=calm.matches?0:300;
+    const lost=e.type!=='touchend',back=lost?z[1]>=a[1]:speed>-.2&&(x>innerWidth/2||x>30&&speed>.3),ms=calm.matches?0:300;
     root.classList.add('settling');copy.style.transform=`translateX(${back?innerWidth:0}px)`;under(back?0:innerWidth*-.3);
     setTimeout(()=>{
       try{if(!back){before=null;[place,pick,scopeFilter]=was;if(open)setPart(open);render();scrollTo(0,y);titleState()}}
@@ -652,7 +658,7 @@ function pullBack(e){
   pulling=()=>end({type:'touchcancel',timeStamp:performance.now()});
 }
 // A pull whose end never arrived is put back with the next touch, or when the app goes to the background
-if(TOUCH)for(const t of['touchstart','visibilitychange'])document.addEventListener(t,e=>{if(pulling&&(!e.touches||e.touches.length===1))pulling()},{passive:true,capture:true});
+if(TOUCH)for(const t of['touchstart','visibilitychange'])document.addEventListener(t,e=>{pulling?.()},{passive:true,capture:true});
 if(TOUCH)document.addEventListener('touchstart',e=>{
   if(deep()&&searchedAt===null&&lockedAt===null&&e.touches.length===1&&e.touches[0].clientX<EDGE&&!document.querySelector('.pageCopy')&&!e.target.closest('#tabs,#popMenu,#menuShade,#toast'))pullBack(e);
 },{passive:true});
