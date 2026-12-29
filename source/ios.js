@@ -135,10 +135,10 @@ function thumb(p,sign=GROUP_ICONS[p.group]||'tools'){
   return`<span class="thumb${t?.src?' photo':''}" data-of="${esc(p.id)}" aria-hidden="true">${t?.src?`<img src="${t.src}" alt="">`:icon(sign)}</span>`;
 }
 const deletedOn=p=>p.trashedAt&&'Deleted '+new Date(p.trashedAt).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
-// The third line of a row. The NJS stamp stands at the end, also when long notes are cut off.
+// The third line of a row, in the order of the page of a part. Long notes are cut off, what follows them always stays.
 const infoOf=(p,attr)=>{
-  const head=[attr==='data-trash'&&deletedOn(p),view==='brand'&&p.group,p.condition,p.year,p.notes].filter(Boolean).join(' · '),stamp=head?badge(p):badge(p).replace('&nbsp;','').replace('"njs"','"njs first"');
-  return`<span>${esc(head)}</span><span>${stamp}</span>`;
+  const head=[attr==='data-trash'&&deletedOn(p),view==='brand'&&p.group,p.notes].filter(Boolean).join(' · '),end=[p.year,p.condition].filter(Boolean).join(' · ');
+  return`<span>${esc(head)}</span><span>${head&&end?'&nbsp;· ':''}${esc(end)}${head||end?badge(p):badge(p).replace('&nbsp;','').replace('"njs"','"njs first"')}</span>`;
 };
 // An installed part shows the sign of the builds at the right edge, but not in the list of a build
 const builtIn=p=>p.build&&!isTool(p)&&view!=='build'&&pick.type!=='build'?`<span class="built" role="img" aria-label="In ${esc(p.build)}">${icon('build')}</span>`:'';
