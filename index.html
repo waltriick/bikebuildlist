@@ -19,7 +19,7 @@ bar();q.addEventListener('change',bar);new MutationObserver(bar).observe(r,{attr
 <script>if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js')</script>
 <script>try{for(const[a,b]of[["buildlist","bikebuildlist"],["bikeparts","bikebuildlist"],["buildlistTheme","bikebuildlistTheme"],["bikepartsTheme","bikebuildlistTheme"],["buildlistSidebar","bikebuildlistSidebar"],["bikepartsSidebar","bikebuildlistSidebar"],["fahrradteile","bikebuildlist"],["bikepartsModus","bikebuildlistTheme"],["fahrradteileModus","bikebuildlistTheme"]]){const v=localStorage.getItem(a);if(v!==null){if(localStorage.getItem(b)===null)localStorage.setItem(b,v);localStorage.removeItem(a)}}const m=localStorage.bikebuildlistTheme;if(m==="light"||m==="dark")document.documentElement.dataset.theme=m}catch{}</script>
 <link rel="stylesheet" href="base.css?v=b3567006">
-<script>document.write('<link rel="stylesheet" href="'+(document.documentElement.classList.contains('ios')?'ios.css?v=4c1f6ac5':'web.css?v=6c7b5e52')+'">')</script>
+<script>document.write('<link rel="stylesheet" href="'+(document.documentElement.classList.contains('ios')?'ios.css?v=901cf6cd':'web.css?v=6c7b5e52')+'">')</script>
 </head>
 <body>
 <div class="app">
@@ -822,17 +822,20 @@ function emptyState(){
 }
 // iOS copies the colour of its status bar from whatever lies on top at the middle of the upper edge, but it looks again only when a fixed
 // strip comes or goes, not when a colour changes. So a strip of its own lies above the navigation bar, and every new colour gets a fresh one:
-// at once, and again when all movement is over, in case iOS looked too early.
+// at once, and again when all movement is over, in case iOS looked too early. Behind an open sheet everything is darker, the status bar too:
+// there the strip is a popover, because only that lies above the shade of a dialog.
 let barColour='',barTimer;
+const sheets=()=>document.querySelectorAll('dialog[open],aside.open').length;
+const shaded=()=>getComputedStyle(document.body).backgroundColor.replace(/\d+/g,n=>Math.round(n*.68**sheets())); // .68: see dialog::backdrop
 function freshStrip(){
   $('statusStrip')?.remove();document.body.offsetHeight;
   requestAnimationFrame(()=>requestAnimationFrame(()=>{
     $('statusStrip')?.remove();const e=document.createElement('div');e.id='statusStrip';e.setAttribute('aria-hidden','true');
-    e.style.backgroundColor=getComputedStyle(document.body).backgroundColor;document.body.append(e);
+    e.style.backgroundColor=shaded();if(sheets())e.popover='manual';document.body.append(e);if(e.popover)e.showPopover();
   }));
 }
 function statusBar(){
-  const c=getComputedStyle(document.body).backgroundColor;document.querySelector('meta[name=theme-color]').content=c;if(c===barColour)return;
+  const c=shaded();document.querySelector('meta[name=theme-color]').content=c;if(c===barColour)return;
   barColour=c;freshStrip();clearTimeout(barTimer);barTimer=setTimeout(freshStrip,600);
 }
 new MutationObserver(statusBar).observe(root,{attributes:true,attributeFilter:['data-theme']});
@@ -1141,7 +1144,7 @@ function lock(){
   if(open){lockedAt=scrollY;document.body.style.top=-lockedAt+'px';root.classList.add('locked');scrollTo(0,0)}
   else{const y=lockedAt;lockedAt=null;root.classList.remove('locked');document.body.style.top='';scrollTo(0,y)}
 }
-const watch=new MutationObserver(()=>lock());
+const watch=new MutationObserver(()=>{lock();statusBar()});
 for(const d of document.querySelectorAll('dialog'))watch.observe(d,{attributes:true,attributeFilter:['open']});
 watch.observe($('sidebar'),{attributes:true,attributeFilter:['class']});
 const typesText=e=>e?.matches?.('textarea,input:not([type=checkbox],[type=file])');

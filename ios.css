@@ -3,7 +3,7 @@ input,select,textarea{font-size:16px} /* smaller text makes iOS zoom in */
 :root.ios{--lens:url("icons/search-field.svg")}
 :root.ios[data-theme=dark]{--lens:url("icons/search-field-dark.svg")}
 @media(prefers-color-scheme:dark){:root.ios:not([data-theme=light]){--lens:url("icons/search-field-dark.svg")}}
-:root.ios{--box:26px;--fill:light-dark(#f4f4f6,#1c1c1e);--press:light-dark(#e5e5ea,#3a3a3c);--red:light-dark(#d70015,#ff6961);--glass:light-dark(rgb(244 244 246/.62),rgb(29 29 30/.83));--shine:linear-gradient(155deg,light-dark(rgb(255 255 255/.8),transparent),transparent 40%,transparent 66%,light-dark(rgb(255 255 255/.55),transparent));--rim:inset 1.5px 1.5px .5px -.5px light-dark(#fff,transparent),inset -1.5px -1.5px .5px -.5px light-dark(#fff,transparent),inset .7px .7px .3px light-dark(transparent,rgb(255 255 255/.15)),inset -.7px -.7px .3px light-dark(transparent,rgb(255 255 255/.15)),inset 0 0 0 .5px light-dark(#fff,rgb(255 255 255/.09)),inset 0 0 9px light-dark(rgb(0 0 0/.09),transparent),0 0 0 .5px light-dark(rgb(0 0 0/.07),transparent),0 1px 3px light-dark(rgb(0 0 0/.05),transparent),0 8px 26px light-dark(rgb(0 0 0/.13),rgb(0 0 0/.4));--spring:cubic-bezier(.34,1.32,.64,1);--ease:cubic-bezier(.32,.72,0,1)}
+:root.ios{--sheet:38px;--box:26px;--fill:light-dark(#f4f4f6,#1c1c1e);--press:light-dark(#e5e5ea,#3a3a3c);--red:light-dark(#d70015,#ff6961);--glass:light-dark(rgb(244 244 246/.62),rgb(29 29 30/.83));--shine:linear-gradient(155deg,light-dark(rgb(255 255 255/.8),transparent),transparent 40%,transparent 66%,light-dark(rgb(255 255 255/.55),transparent));--rim:inset 1.5px 1.5px .5px -.5px light-dark(#fff,transparent),inset -1.5px -1.5px .5px -.5px light-dark(#fff,transparent),inset .7px .7px .3px light-dark(transparent,rgb(255 255 255/.15)),inset -.7px -.7px .3px light-dark(transparent,rgb(255 255 255/.15)),inset 0 0 0 .5px light-dark(#fff,rgb(255 255 255/.09)),inset 0 0 9px light-dark(rgb(0 0 0/.09),transparent),0 0 0 .5px light-dark(rgb(0 0 0/.07),transparent),0 1px 3px light-dark(rgb(0 0 0/.05),transparent),0 8px 26px light-dark(rgb(0 0 0/.13),rgb(0 0 0/.4));--spring:cubic-bezier(.34,1.32,.64,1);--ease:cubic-bezier(.32,.72,0,1)}
 :root.ios body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
 /* 1rem is the text size set on the device (17 px by default), --u is one of its 17 parts. Growth stops at twice the size. */
 :root.ios{font-size:17px;font:-apple-system-body}
@@ -38,7 +38,7 @@ input,select,textarea{font-size:16px} /* smaller text makes iOS zoom in */
   &.moved #navbar::before,& .pageCopy.moved #navbar::before{opacity:1}
   &[data-tab] #topEdge{display:block;position:fixed;inset:0 0 auto;z-index:3;height:calc(var(--top) + 12px);background-color:var(--bg);pointer-events:none}
   /* iOS reads the status bar from this strip: it has to be the topmost element there and more than 10px high. Only its first 6px are painted, so it never covers a button. */
-  & #statusStrip{position:fixed;inset:0 0 auto;z-index:5;height:calc(var(--top) + 16px);pointer-events:none;-webkit-mask:linear-gradient(#000 calc(100% - 10px),transparent 0);mask:linear-gradient(#000 calc(100% - 10px),transparent 0)}
+  & #statusStrip{position:fixed;inset:0 0 auto;width:100%;margin:0;padding:0;border:0;z-index:5;height:calc(var(--top) + 16px);pointer-events:none;-webkit-mask:linear-gradient(#000 calc(100% - 10px),transparent 0);mask:linear-gradient(#000 calc(100% - 10px),transparent 0)}
   &[data-tab] :is(.app,.pageCopy)::after{content:"";position:fixed;inset:auto 0 0;z-index:4;height:calc(var(--bar) + 72px);background:linear-gradient(transparent,var(--bg) 92%);pointer-events:none}
   &.scrolled #smallTitle{opacity:1}&.still #navbar :is(.logo,#smallTitle),&.still #navbar::before{transition:none}
   & .logo{fill:currentColor;stroke:none}& #navbar .logo{position:absolute;left:16px;top:calc(var(--top) + 11px);width:96px;height:38px;transform-origin:0 50%;transition:transform .3s var(--ease)}&.scrolled #navbar .logo{transform:scale(.6)}
@@ -143,9 +143,9 @@ input,select,textarea{font-size:16px} /* smaller text makes iOS zoom in */
   & .swipeBar :is(.do-trash,.do-forever) i{background:light-dark(#ff3b30,#f0483e)}
   & .swipeBar.full .do-build{flex:0 0 0px;margin-right:-10px;opacity:0}
   & #menuShade{position:fixed;inset:0;z-index:40}
-  & #popMenu{position:fixed;z-index:41;min-width:230px;max-width:calc(100vw - 24px);max-height:min(420px,calc(100dvh - 24px));overflow-y:auto;overscroll-behavior:contain;padding:6px;border-radius:22px;transform-origin:var(--from,50% 0);animation:pop .32s var(--spring)}
+  & #popMenu{position:fixed;z-index:41;min-width:230px;max-width:calc(100vw - 24px);max-height:min(420px,calc(100dvh - 24px));overflow-y:auto;overscroll-behavior:contain;padding:8px;border-radius:30px;transform-origin:var(--from,50% 0);animation:pop .32s var(--spring)}
   & #popMenu p{margin:0!important;padding:8px 12px 6px;font-size:calc(13*var(--u));color:var(--dim)}
-  & #popMenu button{display:flex;align-items:center;justify-content:space-between;gap:24px;width:100%;min-height:44px;padding:0 12px;border-radius:12px;font-size:calc(17*var(--u));outline-offset:-2px}
+  & #popMenu button{display:flex;align-items:center;justify-content:space-between;gap:24px;width:100%;min-height:44px;padding:0 12px;border-radius:22px;font-size:calc(17*var(--u));outline-offset:-2px}
   & #popMenu button:is(:hover,:active){background:var(--press)}& #popMenu svg{width:20px;height:20px;flex:none}& #popMenu .red{color:var(--red)}
 
   /* Settings */
@@ -184,7 +184,7 @@ input,select,textarea{font-size:16px} /* smaller text makes iOS zoom in */
 
   /* Sheets */
   /* The keyboard of iOS lets shine through what is behind it, so the sheet goes on down to the edge and only its contents end above */
-  & :is(dialog,#filter){--glass:light-dark(rgb(244 244 246/.62),rgb(50 50 52/.85));--bg:light-dark(#f2f2f7,#1c1c1e);--fill:light-dark(#fff,#2c2c2e);position:fixed;inset:auto 0 0;z-index:20;display:none;width:100%;max-width:none;height:calc(100dvh - var(--top) - 12px);max-height:none;margin:0;padding:0 0 var(--keyboard,0px);border:0;border-radius:28px 28px 0 0;background:var(--bg);overflow:hidden auto;overscroll-behavior:contain;transform:translateY(100%);transition:transform .42s var(--ease),display .42s allow-discrete,overlay .42s allow-discrete}
+  & :is(dialog,#filter){--glass:light-dark(rgb(244 244 246/.62),rgb(50 50 52/.85));--bg:light-dark(#f2f2f7,#1c1c1e);--fill:light-dark(#fff,#2c2c2e);position:fixed;inset:auto 0 0;z-index:20;display:none;width:100%;max-width:none;height:calc(100dvh - var(--top) - 12px);max-height:none;margin:0;padding:0 0 var(--keyboard,0px);border:0;border-radius:var(--sheet) var(--sheet) 0 0;background:var(--bg);overflow:hidden auto;overscroll-behavior:contain;transform:translateY(100%);transition:transform .42s var(--ease),display .42s allow-discrete,overlay .42s allow-discrete}
   & :is(dialog[open],#filter.open){display:block;transform:none;@starting-style{transform:translateY(100%)}}
   & .dragging{transition:none!important}
   & dialog::backdrop,& #shade{background:rgb(0 0 0/.32)}
@@ -205,7 +205,7 @@ input,select,textarea{font-size:16px} /* smaller text makes iOS zoom in */
   & dialog>*>.buttons:last-child>.button span{position:absolute;inset:0;overflow:hidden;opacity:0;pointer-events:none}
   /* Asks before changes are lost */
   & #askBox{position:absolute;left:0;width:100%;height:100%;z-index:42}& #askBox>div{position:absolute;inset:0}
-  & #ask{--glass:light-dark(rgb(255 255 255/.94),rgb(18 18 19/.94));position:absolute;overflow:hidden;width:min(calc(246*var(--u)),calc(100vw - 32px));border-radius:36px;background:var(--shine),var(--glass);-webkit-backdrop-filter:blur(24px) saturate(160%);backdrop-filter:blur(24px) saturate(160%);box-shadow:var(--rim),0 12px 44px rgb(0 0 0/.28)}
+  & #ask{--glass:light-dark(rgb(255 255 255/.94),rgb(18 18 19/.94));position:absolute;overflow:hidden;width:min(calc(246*var(--u)),calc(100vw - 32px));border-radius:var(--sheet);background:var(--shine),var(--glass);-webkit-backdrop-filter:blur(24px) saturate(160%);backdrop-filter:blur(24px) saturate(160%);box-shadow:var(--rim),0 12px 44px rgb(0 0 0/.28)}
   & #ask>div{padding:22px 16px 16px;transform-origin:30px 30px}& #ask p{margin:0 14px 18px;font-size:calc(17*var(--u));line-height:1.3}
   & #ask button{display:block;width:100%;min-height:48px;padding:8px 12px;border-radius:99px;font-size:calc(17*var(--u));font-weight:500;text-align:center;color:var(--red);background:light-dark(rgb(120 120 128/.14),rgb(120 120 128/.26));outline-offset:-3px}& #ask button:active{background:var(--press)}
   & #ask>svg{position:absolute;left:10px;top:10px;opacity:0;pointer-events:none}
@@ -271,9 +271,9 @@ input,select,textarea{font-size:16px} /* smaller text makes iOS zoom in */
   & .priceRange{align-items:center;padding-bottom:16px}
   & .priceRange input{height:44px;border:0;border-radius:12px;padding:0 12px;background:var(--press)}& .priceRange input::placeholder{color:light-dark(#5c5c61,#b4b4ba);opacity:1}
 
-  & #options{z-index:30;border:0;border-radius:16px}
+  & #options{z-index:30;border:0;border-radius:var(--box)}
   & #options div{padding:12px 16px;color:var(--ink)}& #options div+div{border-top:.5px solid var(--line)}& #options div:active{background:var(--press)}
-  & #toast{bottom:calc(var(--bar) + 74px);width:max-content;max-width:min(340px,calc(100vw - 32px));border-radius:18px;padding:8px 14px;gap:12px;align-items:center;line-height:1.38;color:var(--ink);animation:rise .4s var(--spring);font-size:min(calc(13*var(--u)),20px)}
+  & #toast{bottom:calc(var(--bar) + 74px);width:max-content;max-width:min(340px,calc(100vw - 32px));border-radius:var(--box);padding:8px 16px;gap:12px;align-items:center;line-height:1.38;color:var(--ink);animation:rise .4s var(--spring);font-size:min(calc(13*var(--u)),20px)}
   & #toast button{position:relative;opacity:1;font-weight:600}& #toast button::after{content:"";position:absolute;inset:-13px -14px} /* small to look at, 44px to touch */
 }}
 /* iPad: sidebar, list and detail side by side. An iPhone held sideways gets the same, see below. The queries are also in ios.js. */
@@ -322,7 +322,7 @@ input,select,textarea{font-size:16px} /* smaller text makes iOS zoom in */
   & dt{color:var(--dim)}& dd{margin:0;white-space:pre-line;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text}
   & #detail .emptyState{padding-top:30vh}
   /* Sheets become a centred window */
-  & :is(dialog,#filter):not(#x){inset:0 0 var(--keyboard,0px);margin:auto;padding:0;width:min(560px,calc(100vw - 40px));height:fit-content;max-height:calc(100dvh - 40px - var(--keyboard,0px));border-radius:20px;transform:scale(.96);opacity:0;transition:transform .25s var(--ease),opacity .2s,display .25s allow-discrete,overlay .25s allow-discrete}
+  & :is(dialog,#filter):not(#x){inset:0 0 var(--keyboard,0px);margin:auto;padding:0;width:min(560px,calc(100vw - 40px));height:fit-content;max-height:calc(100dvh - 40px - var(--keyboard,0px));border-radius:var(--sheet);transform:scale(.96);opacity:0;transition:transform .25s var(--ease),opacity .2s,display .25s allow-discrete,overlay .25s allow-discrete}
   & :is(dialog[open],#filter.open):not(#x){transform:none;opacity:1;@starting-style{transform:scale(.96);opacity:0}}
   & #filter:not(#x){padding:0 20px;height:728px} /* as high as "Add part", does not change its size with every group that opens */
   & :is(dialog h2,#sheetHead)::before{display:none}
