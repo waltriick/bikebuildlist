@@ -565,8 +565,8 @@ $('photoRemove').addEventListener('click',()=>$('form').dispatchEvent(new Event(
 for(const s of[...document.querySelectorAll('dialog'),$('filter')]){
   let from=null,on=false,dy=0,changed=false,seen=[],ended=0;
   const isDialog=s.tagName==='DIALOG',close=()=>isDialog?s.close():sheet(false);
-  for(const t of['input','change'])s.addEventListener(t,e=>{if(e.target.id!=='b-search')changed=isDialog},true);
-  s.addEventListener('close',()=>{changed=false;closeMenu();endAsk(true);s.style.overflow='';const b=s.querySelector('.buttons:last-child>.button:not(.filled)');if(b)b.style.visibility=''});
+  for(const t of['input','change'])s.addEventListener(t,e=>{if(e.target.id!=='b-search'){changed=isDialog;s.classList.toggle('dirty',changed)}},true); // dirty: the tick stands out
+  s.addEventListener('close',()=>{changed=false;setTimeout(()=>s.classList.toggle('dirty',changed),450);closeMenu();endAsk(true);s.style.overflow='';const b=s.querySelector('.buttons:last-child>.button:not(.filled)');if(b)b.style.visibility=''});
   s.addEventListener('click',e=>{if(asking&&!e.target.closest('#ask')){e.stopPropagation();endAsk()}}); // beside it: go on editing
   s.addEventListener('cancel',e=>{if(e.target!==s)return;if(asking){e.preventDefault();endAsk()}else if(changed){e.preventDefault();askDiscard(s,close)}}); // Escape
   s.querySelector('.buttons:last-child>.button:not(.filled)')?.addEventListener('click',e=>{if(changed){e.preventDefault();e.stopImmediatePropagation();askDiscard(s,close)}},true);
