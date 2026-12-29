@@ -1,0 +1,348 @@
+/* The Apple look on phones and tablets, on top of base.css. Not loaded on a computer. */
+input,select,textarea{font-size:16px} /* smaller text makes iOS zoom in */
+:root.ios{--lens:url("icons/search-field.svg")}
+:root.ios[data-theme=dark]{--lens:url("icons/search-field-dark.svg")}
+@media(prefers-color-scheme:dark){:root.ios:not([data-theme=light]){--lens:url("icons/search-field-dark.svg")}}
+:root.ios{--fill:light-dark(#f4f4f6,#1c1c1e);--press:light-dark(#e5e5ea,#3a3a3c);--red:light-dark(#d70015,#ff6961);--glass:light-dark(rgb(255 255 255/.62),rgb(44 44 46/.6));--shine:linear-gradient(155deg,light-dark(rgb(255 255 255/.75),rgb(255 255 255/.16)),transparent 42%,transparent 68%,light-dark(rgb(255 255 255/.5),rgb(255 255 255/.07)));--rim:inset 0 1px .5px light-dark(#fff,rgb(255 255 255/.26)),inset 0 -.5px .5px light-dark(rgb(0 0 0/.07),rgb(255 255 255/.1)),0 0 0 .5px light-dark(rgb(0 0 0/.09),rgb(255 255 255/.1)),0 8px 28px light-dark(rgb(0 0 0/.12),rgb(0 0 0/.4));--spring:cubic-bezier(.34,1.32,.64,1);--ease:cubic-bezier(.32,.72,0,1)}
+:root.ios body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+/* 1rem is the text size set on the device (17 px by default), --u is one of its 17 parts. Growth stops at twice the size. */
+:root.ios{font-size:17px;font:-apple-system-body}
+@media all{:root.ios{
+  --u:calc(min(1rem,34px)/17);
+  --bg:light-dark(#fff,#000);--ink:light-dark(#000,#fff);--dim:light-dark(#6e6e73,#98989f);--line:light-dark(#d8d8dc,rgb(84 84 88/.6));
+  --top:env(safe-area-inset-top,0px);--bottom:max(env(safe-area-inset-bottom,0px),12px);--bar:max(env(safe-area-inset-bottom,0px) - 13px,12px);
+  & body{font-size:calc(17*var(--u));line-height:1.3;-webkit-user-select:none;user-select:none;-webkit-text-size-adjust:100%}
+  & :is(input,textarea){-webkit-user-select:text;user-select:text}
+  & :is(input:not([type=checkbox]),select,textarea){font-size:calc(17*var(--u))}
+  &:has(dialog[open],aside.open){overflow:hidden}
+  &.locked body{position:fixed;left:0;right:0}
+  & .app{display:block;padding-bottom:calc(var(--bar) + 96px)}
+  & :is(#nav,#detail,#sideShade,#sideBtn,#titleNote){display:none}& #navbar .round[hidden]{display:none}
+  & :is(aside,.status){display:contents}
+  & main{display:block;border:0}
+  & :is(.smallOnly,#menu,#totals,.top>:last-child){display:none}
+  &[data-tab] .head{display:none}
+
+  /* Start screen */
+  &:not([data-tab]) .head{padding:calc(var(--top) + 72px) 20px 0;font-size:calc(17px + 17*var(--u));line-height:1.15;letter-spacing:-.02em}
+  &:not([data-tab]) .head span{font-size:calc(17*var(--u));letter-spacing:0}
+  & .start{padding:24px 20px}
+  & .start .buttons{flex-direction:column;align-items:stretch;gap:12px;padding-top:8px}
+  & .button{border:0;border-radius:999px;background:var(--fill);color:var(--ink);min-height:50px;padding:0 20px;text-align:center;font-weight:500}
+  & .button.filled{background:var(--ink);color:var(--bg)}
+
+  /* Navigation bar with large title */
+  &[data-tab] #navbar{display:flex;position:sticky;top:0;z-index:4;align-items:center;gap:10px;height:calc(var(--top) + 60px);padding:var(--top) 16px 0;pointer-events:none}
+  & #navbar>button{pointer-events:auto}
+  & #navbar::before{content:"";position:absolute;inset:0 0 -16px;z-index:-1;opacity:0;transition:opacity .2s;background:linear-gradient(var(--bg) 35%,transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);-webkit-mask:linear-gradient(#000 55%,transparent);mask:linear-gradient(#000 55%,transparent)}
+  &.moved #navbar::before,& .pageCopy.moved #navbar::before{opacity:1}
+  &[data-tab] #topEdge{display:block;position:fixed;inset:0 0 auto;z-index:3;height:calc(var(--top) + 12px);background-color:var(--bg);pointer-events:none} /* must stay opaque: iOS takes the colour of the status bar from here */
+  &[data-tab] :is(.app,.pageCopy)::after{content:"";position:fixed;inset:auto 0 0;z-index:4;height:calc(var(--bar) + 72px);background:linear-gradient(transparent,var(--bg) 92%);pointer-events:none}
+  &.scrolled #smallTitle{opacity:1}&.still #navbar :is(.logo,#smallTitle),&.still #navbar::before{transition:none}
+  & .logo{fill:currentColor;stroke:none}& #navbar .logo{position:absolute;left:16px;top:calc(var(--top) + 11px);width:96px;height:38px;transform-origin:0 50%;transition:transform .3s var(--ease)}&.scrolled #navbar .logo{transform:scale(.6)}
+  &[data-tab]:not(.deep) #largeTitle{padding-top:16px}& #navbar #smallTitle{padding-left:104px}&.deep #navbar #smallTitle{padding:0}&.deep[data-tab=build] #navbar #smallTitle{padding-left:54px}
+  &.deep #navbar .logo{display:none}
+  &.buildList #filterBtn{display:none}&.deep[data-tab=build] #titleNote:not(:empty){display:block;white-space:pre-line}
+  & .row[data-open]:active{background:var(--press)}& .row[data-open]:is(:active,:active+.row)::before{opacity:0}
+  & .head .appName{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}& .head br{display:none}& .head .logo{width:112px;height:auto;margin:0 0 14px}
+  & #smallTitle{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:min(calc(17*var(--u)),21px);text-align:center;font-weight:600;padding-left:54px;opacity:0;transition:opacity .2s}
+  &[data-tab=settings] #navbar .round:not(#sideBtn){visibility:hidden}
+  & .round{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;color:var(--ink);position:relative}
+  /* Liquid Glass: only for controls that float above the page, never for the lists */
+  & :is(.round,#tabs,#popMenu,#options,#toast){background:var(--shine),var(--glass);-webkit-backdrop-filter:blur(20px) saturate(150%);backdrop-filter:blur(20px) saturate(150%);box-shadow:var(--rim)}
+  & :is(#popMenu,#options,#toast){--glass:light-dark(rgb(255 255 255/.8),rgb(44 44 46/.8))}
+  & #filterBtn.on::after{content:"";position:absolute;top:9px;right:9px;width:8px;height:8px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 2px var(--bg)}
+  & svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  & :is(.round,#tabs button,.button,#save){transition:transform .35s var(--spring),opacity .15s}
+  & :is(.button,#save):active{transform:scale(.96);opacity:.7}
+  & .round:active{transform:scale(1.14)}
+  &[data-tab] #largeTitle{display:block;padding:0 16px 10px}
+  & #largeTitle h1{font-size:calc(17px + 17*var(--u));line-height:1.2;letter-spacing:-.02em}
+  & #largeTitle p{margin:2px 0 0;color:var(--dim);font-size:calc(15*var(--u))}
+  & .search{display:block;width:calc(100% - 32px);height:max(48px,calc(40*var(--u)));margin:0 16px 12px;padding:0 46px 0 44px;border:0;border-radius:99px;background:var(--fill) var(--lens) 15px 50%/21px no-repeat}
+  /* The search of the page is a control like the round buttons, so it is made of the same glass */
+  & #search{background-image:var(--lens),var(--shine);background-position:15px 50%,0 0;background-size:21px,100% 100%;background-repeat:no-repeat;background-color:var(--glass);-webkit-backdrop-filter:blur(20px) saturate(150%);backdrop-filter:blur(20px) saturate(150%);box-shadow:var(--rim);transition:transform .35s var(--spring)}
+  & #search:active{transform:scale(1.015)}
+  & .searchBox{position:relative}& .search::-webkit-search-cancel-button{display:none}
+  & .clear{display:none;position:absolute;top:0;right:22px;width:44px;height:max(48px,calc(40*var(--u)));place-items:center;color:var(--ink)}& .search:not(:placeholder-shown)+.clear{display:grid}
+  & .clear svg{width:21px;height:21px;fill:currentColor;stroke:none}& .clear:active{opacity:.5}
+
+  /* Segmented controls */
+  & .top{display:none;border:0;padding:0 16px 6px}
+  &[data-tab=parts] .top{display:block}
+  /* Group or brand: two capsules as in Mail, the chosen one is filled */
+  & #views{display:flex;gap:8px;margin:0;padding:0;border:0}
+  & #views button{position:relative;flex:1;display:flex;align-items:center;justify-content:center;gap:7px;min-width:0;min-height:40px;padding:0 12px;border-radius:99px;font-size:calc(15*var(--u));font-weight:500;white-space:nowrap;color:var(--dim);background:var(--fill);transition:background .25s,color .25s,transform .25s var(--ease)}
+  & #views button[aria-pressed=true]{color:var(--bg);background:var(--ink)}
+  & #views button:active{transform:scale(.96)}
+  & #views svg{flex:none;width:21px;height:21px;pointer-events:none}
+  & #theme{position:relative;--n:3;--at:0;display:flex;gap:0;padding:3px;margin:0;border:0;border-radius:99px;background:var(--fill)}
+  & #theme button{position:relative;flex:1;min-height:38px;text-align:center;font-size:calc(15*var(--u));font-weight:500;color:var(--ink);border-radius:99px}
+  & #theme::before{content:"";position:absolute;inset:3px auto 3px 3px;width:calc((100% - 6px)/var(--n));border-radius:99px;background:light-dark(#fff,#636366);box-shadow:0 1px 4px rgb(0 0 0/.12);transform:translateX(calc(var(--at)*100%));transition:transform .38s var(--spring)}
+  & #theme:has([data-m=dark][aria-pressed=true]){--at:1}& #theme:has([data-m=""][aria-pressed=true]){--at:2}
+  & :is(#views,#theme) button::after{content:"";position:absolute;inset:-4px 0} /* 48 px to tap */
+  & #views :is([data-v=build],[data-v=tools]){display:none}
+
+  /* Lists */
+  & .columns{display:block;overflow:visible}
+  & .columns section{position:relative;display:block;margin:0;padding:0 8px 18px;border:0;overflow-x:clip}
+  & .groupTitle{align-items:baseline;padding:10px 8px 4px;font-size:calc(20*var(--u));letter-spacing:-.015em}
+  & .groupTitle>span{font-size:calc(15*var(--u));font-weight:400;color:var(--dim)}
+  & .groupTitle button{font-size:calc(15*var(--u));min-width:44px;min-height:44px;padding:0 10px;margin:-14px 0}
+  & .groupNotes{margin:-2px 8px 6px;font-size:calc(15*var(--u))}
+  /* Rows as in Mail: no box around them, the line between two starts at the text */
+  & .row{position:relative;grid-template-columns:48px minmax(0,1fr) auto 8px;gap:1px 12px;align-items:baseline;padding:11px 8px 12px;border:0;border-radius:14px;background:var(--bg);transition:background .3s,transform .28s var(--ease);touch-action:pan-y;-webkit-touch-callout:none}
+  & .row::before{content:"";position:absolute;top:0;left:68px;right:8px;border-top:.5px solid var(--line)}& .row.title+.row::before{display:none}
+  & .row.pressed{background:var(--press)}& :is(.row.pressed,.row.pressed+.row)::before{opacity:0}
+  & .row.title{display:none}
+  & .row>*{text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  & .row>:nth-child(1){grid-area:1/2;font-weight:600}
+  & .row>:nth-child(2){grid-area:2/2/3/5;font-size:calc(15*var(--u));color:var(--ink)}
+  & .row>:nth-child(3){grid-area:3/2/4/5;font-size:calc(15*var(--u));color:var(--dim)}
+  & .row>:nth-child(4){grid-area:1/3;font-size:calc(15*var(--u));color:var(--dim)}
+  & .row .njs{color:var(--dim)}
+  & .row .thumb{grid-area:1/1/4/2;align-self:start;display:grid;place-items:center;width:48px;height:48px;margin-top:2px;border-radius:12px;background:var(--fill);color:var(--dim)}
+  & .thumb svg{width:26px;height:26px}& .thumb img{display:block;width:100%;height:100%;object-fit:contain}
+  & .thumb.photo{background:#fff;box-shadow:0 0 0 .5px var(--line)}
+  & :is(.row,#file button:not(#save),#openTrash)::after{content:"";width:8px;height:8px;border:solid light-dark(#c4c4c7,#5a5a5e);border-width:2px 2px 0 0;transform:rotate(45deg) translate(-2px,2px)}
+  & .row::after{grid-area:1/4}
+  & .emptyState{padding:72px 32px;text-align:center;color:var(--dim)}
+  & .emptyState svg{width:52px;height:52px;stroke-width:1.1}
+  & .emptyState h2{margin:12px 0 4px;font-size:calc(20*var(--u));color:var(--ink)}& .emptyState p{text-wrap:balance;margin:0 auto;max-width:280px;font-size:calc(15*var(--u))}
+  & .emptyState .button{margin-top:20px;min-height:44px}
+
+  /* Swipe actions and menu */
+  & .row.moving{z-index:1;border-radius:30px;background:light-dark(#e5e5ea,#2c2c2e);transition:background .3s,transform .34s var(--ease),border-radius .2s}
+  & .row.moving::before,& .row.moving+.row::before{opacity:0}
+  & .swipeBar{position:absolute;left:8px;right:8px;pointer-events:none}
+  & .swipeBar>div{position:absolute;inset:0 0 0 auto;display:none;gap:10px;align-items:center;justify-content:flex-end;width:var(--room,0px);padding-left:10px}
+  & .swipeBar>div:first-child{inset:0 auto 0 0;padding:0 10px 0 0;justify-content:flex-start}
+  & .swipeBar.lead>div:first-child,& .swipeBar.trail>div:last-child{display:flex}
+  /* Round buttons with the word below. The outer one grows to a capsule when the row is pulled further. */
+  & .swipeBar button{flex:0 0 var(--slot,52px);display:grid;justify-items:center;gap:4px;min-width:0;padding:0;font-size:min(calc(12*var(--u)),17px);line-height:1.2;white-space:nowrap;color:var(--dim);background:none;pointer-events:auto;opacity:var(--show,0);transform:scale(var(--show,0));transform-origin:100% 50%;transition:flex .3s var(--spring),margin .3s var(--ease)}
+  & .swipeBar :is(.do-trash,.do-forever,.do-restore){flex-grow:1}
+  & .swipeBar i{display:grid;place-items:center;width:100%;height:var(--slot,52px);border-radius:99px;color:#fff;background:#8e8e93}
+  & .swipeBar button:active i{filter:brightness(.85)}
+  & .swipeBar>div:first-child button{transform-origin:0 50%}
+  & .swipeBar.ease>div{transition:width .34s var(--ease)}
+  & .swipeBar.ease button{transition:flex .3s var(--spring),margin .3s var(--ease),opacity .34s var(--ease),transform .34s var(--ease)}
+  & .swipeBar :is(.do-trash,.do-forever) i{background:light-dark(#ff3b30,#f0483e)}
+  & .swipeBar.full .do-build{flex:0 0 0px;margin-right:-10px;opacity:0}
+  & #menuShade{position:fixed;inset:0;z-index:40}
+  & #popMenu{position:fixed;z-index:41;min-width:230px;max-width:calc(100vw - 24px);max-height:min(420px,calc(100dvh - 24px));overflow-y:auto;overscroll-behavior:contain;padding:6px;border-radius:22px;transform-origin:var(--from,50% 0);animation:pop .32s var(--spring)}
+  & #popMenu p{margin:0!important;padding:8px 12px 6px;font-size:calc(13*var(--u));color:var(--dim)}
+  & #popMenu button{display:flex;align-items:center;justify-content:space-between;gap:24px;width:100%;min-height:44px;padding:0 12px;border-radius:12px;font-size:calc(17*var(--u));outline-offset:-2px}
+  & #popMenu button:is(:hover,:active){background:var(--press)}& #popMenu svg{width:20px;height:20px;flex:none}& #popMenu .red{color:var(--red)}
+
+  /* Settings */
+  & :is(#theme,#file,#trashRow){display:none}
+  &:not(.deep) #backBtn,&:not([data-tab=trash]) #emptyBtn{display:none}
+  & .pageCopy{position:fixed;inset:0;z-index:4;overflow:hidden;background:var(--bg);box-shadow:-1px 0 0 var(--line),-8px 0 28px rgb(0 0 0/.14);pointer-events:none}
+  /* The settings move along a little under the trash. The builds lie still: Chromium can lose track of where the rows of a list can be tapped once it has been moved. */
+  &.sliding{&:not([data-tab=build]) :is(#largeTitle,#theme,#trashRow,#file):not(.pageCopy *){transform:translateX(var(--under))}& .app{overflow-x:clip}}
+  &.settling :is(.pageCopy,#largeTitle,#theme,#trashRow,#file){transition:transform .3s var(--ease)}
+  @media(prefers-reduced-motion:reduce){&.settling :is(.pageCopy,#largeTitle,#theme,#trashRow,#file){transition:none}}
+  &[data-tab=trash]{& :is(#searchBox,#filterBtn,#addBtn,.top,.groupTitle){display:none}& #smallTitle{padding:0}}
+  &[data-tab=settings]{& :is(main,#searchBox){display:none}& #theme{display:flex;margin:10px 16px 20px}& #file{display:block;padding:0 16px;border:0}& #trashRow{display:block;margin:0 16px 20px}}
+  & :is(#file button:not(#save,[hidden]),#openTrash){display:flex;align-items:center;gap:10px;width:100%;min-height:50px;padding:0 18px 0 14px;color:var(--ink);background:linear-gradient(var(--line),var(--line)) 50% 0/calc(100% - 28px) .5px no-repeat var(--fill)} /* the lines end as far from the edge as they begin */
+  & #openTrash{border-radius:14px;background:var(--fill)}& #openTrash span{margin-left:auto;color:var(--dim)}
+  & #file #importExcel{border-radius:14px 14px 0 0}& :is(#file #importExcel,#openTrash){background-image:none!important}& #file #openOther{border-radius:0 0 14px 14px}
+  & #file button:not(#save)::after{margin-left:auto}
+  & :is(#file button:not(#save),#openTrash):active{background-color:var(--press)!important}
+  & #status{display:block;padding:10px 14px 14px;font-size:calc(13*var(--u))}
+  & .links #save{display:block;width:100%;min-height:50px;margin:0;border:0;border-radius:999px;background:var(--fill);color:var(--ink);font-weight:500}
+  & .links #save.dirty{background:var(--ink);color:var(--bg)}
+
+  & button.dim:hover{color:var(--ink)}
+
+  /* Tab bar */
+  &[data-tab] #tabs{display:flex;position:fixed;z-index:5;left:50%;bottom:var(--bar);width:min(calc(100% - 40px),380px);padding:4px;border-radius:999px;transform:translateX(-50%)}
+  /* On a white page the glass has to be a little grey, otherwise its white edge cannot be seen. Dark stays as everywhere. */
+  & #tabs{--glass:light-dark(rgb(239 239 240/.8),rgb(44 44 46/.6));--shine:linear-gradient(155deg,light-dark(transparent,rgb(255 255 255/.16)),transparent 42%,transparent 68%,light-dark(transparent,rgb(255 255 255/.07)));--rim:inset 0 0 0 1px light-dark(#fff,transparent),inset 0 1px .5px light-dark(#fff,rgb(255 255 255/.26)),inset 0 -.5px .5px light-dark(#fff,rgb(255 255 255/.1)),0 0 0 .5px light-dark(rgb(0 0 0/.03),rgb(255 255 255/.1)),0 8px 28px light-dark(transparent,rgb(0 0 0/.4)),0 6px 32px light-dark(rgb(0 0 0/.15),transparent)}
+  & #tabs button{flex:1;display:grid;justify-items:center;gap:1px;padding:7px 0 6px;border-radius:999px;font-size:11px;font-weight:500;letter-spacing:0;color:light-dark(#515156,#b4b4ba);position:relative}
+  & #tabs::before{content:"";position:absolute;inset:4px auto 4px 4px;width:calc((100% - 8px)/4);border-radius:999px;background:light-dark(rgb(0 0 0/.07),rgb(255 255 255/.14));transform:translateX(calc(var(--tab,0)*100%));transition:transform .42s var(--spring)}
+  & #tabs [aria-current]{color:var(--ink)}
+  & #tabs button:active{transform:scale(.94)}
+  /* At the end of the page iOS lifts everything fixed above the keyboard. The tab bar belongs behind it, so it is gone while searching. */
+  & #tabs{transition:opacity .2s .25s,visibility 0s .25s}
+  &:has(#search:focus) #tabs{opacity:0;visibility:hidden;transition:none}
+
+  /* Sheets */
+  & :is(dialog,#filter){--bg:light-dark(#fff,#1c1c1e);--fill:light-dark(#f2f2f7,#2c2c2e);position:fixed;inset:auto 0 var(--keyboard,0px);z-index:20;display:none;width:100%;max-width:none;height:calc(100dvh - var(--top) - 12px - var(--keyboard,0px));max-height:none;margin:0;padding:0;border:0;border-radius:28px 28px 0 0;background:var(--bg);overflow:hidden auto;overscroll-behavior:contain;transform:translateY(100%);transition:transform .42s var(--ease),display .42s allow-discrete,overlay .42s allow-discrete}
+  & :is(dialog[open],.open #filter){display:block;transform:none;@starting-style{transform:translateY(100%)}}
+  & .dragging{transition:none!important}
+  & dialog::backdrop,& #shade{background:rgb(0 0 0/.32)}
+  & dialog[open]::backdrop{animation:fade .3s}
+  & .open~#shade{display:block;position:fixed;inset:0;z-index:19;animation:fade .3s}
+  & #photoField:focus-within{outline:0}
+  & dialog>:is(form,.in){display:grid;grid-template-columns:1fr auto 1fr;padding:0 0 calc(var(--bottom) + 24px)}
+  & dialog>:is(form,.in)>*{grid-column:1/-1}
+  & dialog>:is(form,.in)>.buttons:last-child{display:contents}
+  /* The bar: the title in the middle, a round button on each side, the content fades out below them */
+  & dialog{--in:16px}
+  & dialog>:is(form,.in)>h2{grid-area:1/1/2/-1;position:sticky;top:0;z-index:2;display:grid;place-items:center;height:calc(44px + 2*var(--in));margin:0;padding:0 72px;font-size:min(calc(17*var(--u)),21px);font-weight:600;text-align:center;white-space:nowrap;background:linear-gradient(var(--bg) 72%,transparent)}
+  & dialog>:is(form,.in)>.buttons:last-child>.button{grid-area:1/1;position:sticky;top:var(--in);z-index:3;display:grid;place-items:center;align-self:start;width:44px;height:44px;min-height:0;margin:var(--in) 0 0 16px;padding:0;border-radius:50%;color:var(--ink);background:var(--shine),var(--glass);-webkit-backdrop-filter:blur(20px) saturate(150%);backdrop-filter:blur(20px) saturate(150%);box-shadow:var(--rim)}
+  & dialog>:is(form,.in)>.buttons:last-child>.button.filled{grid-area:1/3;justify-self:end;margin:var(--in) 16px 0 0;color:var(--bg);background:var(--ink)}
+  & dialog>:is(form,.in)>.buttons:last-child>.button:disabled{color:var(--dim);background:var(--fill);opacity:1}
+  & dialog>*>.buttons:last-child>.button :is(svg,span){grid-area:1/1}& dialog>*>.buttons:last-child>.button.filled svg{stroke-width:2.1}
+  & dialog>*>.buttons:last-child>.button span{position:absolute;inset:0;overflow:hidden;opacity:0;pointer-events:none}
+  /* Asks before changes are lost */
+  & #askBox{position:absolute;left:0;width:100%;height:100%;z-index:42}& #askBox>div{position:absolute;inset:0}
+  & #ask{--glass:light-dark(rgb(255 255 255/.94),rgb(18 18 19/.94));position:absolute;overflow:hidden;width:min(calc(246*var(--u)),calc(100vw - 32px));border-radius:36px;background:var(--shine),var(--glass);-webkit-backdrop-filter:blur(24px) saturate(160%);backdrop-filter:blur(24px) saturate(160%);box-shadow:var(--rim),0 12px 44px rgb(0 0 0/.28)}
+  & #ask>div{padding:22px 16px 16px;transform-origin:30px 30px}& #ask p{margin:0 14px 18px;font-size:calc(17*var(--u));line-height:1.3}
+  & #ask button{display:block;width:100%;min-height:48px;padding:8px 12px;border-radius:99px;font-size:calc(17*var(--u));font-weight:500;text-align:center;color:var(--red);background:light-dark(rgb(120 120 128/.14),rgb(120 120 128/.26));outline-offset:-3px}& #ask button:active{background:var(--press)}
+  & #ask>svg{position:absolute;left:10px;top:10px;opacity:0;pointer-events:none}
+  & :is(dialog h2,#sheetHead)::before{content:"";position:absolute;top:6px;left:50%;width:36px;height:5px;margin-left:-18px;border-radius:3px;background:light-dark(#c7c7cc,#545458)}
+  & dialog>*>:is(p,.scroll,#importError){margin:8px 20px}
+  & #libraryDialog:not(#x){height:fit-content}& #libraryDialog h2{pointer-events:none}& .choices{display:grid;gap:10px;padding:14px 20px 0}
+  & dialog>*>.buttons:not(:last-child){padding:8px 20px 14px!important}
+  & #text{width:calc(100% - 40px);margin:0 20px;border:0;border-radius:12px;padding:12px;background:var(--fill)}
+  & #mapping{padding:0 0 12px}& #mapping>:is(p,.scroll){margin:12px 20px}
+  & .fields{display:grid;grid-template-columns:minmax(0,1fr);margin:0 16px;border-radius:14px;background:var(--fill);overflow:hidden}
+  & .fields>.field:first-child:not(#photoField),& .filledPhoto+.x{border-top:0}
+  & .field{grid-template-columns:116px minmax(0,1fr);min-height:48px;margin:0 14px;padding-right:0;border-top:.5px solid var(--line)}
+  & .field.wide{grid-column:auto}
+  & .field :is(input,select,textarea){height:max(47px,calc(36*var(--u)))}
+  & #njsField{grid-template-columns:minmax(0,1fr) auto}
+  & #f-njs:not(.drawn){appearance:auto;-webkit-appearance:auto;width:auto;height:auto;margin:0;border:0;background:none}
+  & #f-njs.drawn{position:relative;width:51px;height:31px;border:0;border-radius:99px;background:light-dark(#dcdce0,#48484a);transition:background .25s}
+  & #f-njs.drawn::before{content:"";position:absolute;inset:2px auto 2px 2px;width:27px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgb(0 0 0/.2);transition:transform .3s var(--spring)}
+  & #f-njs.drawn:checked{background:light-dark(#34c759,#30d158)}& #f-njs.drawn:checked::before{transform:translateX(20px)}
+  & .njs{fill:currentColor;stroke:none;width:calc(14*var(--u));height:calc(14*var(--u));vertical-align:-.11em}
+  & dialog :is(input,textarea,select){scroll-margin:72px 0 16px}
+  & .field textarea{height:max(76px,calc(76*var(--u)));padding-top:12px;resize:none}
+  & .field:has(textarea){align-items:start}& .field:has(textarea)>span{padding-top:12px}
+  & .field:has([data-list],select)::after{right:2px;border-color:light-dark(#b0b0b5,#77777c);border-width:0 1.5px 1.5px 0}
+  & #photoHint{font-size:calc(15*var(--u))}
+  & .photoTools{gap:8px}
+  & .photoTools>:is(a,button):not(#photoMenu){display:none}
+  & #photoMenu{position:relative;display:inline-flex;align-items:center;min-height:34px;padding:4px 16px;border-radius:999px;background:var(--press);color:var(--ink);font-size:calc(15*var(--u));font-weight:500}& #photoMenu::after{content:"";position:absolute;inset:-5px 0}& #photoMenu:active{opacity:.6}
+  & .filledPhoto{order:-1;grid-template-columns:minmax(0,1fr);border:0;padding:6px 0 12px;margin:0 14px}& .filledPhoto>span{display:none}
+  & .filledPhoto .photoRow{flex-direction:column;align-items:stretch}
+  & .filledPhoto img{max-width:100%;max-height:44vh;margin:auto;border-radius:10px}
+  & .filledPhoto .photoTools{justify-content:center;padding-top:4px}
+  & :is(#deletePart,#dissolveBuild,#b-sum){grid-column:1/-1}
+  & :is(#deletePart,#dissolveBuild){width:calc(100% - 40px);min-height:50px;margin:20px 20px 0;border-radius:999px;background:var(--fill);color:var(--red);text-align:center}
+  & #b-sum{padding:12px 20px 0;font-size:calc(15*var(--u))}
+  & #b-search{margin:0 16px}& #buildDialog .searchBox{margin:16px 0 8px}
+  & #b-list{max-height:none;margin:0 16px;border:0;padding:0 14px;border-radius:14px;background:var(--fill)}
+  & #buildDialog form>.field{margin:0 16px;padding:0 14px;border:0;background:var(--fill)}& #buildDialog form>h2+.field{border-radius:14px 14px 0 0}& #buildDialog form>.field+.field{border-radius:0 0 14px 14px;background:linear-gradient(var(--line),var(--line)) 50% 0/calc(100% - 28px) .5px no-repeat var(--fill)}
+  & #b-list .opt:first-child{border:0!important}
+  & #b-list .opt{grid-template-columns:36px minmax(0,1fr) auto;gap:0;column-gap:0;border:0;border-top:.5px solid var(--line);min-height:56px;padding:8px 0}
+  & #b-list .opt>input{grid-row:1/3}& #b-list .opt>:nth-child(2){grid-area:1/2;color:var(--ink)}& #b-list .opt>:nth-child(3){grid-area:2/2;font-size:calc(15*var(--u))}& #b-list .opt>:nth-child(4){grid-area:1/3/3/4;padding-left:12px}
+  /* The circle of Reminders: a ring, chosen with a dot inside. The element is a switch of the system without its look, so that the phone ticks. */
+  & .opt input{appearance:none;-webkit-appearance:none;box-sizing:border-box;width:23px;height:23px;margin:0;border:1.5px solid light-dark(#b4b4b9,#6c6c71);border-radius:50%;background:transparent;box-shadow:inset 0 0 0 11px var(--fill);transition:box-shadow .3s var(--spring),border-color .15s,transform .3s var(--spring)}
+  & .opt input:checked{border-color:var(--ink);background:var(--ink);box-shadow:inset 0 0 0 1.8px var(--fill)}
+  & .opt:active input{transform:scale(.86)}
+
+  /* Filter sheet */
+  & #filter{padding:0 20px}& #filter>p:not(:has(#reset[hidden])){margin-top:auto}
+  & #sheetHead{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;position:sticky;top:0;z-index:2;height:64px;background:linear-gradient(var(--bg) 72%,transparent)}
+  & #sheetHead{font-size:min(calc(17*var(--u)),21px)}& #sheetHead b{font-weight:600}& #filterDone{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)} /* only for screen readers, everyone else pulls down or taps outside */
+  & #filter p:has(#reset){position:sticky;bottom:0;margin:0 -20px;padding:12px 20px calc(var(--bottom) + 8px);background:var(--bg)}
+  & #filter p:has(#reset[hidden]){display:none}
+  & #reset{width:100%;min-height:50px;border-radius:999px;background:var(--fill);color:var(--ink);text-align:center}
+  & #filter details,& .sort{border:0;margin-bottom:12px;padding:0 14px;border-radius:14px;background:var(--fill)}
+  & .sort::after{right:20px;width:8px;height:8px;border-color:light-dark(#b0b0b5,#77777c);border-width:0 2px 2px 0}& .sort select{padding-right:26px}
+  & .sort{align-items:center;min-height:50px}& .sort select{min-height:50px;color:var(--dim)}
+  & summary{align-items:center;min-height:50px;padding:0;font-weight:600}
+  & summary::after{content:"";width:8px;height:8px;margin-right:5px;border:solid light-dark(#b0b0b5,#77777c);border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform .25s var(--ease)}
+  & details[open]>summary::after{content:"";transform:rotate(45deg)}
+  & #filter .opt{grid-template-columns:36px minmax(0,1fr) auto;min-height:48px;padding:0;color:var(--ink)}
+  & #filter .opt>:last-child{color:var(--dim)}
+  & #filter .list button{min-height:44px}
+  & .priceRange{align-items:center;padding-bottom:16px}
+  & .priceRange input{height:44px;border:0;border-radius:12px;padding:0 12px;background:var(--press)}& .priceRange input::placeholder{color:light-dark(#5c5c61,#b4b4ba);opacity:1}
+
+  & #options{z-index:30;border:0;border-radius:16px}
+  & #options div{padding:12px 16px;color:var(--ink)}& #options div+div{border-top:.5px solid var(--line)}& #options div:active{background:var(--press)}
+  & #toast{bottom:calc(var(--bar) + 74px);width:max-content;max-width:min(340px,calc(100vw - 32px));border-radius:18px;padding:8px 14px;gap:12px;align-items:center;line-height:1.38;color:var(--ink);animation:rise .4s var(--spring);font-size:min(calc(13*var(--u)),20px)}
+  & #toast button{position:relative;opacity:1;font-weight:600}& #toast button::after{content:"";position:absolute;inset:-13px -14px} /* small to look at, 44px to touch */
+}}
+/* iPad: sidebar, list and detail side by side. An iPhone held sideways gets the same, see below. The queries are also in ios.js. */
+@media(min-width:901px),(min-width:640px) and (max-height:500px) and (orientation:landscape){:root.ios{
+  --side:250px;--list:clamp(320px,32vw,420px);--bottom:20px;
+  &.noSide{--side:0px}
+  /* Only the columns scroll, never the page behind them: Safari would hand a scroll that reached the end to the page and then keep the next ones there.
+     "contain" works only in a box that can scroll, so each one is at least a pixel too tall. */
+  &[data-tab]{height:100%;overflow:hidden!important;overscroll-behavior:none;& body{position:fixed;inset:0!important;overflow:hidden}}
+  &[data-tab] :is(.app,#detail,#nav){overscroll-behavior:contain}
+  &[data-tab] :is(.app,#detail,#nav)::before{content:"";float:left;width:0;height:calc(100dvh + 1px)}
+  &:has(dialog[open],aside.open){overflow:auto}
+  &[data-tab] #tabs{display:none}
+  &[data-tab]{
+    & .app{position:fixed;inset:0 auto 0 var(--side);width:var(--list);overflow:hidden auto;padding-bottom:24px;border-right:.5px solid var(--line);transition:left .3s var(--ease)}
+    & #nav{display:block;position:fixed;inset:0 auto 0 0;width:250px;padding:16px 10px 24px;overflow-y:auto;background:light-dark(#f7f7f9,#141415);border-right:.5px solid var(--line);transition:transform .3s var(--ease)}
+    & #detail{display:block;position:fixed;inset:0 0 0 calc(var(--side) + var(--list));--pl:clamp(20px,4vw,64px);--pr:var(--pl);--edge:16px;--barH:60px;padding:0 var(--pr) 40px var(--pl);overflow-y:auto;transition:left .3s var(--ease)}
+  }
+  &.noSide #nav{transform:translateX(-100%);visibility:hidden}
+  & #nav .logo{width:72px;height:auto;margin:8px 10px 18px}& #navbar .logo{display:none}& #navbar #smallTitle{padding:0 0 0 54px}&[data-tab]:not([data-tab=trash]) #largeTitle{padding-top:0}
+  & #nav h2{display:flex;justify-content:space-between;align-items:center;padding:18px 10px 6px;font-size:calc(13*var(--u));font-weight:600;color:var(--dim)}
+  & #nav h2 button{display:grid;place-content:center;width:44px;height:44px;margin:-14px -10px;color:var(--dim)}& #nav h2 button:hover{color:var(--ink)}& #nav h2 svg{width:18px;height:18px}
+  & #nav>button{display:grid;grid-template-columns:20px minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;min-height:44px;padding:0 10px;border-radius:10px}
+  & #nav>button svg{width:20px;height:20px;color:var(--dim)}& #nav>button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}& #nav>button>:last-child{color:var(--dim);font-size:calc(15*var(--u))}
+  & #nav>button[aria-current]{background:var(--press);font-weight:500}& #nav>button[aria-current] svg{color:var(--ink)}
+  & #sideBtn{display:grid}& #backBtn{display:none!important}
+  &[data-tab] :is(#topEdge,.app::after){display:none}&[data-tab] .app::after{content:none}
+  & #smallTitle{padding:0 0 0 54px}
+  & #largeTitle{position:relative}& #largeTitle h1{font-size:calc(11px + 17*var(--u));padding-right:50px;overflow-wrap:anywhere}
+  & #titleNote:not(:empty){display:block;white-space:pre-line}
+  &:not([data-pick=all]) .top,&[data-tab] #trashRow{display:none}
+  &[data-pick=group] .groupTitle{display:none}
+  & .row.selected{background:var(--press);transition:none}& :is(.row.selected,.row.selected+.row)::before{opacity:0} /* only where the part is shown next to the list */
+  & .row::after{display:none}& .row{grid-template-columns:48px minmax(0,1fr) auto}& .row>:is(:nth-child(2),:nth-child(3)){grid-column:2/4}
+  /* The bar of the part stays while the part scrolls below it, like the bar of the list */
+  & #detail .acts{display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:2;height:calc(var(--top) + var(--barH));margin:0 calc(-1*var(--pr)) 8px calc(-1*var(--pl));padding:var(--top) var(--edge) 0 var(--pl);pointer-events:none}
+  & #detail .acts::before{content:"";position:absolute;inset:0 0 -16px;z-index:-1;opacity:0;transition:opacity .2s;background:linear-gradient(var(--bg) 35%,transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);-webkit-mask:linear-gradient(#000 55%,transparent);mask:linear-gradient(#000 55%,transparent)}
+  & #detail.moved .acts::before{opacity:1}
+  & #detail .acts b{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:600;font-size:min(calc(17*var(--u)),21px);opacity:0;transition:opacity .2s}& #detail.titled .acts b{opacity:1}
+  & #detail .acts button{pointer-events:auto;flex:none}
+  & #detail img{display:block;max-width:100%;max-height:46vh;margin:0 auto 24px;border-radius:14px}
+  & #detail>h2{font-size:calc(11px + 17*var(--u));letter-spacing:-.02em}& #detail>p{margin:2px 0 20px;font-size:calc(17*var(--u));color:var(--dim)}
+  & dl{margin:0;border-radius:14px;background:var(--fill)}& dl div{display:grid;grid-template-columns:130px minmax(0,1fr);margin:0 16px;padding:12px 0}& dl div+div{border-top:.5px solid var(--line)}
+  & dt{color:var(--dim)}& dd{margin:0;white-space:pre-line;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text}
+  & #detail .emptyState{padding-top:30vh}
+  /* Sheets become a centred window, the filter a popover */
+  & dialog:not(#x){inset:0 0 var(--keyboard,0px);margin:auto;width:min(560px,calc(100vw - 40px));height:fit-content;max-height:calc(100dvh - 40px - var(--keyboard,0px));border-radius:20px;transform:scale(.96);opacity:0;transition:transform .25s var(--ease),opacity .2s,display .25s allow-discrete,overlay .25s allow-discrete}
+  & dialog[open]:not(#x){transform:none;opacity:1;@starting-style{transform:scale(.96);opacity:0}}
+  & #filter{inset:64px auto auto calc(var(--side) + 16px);width:calc(var(--list) - 32px);height:auto;max-height:calc(100dvh - 90px);border-radius:18px;transform:none;transition:none;box-shadow:0 0 0 .5px light-dark(rgb(0 0 0/.1),rgb(255 255 255/.14)),0 10px 40px rgb(0 0 0/.18)}
+  & .open~#shade{background:none;animation:none}
+  & :is(dialog h2,#sheetHead)::before{display:none}
+  & #toast{bottom:24px}
+}}
+/* iPhone held sideways: list and detail, the sidebar slides over them. Little height, so the title is only in the bar. */
+@media(min-width:640px) and (max-height:500px) and (orientation:landscape){:root.ios{
+  --left:env(safe-area-inset-left,0px);--right:env(safe-area-inset-right,0px);--side:0px;--list:calc(var(--left) + clamp(300px,41vw,370px));
+  &[data-tab]{
+    & .app{padding:0 0 var(--bottom) var(--left)}
+    & #navbar{height:56px}
+    &:is([data-tab=settings],[data-tab=trash]){& .app{right:0;width:auto;padding-right:var(--right);border:0}& #detail{display:none}}
+    & #detail{--pl:20px;--pr:calc(max(var(--right),4px) + 16px);--edge:var(--pr);--barH:56px;padding-bottom:calc(var(--bottom) + 12px)}
+    & #nav{z-index:12;width:calc(var(--left) + 270px);padding:12px 10px var(--bottom) calc(var(--left) + 10px);border:0;box-shadow:0 0 40px rgb(0 0 0/.25)}
+  }
+  &[data-tab]:not(.noSide) #sideShade{display:block;position:fixed;inset:0;z-index:11;background:rgb(0 0 0/.32);animation:fade .3s}
+  & #largeTitle h1{display:none}& #largeTitle{padding-bottom:8px!important}
+  &[data-pick=build] #smallTitle{white-space:normal;font-size:min(calc(15*var(--u)),19px);line-height:1.15;max-height:2.3em;overflow-wrap:anywhere}
+  & #detail .acts{margin-bottom:0}& #detail img{max-height:56vh;margin-bottom:16px}& #detail .emptyState{padding-top:18vh}& dl div{grid-template-columns:110px minmax(0,1fr)}
+  & dialog:not(#x){width:min(600px,calc(100vw - var(--left) - var(--right) - 24px));max-height:calc(100dvh - 16px - var(--keyboard,0px))}
+  & dialog>:is(form,.in){padding-bottom:16px}
+  & dialog{--in:8px}
+  & #navbar #smallTitle{padding-left:4px;text-align:left}
+  & #filter{inset:56px auto auto calc(var(--left) + 16px);width:calc(var(--list) - var(--left) - 32px);max-height:calc(100dvh - 64px)}
+  &:not([data-tab]) .head{padding:20px calc(var(--left) + 20px) 0}& .start{padding:16px calc(var(--right) + 20px) calc(var(--bottom) + 12px) calc(var(--left) + 20px);max-width:calc(var(--left) + 460px)}
+  & #toast{bottom:var(--bottom)}
+}}
+@keyframes pop{from{opacity:0;transform:scale(.5)}}
+@keyframes rise{from{opacity:0;transform:translate(-50%,28px) scale(.9)}}
+@keyframes fade{from{opacity:0}}
+/* Very large text: details move below each other */
+:root.ios.bigText{
+  & #views svg{display:none}
+  & .row{grid-template-columns:48px minmax(0,1fr) 8px}& .row>*{white-space:normal;overflow-wrap:anywhere}& .row>:nth-child(1){grid-area:1/2}& .row>:nth-child(2){grid-area:2/2}& .row>:nth-child(4){grid-area:3/2}& .row>:nth-child(3){grid-area:4/2}& .row::after{grid-area:1/3}
+  & .field{grid-template-columns:minmax(0,1fr);padding-top:10px}& .field:has(textarea)>span{padding-top:0}
+  & .groupTitle{flex-wrap:wrap;overflow-wrap:anywhere}
+  & dl div{grid-template-columns:minmax(0,1fr)}
+}
+@media(prefers-contrast:more){:root.ios{--dim:light-dark(#3a3a3c,#d1d1d6);--line:light-dark(#8e8e93,#8e8e93);--glass:light-dark(#fff,#1c1c1e);& :is(.round,#search,#tabs,#popMenu,#options,#toast){box-shadow:0 0 0 1px var(--dim)}}}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){:root.ios{& #search{background-image:var(--lens);background-color:light-dark(#fff,#2c2c2e);-webkit-backdrop-filter:none;backdrop-filter:none}& :is(#ask,dialog>*>.buttons:last-child>.button:not(.filled),.round,#tabs,#popMenu,#options,#toast){background:light-dark(#fff,#2c2c2e);-webkit-backdrop-filter:none;backdrop-filter:none}}}
+@media(prefers-reduced-motion:reduce){:root.ios *,:root.ios ::before,:root.ios ::backdrop{transition:none!important;animation:none!important}}

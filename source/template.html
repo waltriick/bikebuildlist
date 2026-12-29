@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BikeBuildList</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!--%%HEAD%%-->
+<script>try{for(const[a,b]of[["buildlist","bikebuildlist"],["bikeparts","bikebuildlist"],["buildlistTheme","bikebuildlistTheme"],["bikepartsTheme","bikebuildlistTheme"],["buildlistSidebar","bikebuildlistSidebar"],["bikepartsSidebar","bikebuildlistSidebar"],["fahrradteile","bikebuildlist"],["bikepartsModus","bikebuildlistTheme"],["fahrradteileModus","bikebuildlistTheme"]]){const v=localStorage.getItem(a);if(v!==null){if(localStorage.getItem(b)===null)localStorage.setItem(b,v);localStorage.removeItem(a)}}const m=localStorage.bikebuildlistTheme;if(m==="light"||m==="dark")document.documentElement.dataset.theme=m}catch{}</script>
+<!--%%CSS%%-->
+</head>
+<body>
+<div class="app">
+<!--%%IOS_NAV%%-->
+<aside id="sidebar">
+  <h1 class="head"><svg class="logo" viewBox="96 113 1133 451" aria-hidden="true"><use href="icons/logo.svg#i"/></svg><b class="appName">BikeBuildList</b><br><span class="dim" id="count">Overview</span></h1>
+  <button class="smallOnly" id="filterToggle" aria-expanded="false">Filter and search</button>
+  <div id="filter" hidden>
+    <!--%%IOS_SHEET%%-->
+    <input class="search" id="search" type="search" placeholder="Search" aria-label="Search">
+    <label class="sort"><span>Sort</span><select id="sort"><option value="part">By part</option><option value="brand">By brand</option><option value="priceDown">Price, high to low</option><option value="priceUp">Price, low to high</option><option value="recent">Recently added</option></select></label>
+    <div id="facets"></div>
+    <details open><summary>Price in €</summary><div class="priceRange"><input id="from" inputmode="decimal" placeholder="from" aria-label="Price from"><span>–</span><input id="to" inputmode="decimal" placeholder="to" aria-label="Price to"></div></details>
+    <p><button id="reset" class="dim" hidden>Clear filters</button></p>
+  </div>
+  <div class="status links">
+    <div class="line" id="menu" hidden><button id="addPart">Add part</button><button id="addTool">Add tool</button><button id="addBuild">Add build</button></div>
+    <div class="line" id="theme" role="group" aria-label="Appearance"><button data-m="light">Bright</button><button data-m="dark">Dark</button><button data-m="">Auto</button></div>
+    <div id="file" hidden><button id="importExcel">Import from Excel</button><button id="csv">Export CSV for Excel</button><button id="changeFolder" hidden>Change folder</button><button id="openOther">Open another file</button><span id="status" class="dim" role="status"></span><button id="save" hidden>Save file</button></div>
+  </div>
+</aside>
+<!--%%IOS_TABS%%-->
+<main>
+  <div class="top" id="top" hidden>
+    <div class="links" id="views"><button data-v="group">By group</button><button data-v="brand">By brand</button><button data-v="build">Builds</button><button data-v="tools">Tools</button></div>
+    <div id="totals"></div>
+    <div></div>
+  </div>
+  <div class="start" id="start" hidden></div>
+  <div class="columns" id="columns" hidden></div>
+</main>
+</div>
+
+<dialog id="partDialog" aria-labelledby="partTitle"><form id="form" autocomplete="off">
+  <h2 id="partTitle" tabindex="-1" autofocus>Add part</h2>
+  <div class="fields">
+    <label class="field"><span id="partLabel">Part</span><input id="f-part" data-list="part" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="options" required placeholder="e.g. Crankset"></label>
+    <label class="field"><span>Group</span><select id="f-group"></select></label>
+    <label class="field"><span>Brand</span><input id="f-brand" data-list="brand" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="options"></label>
+    <label class="field"><span>Model</span><input id="f-model"></label>
+    <label class="field"><span>Paid €</span><input id="f-paid" inputmode="decimal"></label>
+    <label class="field"><span>Price €</span><input id="f-price" inputmode="decimal"></label>
+    <label class="field" id="buildField"><span>Build</span><input id="f-build" data-list="build" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="options" placeholder="empty = not installed"></label>
+    <label class="field"><span>Condition</span><select id="f-condition"><option value="">–</option><option>New</option><option>Very good</option><option>Good</option><option>Ok</option><option>Used</option></select></label>
+    <label class="field" id="yearField"><span>Year bought</span><input id="f-year" inputmode="numeric" maxlength="4"></label>
+    <label class="field" id="njsField"><span>NJS certified</span><input type="checkbox" id="f-njs"></label>
+    <label class="field wide"><span>Notes</span><textarea id="f-notes" placeholder="Size, standard, length …"></textarea></label>
+    <div class="field wide" id="photoField"><span>Photo</span><div class="photoRow"><img id="photoPreview" alt="" hidden><div class="photoTools"><a id="photoSearch" target="_blank" rel="noopener noreferrer" href="https://www.google.com/search?udm=2">Find image online</a><button type="button" id="photoChoose">Choose photo</button><button type="button" id="photoPaste" hidden>Paste photo</button><button type="button" id="photoRemove" class="dim" hidden>Remove</button><input type="file" id="photoFile" accept="image/*" hidden><p class="dim" id="photoHint" role="status"></p></div></div></div>
+  </div>
+  <div class="buttons"><button class="button filled">Save</button><button type="button" class="button" id="cancelPart">Cancel</button><button type="button" class="right dim" id="deletePart">Delete part</button></div>
+</form></dialog>
+
+<dialog id="buildDialog" aria-labelledby="buildTitle"><form id="buildForm" autocomplete="off">
+  <h2 id="buildTitle" tabindex="-1" autofocus>Add build</h2>
+  <label class="field"><span>Name</span><input id="b-name" required placeholder="e.g. Black track bike"></label>
+  <label class="field"><span>Notes</span><textarea id="b-notes"></textarea></label>
+  <input class="search" id="b-search" type="search" placeholder="Search parts for this build" aria-label="Search parts">
+  <div id="b-list"></div>
+  <div class="buttons"><button class="button filled">Save</button><button type="button" class="button" id="cancelBuild">Cancel</button><span class="dim" id="b-sum"></span><button type="button" class="right dim" id="dissolveBuild">Dissolve build</button></div>
+</form></dialog>
+
+<dialog id="importDialog" aria-labelledby="importTitle"><div class="in">
+  <h2 id="importTitle">Import from Excel</h2>
+  <div class="buttons" style="border:0;padding:0 0 14px"><button class="button" id="excelChoose">Choose Excel file</button><span class="dim">or copy the cells in Excel and paste them here:</span></div>
+  <input type="file" id="excelFile" accept=".xlsx,.xlsm,.csv,.tsv,.txt" hidden>
+  <textarea id="text" aria-label="Cells from Excel" placeholder="Include the header row, e.g. Part, Brand, Model, Paid, Price"></textarea>
+  <div id="mapping"></div>
+  <p id="importError" role="alert" hidden></p>
+  <div class="buttons"><button class="button filled" id="importOk" disabled>Import</button><button class="button" id="importCancel">Cancel</button></div>
+</div></dialog>
+<dialog id="libraryDialog" aria-labelledby="libraryTitle" aria-describedby="libraryText"><div class="in">
+  <h2 id="libraryTitle"></h2>
+  <p id="libraryText"></p>
+  <div class="choices"><button class="button filled" value="add">Add to library</button><button class="button" value="new">Start new library</button><button class="button" value="">Cancel</button></div>
+</div></dialog>
+<div id="options" role="listbox" hidden></div>
+<img id="hoverPhoto" alt="" hidden>
+<div id="toast" role="status" hidden><span></span><button hidden></button></div>
+
+<script>%%XLSX%%</script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const str=v=>v==null?'':String(v);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+// Groups and the parts in them. Extend both here.
+const GROUPS={
+ 'Frame':['Frame','Fork','Headset','Rear shock'],
+ 'Drivetrain':['Crankset','Bottom bracket','Chainring','Cassette','Sprocket','Chain','Rear derailleur','Front derailleur','Shifters','Pedals','Toe clips','Straps'],
+ 'Wheels':['Wheelset','Front wheel','Rear wheel','Hub','Rim','Tire','Inner tube','Axle'],
+ 'Brakes':['Brake','Brake levers','Brake lever clamp','Brake rotor','Brake pads','Brake cable'],
+ 'Cockpit and seat':['Handlebar','Stem','Bar tape','Grips','Bar ends','Saddle','Seatpost','Seat clamp'],
+ 'Accessories':['Bottle cage','Light','Mudguard','Rack','Computer','Lock'],
+ 'General tools':['Multi-tool','Hex keys','Torque wrench','Screwdriver','Cable cutter','Repair stand','Grease'],
+ 'Drivetrain tools':['Chain tool','Chain checker','Chain whip','Cassette tool','Bottom bracket tool','Crank puller','Pedal wrench'],
+ 'Wheel tools':['Floor pump','Mini pump','Tire levers','Pressure gauge','Spoke wrench','Truing stand']};
+const TOOL_GROUPS=['General tools','Drivetrain tools','Wheel tools'];
+const isTool=p=>TOOL_GROUPS.includes(p.group);
+// Keywords (German and English) for the import; specific ones first
+const KEYWORDS=[['Chain checker','kettenlehre|kettenverschlei|chain checker'],['Chain tool','kettenniet|chain (tool|breaker)'],['Chain whip','kettenpeitsche|chain whip'],['Cassette tool','kassettenabzieher|kassettenwerk|cassette (tool|remover)'],['Bottom bracket tool','(innenlager|tretlager)(schl|werk|abz)|bottom bracket (tool|wrench)|bb tool'],['Crank puller','kurbelabzieher|crank (puller|extractor)'],['Pedal wrench','pedalschl|pedal wrench'],['Torque wrench','drehmoment|torque'],['Hex keys','inbus|innensechskant|hex key|allen key'],['Multi-tool','multi-?tool'],['Screwdriver','schraubendreher|schraubenzieher|screwdriver'],['Cable cutter','(kabel|zug|seil)(schneider|zange)|cable cutter'],['Repair stand','montagest|repair stand'],['Grease','montagepaste|schmierfett|grease'],['Mini pump','minipumpe|mini pump'],['Floor pump','standpumpe|pumpe|floor pump'],['Tire levers','reifenheber|(tyre|tire) lever'],['Pressure gauge','luftdruck|pressure gauge'],['Spoke wrench','speichenschl|nippelspanner|spoke (wrench|key)'],['Truing stand','zentrierst|truing'],['Brake lever clamp','(bremshebel|brake lever).*(klemme|schelle|clamp)'],['Brake cable','bremszug|brake cable'],['Brake rotor','bremsscheibe|rotor'],['Brake pads','bremsbel|brake pad'],['Brake levers','bremshebel|brake lever'],['Shifters','schalthebel|shifter|sti\\b|schaltbrems|trigger'],['Brake','brems|brake|caliper'],['Chainring','kettenbl|chainring'],['Cassette','kassette|cassette'],['Sprocket','ritzel|sprocket|\\bcog\\b'],['Crankset','kurbel|crank'],['Bottom bracket','innenlager|tretlager|bottom bracket'],['Rear derailleur','schaltwerk|rear derailleur|schaltauge'],['Front derailleur','umwerfer|front derailleur'],['Pedals','pedal'],['Chain','kette|chain'],['Bar tape','lenkerband|bar ?tape'],['Handlebar','lenker|handlebar'],['Stem','vorbau|\\bstem\\b'],['Seat clamp','klemme|clamp'],['Seatpost','stütze|seatpost'],['Saddle','sattel|saddle'],['Grips','griff|grip'],['Headset','steuersatz|headset'],['Rear shock','dämpfer|shock'],['Fork','gabel|\\bfork\\b'],['Wheelset','laufrad|wheelset'],['Front wheel','vorderrad|front wheel'],['Rear wheel','hinterrad|rear wheel'],['Hub','nabe|\\bhub\\b'],['Rim','felge|\\brim\\b'],['Tire','reifen|mantel|tire|tyre'],['Inner tube','schlauch|tubes?\\b'],['Bottle cage','flaschenh|bottle cage'],['Light','licht|lampe|\\blight\\b'],['Mudguard','schutzblech|mudguard|fender'],['Rack','träger|\\brack\\b'],['Computer','computer|garmin|wahoo'],['Lock','schloss|\\block\\b'],['Frame','rahmen|frame']].map(([t,r])=>[t,new RegExp(r,'i')]);
+const BRANDS='Shimano,SRAM,Campagnolo,Continental,Schwalbe,Vittoria,Pirelli,Michelin,DT Swiss,Mavic,Fulcrum,Zipp,Hope,Chris King,Fox,RockShox,Rock Shox,Ritchey,Thomson,Brooks,Fizik,Selle Italia,Selle San Marco,Selle Royal,Ergon,SQlab,Deda,Cinelli,3T,FSA,Easton,Race Face,Truvativ,Sugino,Miche,KMC,Look,Time,Crankbrothers,Magura,Tektro,TRP,Specialized,Trek,Canyon,Cannondale,Giant,Cervélo,Colnago,Bianchi,Surly,Columbus,Nitto,Velo Orange,White Industries,Paul Components,Rotor,Hunt,Newmen,Syntace,Tune,Bontrager,PRO,Lezyne,Garmin,Wahoo,Tubus,SKS,Lizard Skins,Supacaz,Panaracer,WTB,Maxxis,Enve,Wolf Tooth,Absolute Black,Elite,Tacx'.split(',');
+// German names from older files and Excel sheets
+const GERMAN=new Map(Object.entries({'ritzel':'Sprocket','bremszug':'Brake cable','bremshebelschelle':'Brake lever clamp','achse':'Axle','lenkerendstopfen':'Bar ends','tyre':'Tire','tyre levers':'Tire levers','kettennieter':'Chain tool','kettennietdrücker':'Chain tool','kettenlehre':'Chain checker','kettenverschleißlehre':'Chain checker','kettenpeitsche':'Chain whip','kassettenabzieher':'Cassette tool','innenlagerschlüssel':'Bottom bracket tool','tretlagerschlüssel':'Bottom bracket tool','innenlagerwerkzeug':'Bottom bracket tool','kurbelabzieher':'Crank puller','pedalschlüssel':'Pedal wrench','drehmomentschlüssel':'Torque wrench','inbusschlüssel':'Hex keys','inbus':'Hex keys','multitool':'Multi-tool','schraubendreher':'Screwdriver','schraubenzieher':'Screwdriver','kabelschneider':'Cable cutter','seilschneider':'Cable cutter','montageständer':'Repair stand','fett':'Grease','minipumpe':'Mini pump','standpumpe':'Floor pump','reifenheber':'Tire levers','luftdruckprüfer':'Pressure gauge','speichenschlüssel':'Spoke wrench','nippelspanner':'Spoke wrench','zentrierständer':'Truing stand','rahmen':'Frame','gabel':'Fork','steuersatz':'Headset','dämpfer':'Rear shock','kurbel':'Crankset','innenlager':'Bottom bracket','kettenblatt':'Chainring','kassette':'Cassette','kette':'Chain','schaltwerk':'Rear derailleur','umwerfer':'Front derailleur','schalthebel':'Shifters','pedale':'Pedals','laufradsatz':'Wheelset','vorderrad':'Front wheel','hinterrad':'Rear wheel','nabe':'Hub','felge':'Rim','reifen':'Tire','schlauch':'Inner tube','bremse':'Brake','bremshebel':'Brake levers','bremsscheibe':'Brake rotor','bremsbeläge':'Brake pads','lenker':'Handlebar','vorbau':'Stem','lenkerband':'Bar tape','griffe':'Grips','sattel':'Saddle','sattelstütze':'Seatpost','sattelklemme':'Seat clamp','flaschenhalter':'Bottle cage','licht':'Light','schutzblech':'Mudguard','gepäckträger':'Rack','schloss':'Lock','sonstiges':'Other','teil':'Part','antrieb':'Drivetrain','laufräder':'Wheels','bremsen':'Brakes','cockpit und sitz':'Cockpit and seat','zubehör':'Accessories','neu':'New','sehr gut':'Very good','gut':'Good','gebraucht':'Used'}));
+// Always spell the same part the same way, e.g. “brake pads” and “Brake Pads”
+const CANONICAL=new Map(Object.values(GROUPS).flat().map(t=>[t.toLowerCase(),t]));
+const en=v=>{v=str(v).trim();const k=v.toLowerCase();return GERMAN.get(k)||CANONICAL.get(k)||v};
+const typeFrom=s=>{for(const[t,r]of KEYWORDS)if(r.test(s))return t;return''};
+const groupOf=t=>{const k=t.trim().toLowerCase();for(const g in GROUPS)if(GROUPS[g].some(x=>x.toLowerCase()===k))return g;const s=typeFrom(t);return s?groupOf(s):/werkzeug|schlüssel|abzieher|\btools?\b/i.test(t)?'General tools':'Accessories'};
+const toNumber=v=>{if(typeof v==='number')return isFinite(v)?v:null;let s=String(v??'').replace(/[^\d.,-]/g,'').replace(/[,.]-+$/,'');if(!/\d/.test(s))return null;const k=s.lastIndexOf(','),p=s.lastIndexOf('.');if(k>=0&&p>=0)s=k>p?s.replace(/\./g,'').replace(',','.'):s.replace(/,/g,'');else if(k>=0)s=/^-?\d{1,3}(,\d{3})+$/.test(s)?s.replace(/,/g,''):s.replace(',','.');else if(/^-?\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');const n=Number(s);return isFinite(n)?n:null};
+const money=n=>n==null?'–':(n<0?'-':'')+'€'+Math.abs(n).toLocaleString('en-GB',Number.isInteger(n)?{maximumFractionDigits:0}:{minimumFractionDigits:2,maximumFractionDigits:2});
+const fieldNumber=n=>n==null?'':String(n);
+const round=n=>Math.round(n*100)/100;
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const name=p=>[p.brand,p.model].filter(Boolean).join(' ');
+const isImage=s=>typeof s==='string'&&/^data:image\/(jpeg|png|webp);base64,[\w+/=]+$/.test(s);
+
+/* ---------- Saving to the file ---------- */
+// The installed app keeps its data on the device, the single file can write to a folder. build.py sets APP to true for the app.
+const APP=false;
+const TOUCH=matchMedia('(pointer:coarse)').matches;
+const IOS=APP&&document.documentElement.classList.contains('ios'); // Apple look, only for the app on a phone or tablet
+const DIRECT=!APP&&'showOpenFilePicker'in window&&window.self===window.top;
+let drawFacets=h=>{$('facets').innerHTML=h},rowHtml=null,onRender=null,onSaved=null,scopeFilter=null; // hooks for the app
+let data=null,handle=null,folder=null,stamp=0,queue=Promise.resolve(),dirty=false;
+// Browser storage: m is 'get', 'put' or 'delete'
+let store='bikebuildlist';
+const idb=(m,k,v)=>new Promise(r=>{try{const o=indexedDB.open(store,1);o.onupgradeneeded=()=>o.result.createObjectStore('s');o.onerror=()=>r();o.onsuccess=()=>{try{const t=o.result.transaction('s',m==='get'?'readonly':'readwrite'),q=m==='put'?t.objectStore('s').put(v,k):t.objectStore('s')[m](k);t.oncomplete=()=>{o.result.close();r(m==='get'?q.result:true)};t.onabort=()=>r()}catch{r()}}}catch{r()}});
+const VERSION=3;
+// Files up to version 2 used German field names
+const OLD_KEYS={teil:'part',gruppe:'group',marke:'brand',modell:'model',rad:'build',zustand:'condition',jahr:'year',notiz:'notes',gezahlt:'paid',wert:'price',foto:'photo',am:'added'};
+const renameKeys=o=>o&&typeof o==='object'?Object.fromEntries(Object.entries(o).map(([k,v])=>[OLD_KEYS[k]||k,v])):o;
+function upgrade(d){
+  const{programm,teile,bauten,...rest}=d;
+  return{...rest,parts:teile.map(renameKeys),builds:(Array.isArray(bauten)?bauten:[]).map(renameKeys)};
+}
+const isOld=text=>JSON.parse(text).version!==VERSION;
+function parse(text){
+  let d=JSON.parse(text);
+  if(d&&Array.isArray(d.teile)&&!d.parts)d=upgrade(d);
+  if(!d||!Array.isArray(d.parts))throw Error('This is not a BikeBuildList file.');
+  const clean=list=>list.filter(p=>p&&typeof p==='object').map(({pinned,...p})=>{ // pinning no longer exists
+    const part=en(p.part)||'Part',group=en(p.group),wasGerman=GERMAN.has(str(p.part).trim().toLowerCase());
+    return{...p,id:str(p.id)||uid(),part,group:wasGerman&&TOOL_GROUPS.includes(groupOf(part))?groupOf(part):group in GROUPS?group:groupOf(part),brand:str(p.brand),model:str(p.model),build:str(p.build),condition:en(p.condition),year:str(p.year),notes:str(p.notes),paid:toNumber(p.paid),price:toNumber(p.price),photo:isImage(p.photo)?p.photo:'',njs:p.njs===true};
+  });
+  d.parts=clean(d.parts);
+  if(Array.isArray(d.trash))d.trash=clean(d.trash); // only the app on a phone or tablet shows it
+  // In version 1 the conditions Ok and Used were called Used and Broken
+  if(!(d.version>=2)){const c={Used:'Ok',Broken:'Used',Defekt:'Used'};for(const p of d.parts)p.condition=c[p.condition]||p.condition}
+  d.version=VERSION;
+  d.builds=(Array.isArray(d.builds)?d.builds:[]).filter(b=>b&&str(b.name).trim()).map(b=>({...b,name:str(b.name).trim(),notes:str(b.notes)}));
+  return normalize(d);
+}
+const same=(a,b)=>a.trim().toLowerCase()===b.trim().toLowerCase();
+// Every build named by a part is also in the list of builds
+function normalize(d){d.builds??=[];for(const p of d.parts){if(!p.build)continue;const b=d.builds.find(x=>same(x.name,p.build));if(b)p.build=b.name;else d.builds.push({name:p.build,notes:''})}return d}
+const serialize=()=>JSON.stringify({program:'BikeBuildList',version:VERSION,...data},null,1);
+async function write(){
+  const w=await handle.createWritable();
+  await w.write(serialize());await w.close();
+  stamp=(await handle.getFile()).lastModified;
+}
+async function refresh(){ // file was changed elsewhere: read it again
+  if(!handle||dirty)return false;
+  const f=await handle.getFile();
+  if(f.lastModified===stamp)return false;
+  data=parse(await f.text());stamp=f.lastModified;return true;
+}
+// App only: when the last backup file was made and how many changes came after it
+let backup={at:0,changes:0};
+const backupDue=()=>backup.changes>0&&(!backup.at||Date.now()-backup.at>14*864e5);
+const backupText=()=>!backup.at?(data.parts.length?'No backup yet.':''):'Last backup '+new Date(backup.at).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})+'.';
+const setBackup=b=>{backup=b;return idb('put','backup',b)};
+function status(){
+  $('status').textContent=!data?'':DIRECT?(dirty?'Not saved':'Saved in '+(folder?folder.name+'/':'')+handle.name):APP?(dirty?'Not saved':'Saved on this device. '+backupText()):'';
+  $('save').hidden=!data||DIRECT&&!dirty;$('save').classList.toggle('dirty',dirty);$('save').textContent=DIRECT?'Try again':APP?'Save backup':'Save file';
+  if(APP)$('save').classList.toggle('dirty',dirty||backupDue());
+  $('changeFolder').hidden=!DIRECT;
+}
+// Every part remembers when it was last changed, so that a backup can be compared with the library
+const partTime=p=>Date.parse(p.changed)||Date.parse(p.added)||0;
+const samePart=(a,b)=>[...new Set([...Object.keys(a),...Object.keys(b)])].every(k=>['changed','added','trashedAt'].includes(k)||(a[k]||a[k]===0?a[k]:'')===(b[k]||b[k]===0?b[k]:''));
+function stampChanges(before){
+  const old=new Map(before.map(p=>[p.id,p])),now=new Date().toISOString();
+  for(const p of data.parts){const o=old.get(p.id);if(!o)continue;if(!samePart(o,p))p.changed=now;else if(o.changed)p.changed=o.changed}
+}
+function update(fn,stamp=true){
+  queue=queue.then(async()=>{
+    try{if(DIRECT)await refresh();const before=[...data.parts,...data.trash||[]].map(p=>({...p}));fn(data);normalize(data);if(stamp)stampChanges(before);render();
+      if(DIRECT)await write();
+      else{const ok=await idb('put','data',serialize());if(!ok)notify(APP?'Saving failed. Please press “Save backup” now.':'Please press “Save file” now. This browser won’t remember your changes.');
+        if(APP){await setBackup({...backup,changes:backup.changes+1});dirty=!ok;return status()}}
+      dirty=!DIRECT}
+    catch(e){dirty=true;notify('Saving failed. Your change is still here in this window.')}
+    status()});
+  return queue;
+}
+// Hands a file to the user. Resolves to false if they cancelled.
+async function download(content,type,n){
+  const file=new File([content],n,{type});
+  if(APP&&TOUCH&&navigator.canShare?.({files:[file]})){
+    try{await navigator.share({files:[file]});return true}catch(e){if(e.name==='AbortError')return false}
+  }
+  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);return true;
+}
+$('save').onclick=async()=>{
+  if(DIRECT){queue=queue.then(async()=>{try{await write();dirty=false}catch{notify('Saving failed again. Is the file still in the same place?')}status()});return}
+  const changes=backup.changes;
+  if(!await download(serialize(),'application/json','bikebuildlist.json'))return;
+  if(APP)await setBackup({at:Date.now(),changes:backup.changes-changes});
+  dirty=false;status();
+};
+addEventListener('beforeunload',e=>{if(dirty||$('partDialog').open||$('buildDialog').open)e.preventDefault()});
+addEventListener('focus',()=>{if(DIRECT&&data)queue=queue.then(async()=>{try{if(await refresh())render()}catch{}})});
+const attempt=fn=>async()=>{try{await fn()}catch(e){if(e.name!=='AbortError')notify(e instanceof SyntaxError?'This file can’t be read. It has not been changed.':e.name==='NotFoundError'?'The file is gone. Was it moved?':e.message)}};
+const FILE_TYPES={types:[{description:'BikeBuildList file',accept:{'application/json':['.json']}}]};
+async function connect(h,o=null){const f=await h.getFile(),t=await f.text(),d=t.trim()?parse(t):{parts:[],builds:[]};handle=h;folder=o;data=d;stamp=f.lastModified;dirty=false;if(!t.trim()||isOld(t))await write();await idb('put','handle',o||h);await idb('put','name',h.name);showApp()}
+// Finds the parts file in the folder: the last used one first, otherwise the newest that fits
+async function search(o,name){
+  const good=[];let broken='';
+  for await(const h of o.values()){if(h.kind!=='file'||!/\.json$/i.test(h.name))continue;
+    const d=await h.getFile(),t=await d.text();
+    try{parse(t);good.push([h,d.lastModified])}catch{if(/^(bikebuildlist|bike-build-list|buildlist|bike-parts|fahrradteile)\.json$/i.test(h.name)&&t.trim())broken=h.name}}
+  good.sort((a,b)=>(b[0].name===name)-(a[0].name===name)||b[1]-a[1]);
+  if(!good.length&&broken)throw Error(`${broken} in this folder can’t be read. It has not been changed.`);
+  return{h:good[0]?.[0],n:good.length};
+}
+const severalHint=n=>n>1?` There are ${n} parts files in this folder.`:'';
+async function openFolder(o){
+  const{h,n}=await search(o,await idb('get','name'));
+  if(!h){startScreen();return notify(`There is no parts file in “${o.name}” any more. Was it moved?`)}
+  await connect(h,o);if(n>1)notify(`Opened ${h.name}.${severalHint(n)}`);
+}
+const chooseFolder=attempt(async()=>{
+  if(dirty)return notify('Please save your changes first.');
+  const o=await showDirectoryPicker({id:'parts',mode:'readwrite'});
+  if(await o.requestPermission({mode:'readwrite'})!=='granted')return;
+  await queue;
+  const{h,n}=await search(o);
+  if(h){await connect(h,o);return notify(`Opened ${h.name} from “${o.name}”.${severalHint(n)}`)}
+  const fresh=await o.getFileHandle('bikebuildlist.json',{create:true});
+  if(!data){await connect(fresh,o);return notify(`Created bikebuildlist.json in “${o.name}”.`)}
+  // Take the current data to the new folder, the old file stays
+  const previous=[handle,folder,stamp],w=previous[0].name;
+  try{await refresh();handle=fresh;folder=o;await write()}catch(e){[handle,folder,stamp]=previous;throw e}
+  await idb('put','handle',o);await idb('put','name',fresh.name);status();render();
+  notify(`Your data is now saved in “${o.name}”. The old ${w} stays where it was.`);
+});
+
+// A loaded file can be added to the library or start a new one. Resolves to 'add', 'new' or '' (cancelled).
+function askLibrary(title,n){
+  const have=(data?.parts.length||0)+(data?.trash?.length||0);
+  if(!have&&!data?.builds.length)return Promise.resolve('new');
+  const d=$('libraryDialog');$('libraryTitle').textContent=title;
+  $('libraryText').textContent=`Add ${plural(n,'item')} from the file to your library, or start a new one? A new library replaces the ${plural(data.parts.length,'item')} you have now.${title==='Open file'?' If you add them, the newer version of each part is kept.':''}`;
+  d.returnValue='';d.showModal();
+  return new Promise(r=>d.addEventListener('close',()=>r(d.returnValue),{once:true}));
+}
+for(const b of document.querySelectorAll('#libraryDialog button'))b.onclick=()=>$('libraryDialog').close(b.value);
+const snapshot=()=>({...data,parts:[...data.parts],builds:[...data.builds],...data.trash&&{trash:[...data.trash]}});
+const restoreLibrary=old=>update(d=>{for(const k in d)delete d[k];Object.assign(d,old)},false);
+// If a part is on both sides, the version that was changed last counts. If that is unknown, the one in the library stays.
+async function addToLibrary(parts,builds=[]){
+  const s=p=>[p.part,p.brand,p.model,p.build,p.paid,p.price].join('|').toLowerCase();
+  let fresh=[],back=[],replaced=[],before=new Set();
+  await update(d=>{
+    const at=new Map(d.parts.map((p,i)=>[p.id,i])),known=new Set(d.parts.map(s)),bin=new Map((d.trash||[]).map(p=>[p.id,p]));before=new Set(d.builds.map(b=>b.name));
+    for(const p of parts){
+      const i=at.get(p.id),t=bin.get(p.id);
+      if(i!=null){const mine=d.parts[i];if(!samePart(mine,p)&&partTime(p)>partTime(mine)){replaced.push(mine);d.parts[i]=p}}
+      else if(t&&Date.parse(t.trashedAt)>partTime(p))continue; // deleted here after that version
+      else if(!known.has(s(p))){fresh.push(p);if(t)back.push(t)}
+    }
+    if(back.length)d.trash=d.trash.filter(p=>!back.includes(p));
+    for(const b of builds)if(!d.builds.some(x=>same(x.name,b.name)))d.builds.push(b);
+    d.parts.push(...fresh)},false);
+  if(dirty&&DIRECT)return;
+  const tools=fresh.filter(isTool).length,rest=parts.length-fresh.length-replaced.length;
+  notify(`${plural(fresh.length,'item')} added${replaced.length?`, ${replaced.length} updated`:''}.${tools&&view!=='tools'?` ${plural(tools,'tool')} under Tools.`:''}${rest?` ${rest} unchanged.`:''}`,fresh.length||replaced.length?'Undo':'',()=>{
+    const i=new Set(fresh.map(p=>p.id)),r=new Map(replaced.map(p=>[p.id,p]));
+    update(d=>{d.parts=d.parts.filter(p=>!i.has(p.id)).map(p=>r.get(p.id)||p);d.builds=d.builds.filter(b=>before.has(b.name)||d.parts.some(p=>p.build===b.name));if(back.length)d.trash=[...d.trash||[],...back]},false)});
+}
+const openFile=attempt(async()=>{
+  if(DIRECT){await queue;const[h]=await showOpenFilePicker(FILE_TYPES);if(await h.requestPermission({mode:'readwrite'})==='granted')await connect(h)}
+  else{const i=document.createElement('input');i.type='file';i.accept='.json,application/json';i.hidden=true;document.body.append(i);
+    i.onchange=attempt(async()=>{
+      const t=await i.files[0].text(),d=parse(t);i.remove();
+      const how=await askLibrary('Open file',d.parts.length);if(!how)return;
+      if(how==='add')return addToLibrary(d.parts,d.builds);
+      const old=data&&snapshot();
+      await queue;data=d;
+      const ok=await idb('put','data',serialize());
+      if(APP){dirty=!ok;await setBackup({at:i.files[0].lastModified||Date.now(),changes:0});notify(ok?`${plural(d.parts.length,'item')} opened.`:'Saving failed. There may not be enough space on this device.',ok&&old&&how?'Undo':'',()=>restoreLibrary(old))}
+      else dirty=isOld(t);
+      showApp()});
+    i.click()}});
+const newFile=()=>{if(DIRECT)return chooseFolder();data={parts:[],builds:[]};showApp()};
+$('changeFolder').onclick=()=>chooseFolder();
+$('openOther').onclick=()=>{if(dirty)notify('Please save your changes first.');else openFile()};
+function showApp(){if(APP)navigator.storage?.persist?.();$('start').hidden=true;for(const i of['top','filter','columns','menu','file'])$(i).hidden=false;status();render()}
+// Browser storage had other names before. It is copied once, in a single step, and the old one is only deleted at the next start.
+// Gives all entries of a database, {} if there is none and null if it can't be read
+const entries=name=>new Promise(r=>{try{let none=false;const o=indexedDB.open(name,1);o.onupgradeneeded=()=>{none=true;o.transaction.abort()};o.onerror=()=>r(none?{}:null);
+  o.onsuccess=()=>{const e={},end=v=>{o.result.close();r(v)};try{const t=o.result.transaction('s'),q=t.objectStore('s').openCursor();q.onsuccess=()=>{const c=q.result;if(c){e[c.key]=c.value;c.continue()}};t.oncomplete=()=>end(e);t.onabort=()=>end(null)}catch{end(null)}}}catch{r(null)}});
+const putAll=e=>new Promise(r=>{try{const o=indexedDB.open(store,1);o.onupgradeneeded=()=>o.result.createObjectStore('s');o.onerror=()=>r(false);
+  o.onsuccess=()=>{const end=v=>{o.result.close();r(v)};try{const t=o.result.transaction('s','readwrite');t.oncomplete=()=>end(true);t.onabort=()=>end(false);for(const k in e)t.objectStore('s').put(e[k],k)}catch{end(false)}}}catch{r(false)}});
+async function migrate(){
+  const done=await idb('get','migrated'),names=['buildlist','bikeparts','fahrradteile'];
+  if(done===1){for(const n of names)indexedDB.deleteDatabase(n);await idb('put','migrated',2)}
+  if(done)return;
+  let old={},from='';
+  for(from of names){ // the latest name that was in use
+    old=await entries(from);if(!old)break;
+    for(const[german,key]of[['griff','handle'],['daten','data']])if(german in old){old[key]??=old[german];delete old[german]}
+    if(old.data!==undefined||old.handle!==undefined||old.migrated||old.umzug)break;
+  }
+  const all={...old,...await entries(store)};delete all.umzug;delete all.migrated;
+  const right=old&&await putAll(all)&&(all.data===undefined||await idb('get','data')===all.data)&&(all.handle===undefined||await idb('get','handle')!==undefined);
+  if(right)return idb('put','migrated',1);
+  // If the copy is not right, this start keeps using the old storage and the next one tries again
+  if(!old||old.data!==undefined||old.handle!==undefined){indexedDB.deleteDatabase(store);store=from}
+}
+async function init(){
+  await migrate();
+  if(DIRECT){const h=await idb('get','handle');
+    if(h){try{if(await h.queryPermission({mode:'readwrite'})==='granted')return await(h.kind==='directory'?openFolder(h):connect(h))}catch{}
+      return startScreen(h)}}
+  else{const t=await idb('get','data');if(t)try{data=parse(t);dirty=!APP;backup=await idb('get','backup')||backup;return showApp()}catch{}}
+  startScreen();
+}
+function startScreen(h){
+  $('start').hidden=false;
+  $('start').innerHTML=h?`<p>Your parts are in ${h.kind==='directory'?'the folder ':''}${esc(h.name)}.<br>The browser may ask whether this program can use it.</p><div class="buttons"><button class="button filled" id="continueBtn">Continue with ${esc(h.name)}</button><button class="button" id="openBtn">Open another file</button><button class="button" id="chooseBtn">Choose another folder</button></div>`
+   :`<p>${DIRECT?'Choose the folder where your data should be stored. If it already contains a parts file, the program opens it. If not, it creates one. After that, every change is saved there by itself.':APP?'Every change is saved in this app, on this device. If you already have a backup file, open it to bring in your parts and photos.':'This browser can’t write to a file by itself, so you save with a button. In Chrome or Edge it happens automatically.'}</p><div class="buttons"><button class="button filled" id="chooseBtn">${DIRECT?'Choose folder':'Start new'}</button><button class="button" id="openBtn">Open existing file</button></div>`;
+  $('chooseBtn').onclick=newFile;$('openBtn').onclick=openFile;
+  if(h)$('continueBtn').onclick=attempt(async()=>{if(await h.requestPermission({mode:'readwrite'})==='granted')await(h.kind==='directory'?openFolder(h):connect(h))});
+}
+
+/* ---------- Filters and display ---------- */
+const FACETS={group:['Group',p=>p.group],njs:['NJS',p=>p.njs?'Certified':''],part:['Part',p=>p.part],brand:['Brand',p=>p.brand||'No brand'],build:['Build',p=>p.build||'Not installed'],condition:['Condition',p=>p.condition||'Not specified']};
+const empty=()=>({q:'',from:'',to:'',group:[],njs:[],part:[],brand:[],build:[],condition:[]});
+let f=empty(),view='group',sort='part',closed={condition:1},all={};
+try{const m=JSON.parse(localStorage.bikebuildlist),old={gruppe:'group',marke:'brand',rad:'build',teil:'part',ab:'priceDown',auf:'priceUp',neu:'recent'},v=m.view||old[m.sicht]||m.sicht,o=old[m.sort]||m.sort;
+  if(['group','build','brand','tools'].includes(v))view=v;if([...$('sort').options].some(x=>x.value===o))sort=o}catch{}
+$('sort').value=sort;
+const savePrefs=()=>{try{localStorage.bikebuildlist=JSON.stringify({view,sort})}catch{}};
+savePrefs();
+const scope=()=>scopeFilter?data.parts.filter(scopeFilter):data.parts.filter(p=>isTool(p)===(view==='tools'));
+const noun=()=>view==='tools'?'tool':'part';
+function setView(v){if((v==='tools')!==(view==='tools'))clearFilters();view=v;savePrefs()}
+function clearFilters(){f=empty();for(const i of['search','from','to'])$(i).value=''}
+const matches=(p,without)=>{
+  const q=f.q.toLowerCase().split(/\s+/).filter(Boolean),h=[p.part,p.group,p.brand,p.model,p.build,p.condition,p.year,p.notes,p.njs?'NJS':''].join(' ').toLowerCase(),a=toNumber(f.from),b=toNumber(f.to);
+  return q.every(w=>h.includes(w))&&(a==null||p.price!=null&&p.price>=a)&&(b==null||p.price!=null&&p.price<=b)&&Object.keys(FACETS).every(k=>k===without||!f[k].length||f[k].includes(FACETS[k][1](p)));
+};
+const compare=(a,b)=>a.localeCompare(b,'en',{numeric:true});
+const rank=p=>{const i=(GROUPS[p.group]||[]).findIndex(t=>t.toLowerCase()===p.part.toLowerCase());return i<0?99:i};
+const SORT={part:(a,b)=>Object.keys(GROUPS).indexOf(a.group)-Object.keys(GROUPS).indexOf(b.group)||rank(a)-rank(b)||compare(a.part,b.part)||compare(name(a),name(b)),brand:(a,b)=>compare(a.brand||'zzz',b.brand||'zzz')||compare(a.model,b.model),priceDown:(a,b)=>(b.price??-1)-(a.price??-1),priceUp:(a,b)=>(a.price??1e12)-(b.price??1e12),recent:(a,b)=>str(b.added).localeCompare(str(a.added))};
+const sum=(l,k)=>round(l.reduce((s,p)=>s+(p[k]||0),0));
+const plural=(n,w='part')=>n+' '+w+(n===1?'':'s');
+function facets(){
+  const focused=document.activeElement?.dataset?.o,items=scope();
+  drawFacets(Object.entries(FACETS).filter(([k])=>k!=='build'&&k!=='njs'||view!=='tools').map(([k,[title,from]])=>{
+    if(k==='part'&&view==='tools')title='Tool';
+    const z=new Map();for(const p of items){const v=from(p);if(!z.has(v))z.set(v,0);if(matches(p,k))z.set(v,z.get(v)+1)}
+    for(const v of f[k])if(!z.has(v))z.set(v,0);
+    if(k==='njs'&&items.length){z.delete('');if(!z.size)z.set('Certified',0)} // always offered, also before the first part has it
+    const o=[...z].filter(([v,n])=>n||k==='njs'||f[k].includes(v)).sort((a,b)=>k==='group'?Object.keys(GROUPS).indexOf(a[0])-Object.keys(GROUPS).indexOf(b[0]):compare(a[0],b[0]));
+    if(!o.length)return'';
+    const short=o.length>9&&!all[k],shown=short?o.filter(([v],i)=>i<7||f[k].includes(v)):o;
+    return`<details data-k="${k}" ${closed[k]?'':'open'}><summary>${title}</summary><div class="list">${shown.map(([v,n])=>`<label class="opt"><input type="checkbox" data-f="${k}" data-o="${esc(k+':'+v)}" value="${esc(v)}" ${f[k].includes(v)?'checked':''}><span>${esc(v)}</span><span>${n}</span></label>`).join('')}${o.length>9?`<button class="dim" data-all="${k}">${short?'Show all '+o.length:'Show fewer'}</button>`:''}</div></details>`}).join(''));
+  if(focused&&document.activeElement?.dataset?.o!==focused)[...$('facets').querySelectorAll('[data-o]')].find(e=>e.dataset.o===focused)?.focus();
+}
+function render(){
+  if(!data)return;
+  $('hoverPhoto').hidden=true;
+  facets();
+  const u=scope(),sk=view==='tools'?'group':view,l=u.filter(p=>matches(p)).sort(SORT[sort]),filtered=Object.values(f).some(v=>v.length);
+  $('reset').hidden=!filtered;
+  $('count').textContent=filtered?`${l.length} of ${plural(u.length,noun())}`:plural(u.length,noun());
+  $('filterToggle').textContent=filtered?'Filter and search (active)':'Filter and search';
+  for(const b of $('views').children)b.setAttribute('aria-pressed',b.dataset.v===view);
+  const without=l.filter(p=>p.price==null).length;
+  $('totals').innerHTML=`Price ${money(sum(l,'price'))}${without?`<br><span class="dim">${without} without price</span>`:''}`;
+  const g=new Map();
+  if(view==='build'&&!filtered)for(const b of data.builds)g.set(b.name,[]);
+  for(const p of l){const k=FACETS[sk][1](p);g.has(k)||g.set(k,[]);g.get(k).push(p)}
+  let e=[...g];
+  if(sk==='group')e.sort((a,b)=>Object.keys(GROUPS).indexOf(a[0])-Object.keys(GROUPS).indexOf(b[0]));
+  else{const isLast=x=>x==='Not installed'||x==='No brand';e.sort((a,b)=>isLast(a[0])-isLast(b[0])||compare(a[0],b[0]))}
+  $('top').dataset.n=e.length;
+  $('columns').innerHTML=e.map(([k,t])=>{
+    const head='<div class="row title dim"><span>'+(view==='tools'?'Tool':'Part')+'</span><span>Model</span><span>Year</span><span>Price</span></div>';
+    const rows=t.map(p=>rowHtml?rowHtml(p):`<button class="row${p.price==null?' empty':''}" data-id="${esc(p.id)}"><span>${esc(p.part)}</span><span>${esc(name(p)||'–')}${badge(p)}</span><span class="dim">${esc(p.year)}</span><span>${money(p.price)}</span></button>`).join('')
+      ||(view==='build'?`<button class="row empty" data-build="${esc(k)}"><span>Empty</span><span>Assign parts</span>${rowHtml?'<span></span><span></span>'+rowHtml():''}</button>`:'');
+    const build=view==='build'&&data.builds.find(b=>b.name===k);
+    return`<section><div class="groupTitle"><h2>${esc(k)}${build?`<button class="dim" data-build="${esc(k)}">Edit</button>`:''}</h2><span>${t.length?money(sum(t,'price')):''}</span></div>${build&&build.notes?`<p class="dim groupNotes">${esc(build.notes)}</p>`:''}${head}${rows}</section>`}).join('')
+    ||`<p class="nothing">${u.length?`No ${noun()}s match these filters.`:`No ${noun()}s yet. Add one from the menu at the bottom left, or import your Excel sheet.`}</p>`;
+  onRender?.();
+}
+$('facets').addEventListener('change',e=>{const k=e.target.dataset.f;if(!k)return;const v=e.target.value;f[k]=e.target.checked?[...f[k],v]:f[k].filter(x=>x!==v);render()});
+$('facets').addEventListener('click',e=>{const k=e.target.dataset.all;if(k){all[k]=!all[k];facets()}});
+$('facets').addEventListener('toggle',e=>{const k=e.target.dataset.k;if(k)closed[k]=!e.target.open},true);
+for(const[i,k]of[['search','q'],['from','from'],['to','to']])$(i).oninput=e=>{f[k]=e.target.value.trim();render()};
+$('reset').onclick=()=>{clearFilters();render()};
+$('sort').onchange=e=>{sort=e.target.value;savePrefs();render()};
+$('views').onclick=e=>{if(e.target.dataset.v){setView(e.target.dataset.v);render()}};
+$('filterToggle').onclick=()=>{$('filterToggle').setAttribute('aria-expanded',$('sidebar').classList.toggle('open'))};
+$('columns').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;b.dataset.build!=null?openBuildDialog(b.dataset.build):dialog(data.parts.find(p=>p.id===b.dataset.id))});
+// Hovering a row shows its photo next to the pointer, keyboard focus shows it next to the row
+const hidePhoto=()=>{$('hoverPhoto').hidden=true};
+function placePhoto(x,y){
+  const i=$('hoverPhoto'),w=i.offsetWidth,h=i.offsetHeight,left=x+18+w>innerWidth-12?x-18-w:x+18;
+  i.style.left=Math.max(12,left)+'px';i.style.top=Math.max(12,Math.min(y+18,innerHeight-12-h))+'px';
+}
+async function hoverPhoto(row,x,y){
+  const p=row&&data.parts.find(q=>q.id===row.dataset.id),i=$('hoverPhoto');
+  if(!p?.photo)return hidePhoto();
+  if(i.getAttribute('src')!==p.photo)i.src=p.photo;
+  i.alt=p.part+' '+name(p);i.hidden=false;placePhoto(x,y);
+  if(!i.complete){try{await i.decode()}catch{}if(!i.hidden)placePhoto(x,y)}
+}
+$('columns').addEventListener('pointermove',e=>{if(e.pointerType==='mouse')hoverPhoto(e.target.closest('[data-id]'),e.clientX,e.clientY)});
+$('columns').addEventListener('pointerleave',hidePhoto);
+$('columns').addEventListener('focusin',e=>{const b=e.target.closest('[data-id]');if(b?.matches(':focus-visible')){const r=b.getBoundingClientRect();hoverPhoto(b,r.left+r.width/2,r.bottom-12)}});
+$('columns').addEventListener('focusout',hidePhoto);
+$('columns').addEventListener('click',hidePhoto);
+addEventListener('scroll',hidePhoto,true);
+
+// Focus frames appear only while the keyboard is used
+addEventListener('pointerdown',()=>{document.documentElement.dataset.pointer=''},true);
+addEventListener('keydown',e=>{if(e.key==='Tab'||e.key.startsWith('Arrow'))delete document.documentElement.dataset.pointer},true);
+
+function theme(m){const d=document.documentElement;if(m)d.dataset.theme=m;else delete d.dataset.theme;for(const b of $('theme').children)b.setAttribute('aria-pressed',b.dataset.m===(m||''))}
+theme(document.documentElement.dataset.theme);
+$('theme').onclick=e=>{const m=e.target.dataset.m;if(m==null)return;theme(m);try{m?localStorage.bikebuildlistTheme=m:localStorage.removeItem('bikebuildlistTheme')}catch{}};
+let mt;
+function notify(t,button,fn,ms=8000){const[s,b]=$('toast').children;s.textContent=t;b.hidden=!button;b.textContent=button||'';b.onclick=()=>{$('toast').hidden=true;fn()};$('toast').hidden=false;clearTimeout(mt);mt=setTimeout(()=>$('toast').hidden=true,ms)}
+
+/* ---------- Edit a part ---------- */
+$('f-group').innerHTML=Object.keys(GROUPS).map(g=>`<option>${g}</option>`).join('');
+const badge=p=>p.njs?'&nbsp;<svg class="njs" role="img" aria-label="NJS certified" viewBox="16 16 288 288" fill="currentColor"><use href="icons/njs.svg#i"/></svg>':'';
+const TEXT_FIELDS=['part','group','brand','model','build','condition','year','notes'];
+let editedPart=null,photo='';
+const SUGGEST={};
+let listField=null,listIndex=-1,listItems=[]; // open list: field, marked row, entries
+const isSelect=e=>e.tagName==='SELECT';
+function closeList(){if(!listField)return;if(!isSelect(listField)){listField.setAttribute('aria-expanded',false);listField.removeAttribute('aria-activedescendant')}listField=null;$('options').hidden=true}
+function openList(e,all){
+  const q=e.value.trim().toLowerCase();
+  if(isSelect(e))listItems=[...e.options].map(o=>o.text);
+  else{const l=SUGGEST[e.dataset.list]||[];listItems=all||!q?l:l.filter(v=>v.toLowerCase().includes(q)).sort((a,b)=>b.toLowerCase().startsWith(q)-a.toLowerCase().startsWith(q))}
+  if(!listItems.length||!all&&listItems.length===1&&listItems[0].toLowerCase()===q)return closeList();
+  closeList();
+  const x=$('options'),current=isSelect(e)?e.selectedIndex:listItems.findIndex(v=>v.toLowerCase()===q);
+  x.innerHTML=listItems.map((v,i)=>`<div role="option" id="options-${i}" aria-selected="false" class="${i===current?'current':''}">${esc(v)}</div>`).join('');
+  (e.closest('dialog')||document.body).append(x); // above a dialog the list has to be inside it
+  listField=e;listIndex=-1;x.hidden=false;if(!isSelect(e))e.setAttribute('aria-expanded',true);
+  placeList(current);
+  if(isSelect(e)&&current>=0)markOption(current);
+}
+function placeList(current=-1){
+  const e=listField,x=$('options'),v=window.visualViewport,b=e.getBoundingClientRect(),below=(TOUCH&&v?v.offsetTop+v.height:innerHeight)-b.bottom-12,above=b.top-12;
+  x.style.maxHeight='none';x.style.width='max-content';x.style.minWidth=b.width+'px';x.style.maxWidth=innerWidth-24+'px';
+  const h=Math.min(260,x.offsetHeight),upward=below<h&&above>below;
+  x.style.maxHeight=Math.min(260,upward?above:below)+'px';
+  x.style.left=Math.max(12,Math.min(b.left,(e.closest('.sort')?b.right:innerWidth-12)-x.offsetWidth))+'px';
+  x.style.top=upward?'auto':b.bottom+3+'px';x.style.bottom=upward?innerHeight-b.top+3+'px':'auto';
+  if(current>=0)x.scrollTop=x.children[current].offsetTop-60;
+}
+function markOption(i){const o=$('options').children;o[listIndex]?.setAttribute('aria-selected',false);listIndex=(i+o.length)%o.length;o[listIndex].setAttribute('aria-selected',true);o[listIndex].scrollIntoView({block:'nearest'});if(!isSelect(listField))listField.setAttribute('aria-activedescendant',o[listIndex].id)}
+function pickOption(i){const e=listField;closeList();if(isSelect(e)){if(e.selectedIndex===i)return;e.selectedIndex=i}else e.value=listItems[i];e.dispatchEvent(new Event('change',{bubbles:true}))}
+const fieldOf=e=>e.target.closest?.('select,[data-list]');
+document.addEventListener('mousedown',e=>{
+  if(e.target.closest('#options'))return e.preventDefault(); // the field keeps the focus
+  const s=fieldOf(e);
+  if(s&&isSelect(s)&&TOUCH)return; // phones have their own picker
+  if(s&&isSelect(s)&&e.button===0){e.preventDefault();s.focus({preventScroll:true});listField===s?closeList():openList(s,true)}
+  else if(listField&&s!==listField)closeList()});
+document.addEventListener('click',e=>{const o=e.target.closest('#options div');if(o)return pickOption([...$('options').children].indexOf(o));
+  const s=e.target;if(s.matches('[data-list]'))listField===s?closeList():openList(s,true)});
+document.addEventListener('input',e=>{if(e.target.matches('[data-list]'))openList(e.target);else if(listField)closeList()});
+document.addEventListener('focusout',e=>{if(e.target===listField)closeList()});
+document.addEventListener('keydown',k=>{
+  const e=fieldOf(k);if(!e)return;const isOpen=listField===e,s=isSelect(e);
+  if(k.key==='ArrowDown'||k.key==='ArrowUp'){k.preventDefault();const d=k.key==='ArrowDown';
+    if(!isOpen){openList(e,true);if(s)return}
+    if(listField)markOption(listIndex<0&&!d?-1:listIndex+(d?1:-1))}
+  else if((k.key==='Enter'||s&&k.key===' ')&&(isOpen?listIndex>=0:s)){k.preventDefault();isOpen?pickOption(listIndex):openList(e,true)}
+  else if(k.key==='Escape'&&isOpen){k.preventDefault();closeList()}
+  else if(k.key==='Tab')closeList()});
+// The on-screen keyboard scrolls the page, so on touch the list moves along instead of closing
+const moveList=()=>{if(listField)TOUCH?placeList():closeList()};
+document.addEventListener('scroll',e=>{if(e.target.id!=='options')moveList()},true);addEventListener('resize',moveList);window.visualViewport?.addEventListener('resize',moveList);
+const unique=l=>[...new Set(l)].filter(Boolean).sort(compare);
+function showPhoto(){$('photoField').classList.toggle('filledPhoto',!!photo);$('photoPreview').hidden=$('photoRemove').hidden=!photo;if(photo)$('photoPreview').src=photo;else $('photoPreview').removeAttribute('src');$('photoChoose').textContent=photo?'Choose another photo':'Choose photo'}
+let title='Add';
+function updateKind(){const w=TOOL_GROUPS.includes($('f-group').value),n=w?'tool':'part';$('buildField').hidden=w;$('njsField').hidden=w;$('partLabel').textContent=w?'Tool':'Part';$('partTitle').textContent=title+' '+n;$('deletePart').textContent=IOS?'Move to trash':'Delete '+n;
+  SUGGEST.part=unique([...Object.entries(GROUPS).filter(([g])=>TOOL_GROUPS.includes(g)===w).flatMap(g=>g[1]),...data.parts.filter(x=>isTool(x)===w).map(x=>x.part)]);
+  $('f-part').placeholder=w?'e.g. Chain tool':'e.g. Crankset'}
+$('f-group').onchange=updateKind;
+function dialog(p,part='',group='Frame'){
+  editedPart=p||null;$('form').reset();
+  title=p?'Edit':'Add';$('deletePart').hidden=!p;
+  const v=p||{part,year:String(new Date().getFullYear()),group:part?groupOf(part):group,build:f.build.length===1&&f.build[0]!=='Not installed'?f.build[0]:''};
+  const z=$('f-condition');if(v.condition&&![...z.options].some(o=>o.value===v.condition))z.add(new Option(v.condition));
+  for(const k of TEXT_FIELDS)$('f-'+k).value=v[k]||'';
+  $('f-njs').checked=!!v.njs;
+  $('f-paid').value=fieldNumber(v.paid);$('f-price').value=fieldNumber(v.price);
+  photo=v.photo||'';photoJob++;showPhoto();hint(photo?'':HINT);
+  updateKind();
+  SUGGEST.brand=unique([...BRANDS,...data.parts.map(x=>x.brand)]);
+  SUGGEST.build=unique(data.builds.map(x=>x.name));
+  $('partDialog').showModal();$('partDialog').scrollTop=0;
+  if(TOUCH)$('partTitle').focus();else $(part?'f-brand':'f-part').focus(); // on touch the keyboard waits for a tap
+}
+$('f-part').onchange=e=>{if(e.target.value.trim()){$('f-group').value=groupOf(e.target.value);updateKind()}};
+for(const i of['f-paid','f-price'])$(i).oninput=e=>e.target.setCustomValidity(e.target.value.trim()&&toNumber(e.target.value)==null?'Please enter an amount, e.g. 129.90':'');
+$('photoChoose').onclick=()=>$('photoFile').click();
+$('photoRemove').onclick=()=>{photo='';photoJob++;showPhoto();hint(HINT)};
+const HINT=TOUCH?'':'You can also paste a copied image here or drag one in.';
+$('photoPaste').hidden=!(TOUCH&&navigator.clipboard?.read);
+$('photoPaste').onclick=async()=>{
+  const job=++photoJob;
+  try{for(const item of await navigator.clipboard.read()){const type=item.types.find(t=>t.startsWith('image/'));if(type)return loadPhoto(await item.getType(type),job)}
+    hint('There is no image to paste. Copy one first.')}
+  catch{hint('Pasting was not allowed. Please try again.')}
+};
+const hint=t=>$('photoHint').textContent=t;
+let photoJob=0; // an image that arrives late must not end up in another part
+async function loadPhoto(blob,job=++photoJob){
+  try{
+    const b=await createImageBitmap(blob),s=Math.min(1,1000/Math.max(b.width,b.height)),c=document.createElement('canvas');
+    c.width=Math.max(1,Math.round(b.width*s));c.height=Math.max(1,Math.round(b.height*s));
+    const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(b,0,0,c.width,c.height);
+    if(job!==photoJob)return;
+    photo=c.toDataURL('image/jpeg',.82);showPhoto();hint('');$('form').dispatchEvent(new Event('change'));
+  }catch{if(job===photoJob)hint('This image can’t be read. Please use a JPG or PNG.')}
+}
+// Takes an image from the clipboard or from drag and drop. Returns false if there is none.
+function takeImage(dt,intoField){
+  const file=[...dt.files].find(f=>f.type.startsWith('image/')),text=dt.getData('text/plain').trim();
+  if(file){if(intoField&&text&&!/^(https?|data):/.test(text))return false;loadPhoto(file);return true}
+  const html=dt.getData('text/html'),img=html?new DOMParser().parseFromString(html,'text/html').querySelector('img'):null;
+  const url=[img?.getAttribute('src'),dt.getData('text/uri-list').split('\n')[0],text].find(u=>/^(https:|data:image\/)/.test(u||''));
+  if(!url||intoField&&!img)return false;
+  const job=++photoJob;hint('Loading image …');
+  fetch(url,{referrerPolicy:'no-referrer'}).then(a=>{if(!a.ok)throw 0;return a.blob()}).then(b=>loadPhoto(b,job)).catch(()=>{if(job===photoJob)hint('This website doesn’t allow that. Save the image and use “Choose photo”, or try another one.')});
+  return true;
+}
+$('photoFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)loadPhoto(f)};
+$('photoSearch').onclick=e=>{
+  const q=['brand','model','part'].map(k=>$('f-'+k).value.trim()).filter(Boolean).join(' ');
+  if(!q){e.preventDefault();return hint('Enter the part, brand or model first.')}
+  e.currentTarget.href='https://www.google.com/search?udm=2&q='+encodeURIComponent(q);
+  hint('');
+};
+$('partDialog').addEventListener('paste',e=>{if(takeImage(e.clipboardData,e.target.matches('input,textarea')))e.preventDefault()});
+$('partDialog').addEventListener('dragover',e=>{e.preventDefault();$('partDialog').classList.add('drop')});
+$('partDialog').addEventListener('dragleave',e=>{if(!$('partDialog').contains(e.relatedTarget))$('partDialog').classList.remove('drop')});
+$('partDialog').addEventListener('drop',e=>{e.preventDefault();$('partDialog').classList.remove('drop');if(!takeImage(e.dataTransfer,false))hint('No image found in what you dropped.')});
+$('form').onsubmit=e=>{e.preventDefault();
+  const n={id:editedPart?.id||uid(),added:editedPart?.added||new Date().toISOString(),photo};for(const k of TEXT_FIELDS)n[k]=$('f-'+k).value.trim();
+  n.part=en(n.part);
+  if(!n.part){$('f-part').value='';$('f-part').reportValidity();return}
+  n.paid=toNumber($('f-paid').value);n.price=toNumber($('f-price').value);
+  n.njs=!isTool(n)&&$('f-njs').checked;
+  if(isTool(n))n.build='';
+  $('partDialog').close();
+  if(isTool(n)!==(view==='tools'))setView(isTool(n)?'tools':'group');
+  onSaved?.(n);
+  update(d=>{const i=d.parts.findIndex(p=>p.id===n.id);i<0?d.parts.push(n):d.parts[i]={...d.parts[i],...n}});
+  if(!matches(n))notify('Saved, but hidden by your current filters.','Clear filters',$('reset').onclick)};
+$('cancelPart').onclick=()=>$('partDialog').close();
+function removePart(p){
+  update(d=>{d.parts=d.parts.filter(x=>x.id!==p.id);if(IOS)(d.trash??=[]).push({...p,trashedAt:new Date().toISOString()})});
+  notify(IOS?`${p.part} moved to trash`:`${p.part} deleted.`,'Undo',()=>update(d=>{if(IOS)d.trash=d.trash.filter(x=>x.id!==p.id);if(!d.parts.some(x=>x.id===p.id))d.parts.push(p)}),IOS?5000:8000);
+}
+$('deletePart').onclick=()=>{const p=editedPart;$('partDialog').close();removePart(p)};
+$('addPart').onclick=()=>dialog();
+$('addTool').onclick=()=>dialog(null,'','General tools');
+
+/* ---------- Builds ---------- */
+let editedBuild=null,chosen=new Set();
+function renderBuildList(){
+  const w=$('b-search').value.toLowerCase().split(/\s+/).filter(Boolean);
+  $('b-list').innerHTML=data.parts.filter(p=>!isTool(p)).sort((a,b)=>Object.keys(GROUPS).indexOf(a.group)-Object.keys(GROUPS).indexOf(b.group)||SORT.part(a,b)).filter(p=>w.every(x=>[p.part,name(p),p.build].join(' ').toLowerCase().includes(x))).map(p=>`<label class="opt"><input type="checkbox" value="${esc(p.id)}" ${chosen.has(p.id)?'checked':''}><span>${esc(p.part)}</span><span>${esc(name(p))}${p.build&&p.build!==editedBuild?` (now in ${esc(p.build)})`:''}</span><span>${money(p.price)}</span></label>`).join('')||`<p class="dim">${data.parts.some(p=>!isTool(p))?'No parts found.':'No parts yet. You can still create the build.'}</p>`;
+  renderBuildSum();
+}
+function renderBuildSum(){const l=data.parts.filter(p=>chosen.has(p.id));$('b-sum').textContent=l.length?`${plural(l.length)}, price ${money(sum(l,'price'))}`:''}
+function openBuildDialog(n=null){
+  const b=data.builds.find(x=>x.name===n);editedBuild=b?b.name:null;$('buildForm').reset();$('b-name').setCustomValidity('');
+  $('buildTitle').textContent=b?'Edit build':'Add build';$('dissolveBuild').hidden=!b;
+  $('b-name').value=b?.name||'';$('b-notes').value=b?.notes||'';
+  chosen=new Set(b?data.parts.filter(p=>p.build===b.name).map(p=>p.id):[]);
+  renderBuildList();$('buildDialog').showModal();$('buildDialog').scrollTop=0;$(TOUCH?'buildTitle':'b-name').focus();
+}
+$('b-list').onchange=e=>{e.target.checked?chosen.add(e.target.value):chosen.delete(e.target.value);renderBuildSum()};
+$('b-search').oninput=renderBuildList;
+$('b-search').onkeydown=e=>{if(e.key==='Enter')e.preventDefault()};
+$('b-name').oninput=e=>{const v=e.target.value;e.target.setCustomValidity(same(v,'Not installed')||data.builds.some(b=>b.name!==editedBuild&&same(b.name,v))?'This name is already in use.':v&&!v.trim()?'Please enter a name.':'')};
+$('buildForm').onsubmit=e=>{e.preventDefault();
+  const previous=editedBuild,fresh=$('b-name').value.trim(),notes=$('b-notes').value.trim(),w=new Set(chosen);$('buildDialog').close();
+  f.build=f.build.map(x=>x===previous?fresh:x);setView('build');
+  update(d=>{const b=d.builds.find(x=>x.name===previous);if(b){b.name=fresh;b.notes=notes}else d.builds.push({name:fresh,notes});
+    for(const p of d.parts){if(w.has(p.id))p.build=fresh;else if(previous!==null&&p.build===previous)p.build=''}})};
+$('cancelBuild').onclick=()=>$('buildDialog').close();
+$('addBuild').onclick=()=>openBuildDialog();
+$('dissolveBuild').onclick=()=>{const n=editedBuild,i=data.builds.findIndex(b=>b.name===n),b=data.builds[i],ids=new Set(data.parts.filter(p=>p.build===n).map(p=>p.id));$('buildDialog').close();f.build=f.build.filter(x=>x!==n);
+  update(d=>{d.builds=d.builds.filter(x=>x.name!==n);for(const p of d.parts)if(p.build===n)p.build=''});
+  notify(`${n} dissolved. Its parts are still here.`,'Undo',()=>update(d=>{if(!d.builds.some(x=>same(x.name,n)))d.builds.splice(i,0,b);for(const p of d.parts)if(ids.has(p.id)&&!p.build)p.build=n}))};
+
+/* ---------- Excel ---------- */
+const TARGETS={part:['Part','teil|typ|kategorie|komponente|bauteil|art|part'],group:['Group','baugruppe|gruppe|group'],brand:['Brand','marke|hersteller|brand|firma'],model:['Model','modell|name|bezeichnung|produkt|beschreibung|artikel|model'],paid:['Paid','gezahlt|bezahlt|kaufpreis|einkauf|gekauft für|kosten|ek\\b|paid'],price:['Price','wert|marktpreis|verkauf|vk\\b|value|neupreis|uvp|preis|price'],build:['Build','bau\\b|aufbau|build|rad|bike|fahrrad|verbaut|projekt'],condition:['Condition','zustand|condition'],year:['Year bought','kaufjahr|kaufdatum|gekauft|baujahr|jahr|datum|date|year'],notes:['Notes','notiz|bemerkung|kommentar|info|größe|details|note'],njs:['NJS','njs']};
+let sheets={},tab=[],headerRow=0,mapping={};
+const importError=t=>{$('importError').textContent=t;$('importError').hidden=!t};
+function splitCells(t){ // CSV or pasted cells
+  const k=t.split('\n',1)[0],tr=['\t',';',','].sort((a,b)=>k.split(b).length-k.split(a).length)[0],r=[[]];let z='',q=false;
+  for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){z+='"';i++}else q=false}else z+=c}else if(c==='"'&&!z)q=true;else if(c===tr){r.at(-1).push(z);z=''}else if(c==='\n'){r.at(-1).push(z.replace(/\r$/,''));z='';r.push([])}else z+=c}
+  r.at(-1).push(z);return r;
+}
+const filled=r=>r.filter(c=>str(c).trim()).length;
+function readTable(r){
+  tab=r.filter(filled);mapping={};headerRow=-1;let best=1;
+  tab.slice(0,15).forEach((z,i)=>{const m={};for(const k in TARGETS){const re=TARGETS[k][1].split('|');let j=-1;for(const w of re){j=z.findIndex((c,n)=>typeof c==='string'&&!Object.values(m).includes(n)&&new RegExp('(^|[^a-zäöü])'+w,'i').test(c.trim())&&c.length<40);if(j>=0)break}if(j>=0)m[k]=j}
+    // If there is both a value and a price column, price is what was paid
+    if(m.paid==null&&m.price!=null){const j=z.findIndex((c,i)=>!Object.values(m).includes(i)&&/^(preis|price)/i.test(str(c).trim()));if(j>=0)m.paid=j}
+    const n=Object.keys(m).length;if(n>best){best=n;headerRow=i;mapping=m}});
+  renderMapping();
+}
+function partsFromTable(){
+  const w=(z,k)=>mapping[k]==null?'':z[mapping[k]]??'',t=v=>v instanceof Date?v.toLocaleDateString('en-GB'):str(v).trim();
+  return tab.slice(headerRow+1).map(z=>{
+    let part=t(w(z,'part')),brand=t(w(z,'brand')),model=t(w(z,'model'));
+    if(/^(summe|gesamt|total|insgesamt)/i.test(part||brand||model||t(z.find(c=>str(c).trim()))))return null;
+    if(!part&&!model&&!brand)return null;
+    if(!brand){const m=BRANDS.find(b=>model.toLowerCase().startsWith(b.toLowerCase()+' '));if(m){brand=m;model=model.slice(m.length).trim()}}
+    part=en(part)||typeFrom(model)||'Other';
+    const gs=en(t(w(z,'group'))),gv=groupOf(part),group=gs in GROUPS?gs:/werkzeug|tool/i.test(gs)&&!TOOL_GROUPS.includes(gv)?'General tools':gv;
+    const jr=w(z,'year'),year=jr instanceof Date?String(jr.getFullYear()):(str(jr).match(/(19|20)\d\d/)||[''])[0];
+    return{id:uid(),added:new Date().toISOString(),part,group,brand,model,build:TOOL_GROUPS.includes(group)?'':t(w(z,'build')),condition:en(t(w(z,'condition'))),year,notes:t(w(z,'notes')),paid:toNumber(w(z,'paid')),price:toNumber(w(z,'price')),photo:'',njs:!TOOL_GROUPS.includes(group)&&/^(yes|ja|x|1|true|wahr|njs.*|certified)$/i.test(t(w(z,'njs')))}}).filter(Boolean);
+}
+function renderMapping(){
+  const n=Math.max(0,...tab.map(r=>r.length)),bl=Object.keys(sheets);
+  if(!tab.length){$('mapping').innerHTML='';$('importOk').disabled=true;$('importOk').textContent='Import';return}
+  const sp=i=>headerRow>=0&&str(tab[headerRow][i]).trim()||'Column '+(i+1);
+  const l=partsFromTable();
+  $('mapping').innerHTML=`<p>Which column goes where?</p>${bl.length>1?`<label class="field"><span>Sheet</span><select id="sheet">${bl.map(b=>`<option ${sheets[b].active?'selected':''}>${esc(b)}</option>`).join('')}</select></label>`:''}<div class="fields">${Object.entries(TARGETS).map(([k,[t]])=>`<label class="field"><span>${t}</span><select id="z-${k}" data-z="${k}"><option value="">–</option>${Array.from({length:n},(_,i)=>`<option value="${i}" ${mapping[k]===i?'selected':''}>${esc(sp(i))}</option>`).join('')}</select></label>`).join('')}</div>
+  <div class="scroll"><table><tr><th>Part</th><th>Brand</th><th>Model</th><th>Paid</th><th>Price</th></tr>${l.slice(0,5).map(p=>`<tr><td>${esc(p.part)}</td><td>${esc(p.brand)}</td><td>${esc(p.model)}</td><td>${money(p.paid)}</td><td>${money(p.price)}</td></tr>`).join('')}</table></div>`;
+  $('importOk').disabled=!l.length;$('importOk').textContent=l.length?'Import '+plural(l.length,'item'):'Import';
+}
+$('mapping').onchange=e=>{const k=e.target.dataset.z;if(e.target.id==='sheet'){for(const b in sheets)sheets[b].active=b===e.target.value;readTable(sheets[e.target.value].r)}else if(k){if(e.target.value==='')delete mapping[k];else mapping[k]=+e.target.value;renderMapping();$('z-'+k).focus()}};
+$('importExcel').onclick=()=>{sheets={};tab=[];$('text').value='';importError('');renderMapping();$('importDialog').showModal()};
+$('importCancel').onclick=()=>$('importDialog').close();
+$('text').oninput=e=>{sheets={};importError('');readTable(splitCells(e.target.value))};
+$('excelChoose').onclick=()=>$('excelFile').click();
+$('excelFile').onchange=async e=>{const d=e.target.files[0];e.target.value='';if(!d)return;importError('');$('text').value='';sheets={};
+  try{const b=await d.arrayBuffer();
+    if(/\.xls[xm]$/i.test(d.name)){const w=XLSX.read(b,{cellDates:true});for(const s of w.SheetNames){const r=XLSX.utils.sheet_to_json(w.Sheets[s],{header:1,raw:true,defval:''});if(r.some(filled))sheets[s]={r}}
+      const x=Object.values(sheets)[0];if(!x)throw 0;x.active=true;readTable(x.r)}
+    else{let t;try{t=new TextDecoder('utf-8',{fatal:true}).decode(b)}catch{t=new TextDecoder('windows-1252').decode(b)}readTable(splitCells(t))}
+  }catch{tab=[];renderMapping();importError('This file can’t be read. Copy the cells in Excel and paste them above.')}};
+$('importOk').onclick=async()=>{
+  const l=partsFromTable();$('importDialog').close();
+  const how=await askLibrary('Import from Excel',l.length);if(!how)return;
+  if(how==='add')return addToLibrary(l);
+  const old=snapshot();
+  await update(d=>{for(const k in d)delete d[k];Object.assign(d,{parts:l,builds:[]})},false);
+  if(!dirty||!DIRECT)notify(`${plural(l.length,'item')} imported.`,'Undo',()=>restoreLibrary(old));
+};
+$('csv').onclick=()=>{const q=v=>{v=str(v);if(/^[=+@-]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'},K=['part','group','brand','model','build','condition','year','paid','price','notes'];
+  download('\ufeff'+['Part;Group;Brand;Model;Build;Condition;Year;Paid;Price;Notes;NJS',...data.parts.map(p=>K.map(k=>k==='paid'||k==='price'?fieldNumber(p[k]).replace('.',','):q(p[k])).join(';')+(p.njs?';"yes"':';""'))].join('\r\n'),'text/csv','bikebuildlist.csv')};
+/*%%IOS_JS%%*/
+init();
+}
+</script>
+</body>
+</html>

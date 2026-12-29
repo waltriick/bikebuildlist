@@ -1,0 +1,76 @@
+/* For every device: colours, resets and the plain structure. web.css or ios.css comes on top. */
+.phone{display:none} /* parts of the page that only the app shows */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#161616);--ink:light-dark(#161616,#e6e6e3);--dim:light-dark(#6a6a6a,#979794);--line:light-dark(#4c4c4c,#6b6b68)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-tap-highlight-color:transparent}
+html,body{min-height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.35 "Helvetica Neue",Helvetica,Arial,sans-serif;font-variant-numeric:tabular-nums}
+button,input,select,textarea{font:inherit;color:inherit;background:none;border:0;border-radius:0;margin:0;padding:0}
+button{cursor:pointer;text-align:left}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+/* Text fields show focus with the cursor, everything else only when the keyboard is used */
+input:not([type=checkbox]):focus-visible,textarea:focus-visible,:root[data-pointer] :focus-visible{outline:0}
+#partTitle,#buildTitle{outline:0}
+input[type=search]{-webkit-appearance:none;appearance:none}
+[hidden]{display:none!important}
+.dim{color:var(--dim)}
+/* One hover for everything: grey turns black */
+.app{display:grid;grid-template-columns:minmax(250px,1fr) minmax(0,3fr);min-height:100vh}
+h1,h2{font:inherit;font-weight:700;margin:0}
+h1 span{font-weight:400}
+summary{font-weight:700}
+.logo{display:block;width:76px;height:auto;fill:currentColor;stroke:none}
+main{display:flex;flex-direction:column}
+.columns{flex:1;grid-auto-rows:minmax(46vh,auto);overflow:hidden}
+.columns section{margin-left:-1px;padding:12px 12px 40px;display:flex;flex-direction:column;border-bottom:1px solid var(--line);margin-bottom:-1px}
+.row{display:grid;grid-template-columns:104px minmax(0,1fr) 32px 62px;gap:0 8px;width:100%;border-top:1px solid var(--line);padding:5px 0 6px}
+.row>:first-child{hyphens:auto}
+.groupTitle{display:flex;justify-content:space-between;gap:12px;padding-bottom:12px;font-weight:700}
+.groupTitle h2{overflow-wrap:anywhere}
+#b-list{max-height:min(320px,40dvh);overflow-y:auto;border-top:1px solid var(--line);margin-bottom:16px}
+::placeholder{color:var(--dim);opacity:1}
+summary{padding:6px 0;cursor:pointer;list-style:none;display:flex;justify-content:space-between}
+summary::-webkit-details-marker{display:none}
+.opt{display:grid;grid-template-columns:18px minmax(0,1fr) auto;align-items:center;padding:2px 0;cursor:pointer;color:var(--dim)}
+.opt:hover,.opt:has(:checked){color:var(--ink)}
+.list{padding-bottom:10px}
+.priceRange{display:flex;gap:10px;padding-bottom:12px;align-items:baseline}
+.priceRange input{border-bottom:1px solid var(--line);width:50%;height:26px}
+.sort{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0}
+select{cursor:pointer}
+.sort select{text-align:right;text-align-last:right}
+.start{padding:12px;max-width:560px}
+.start p{margin:0 0 18px}
+.button,.links #save{border:1px solid var(--line);color:var(--dim);padding:6px 12px;min-height:32px}
+.buttons{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.fields{display:grid;grid-template-columns:1fr 1fr;column-gap:20px}
+.field{display:grid;grid-template-columns:96px minmax(0,1fr);align-items:center;border-top:1px solid var(--line);min-height:34px}
+.field input[type=checkbox]{appearance:none;width:10px;height:10px;border:1px solid currentColor;cursor:pointer}
+.photoRow{display:flex;gap:16px;align-items:center;padding:8px 0}
+.choices{display:flex;flex-wrap:wrap;gap:8px}
+.photoTools{display:flex;flex-wrap:wrap;gap:4px 16px}
+#photoHint:empty{display:none}
+#partDialog.drop{outline:2px solid var(--ink);outline-offset:-6px}
+#text{width:100%;height:130px;border:1px solid var(--line);padding:8px;resize:vertical}
+.scroll{overflow-x:auto;margin:16px 0}
+table{border-collapse:collapse;width:100%}
+td,th{font-weight:400;text-align:left;border-top:1px solid var(--line);padding:5px 12px 5px 0}
+th{border:0;color:var(--dim)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:11px 16px;display:flex;gap:18px;max-width:calc(100vw - 24px);z-index:5}
+#save{width:100%;margin-top:10px;text-align:center}
+/* Drop-down lists */
+#options{position:fixed;z-index:9;border:1px solid var(--line);background:var(--bg);color:var(--ink);overflow-y:auto;overscroll-behavior:contain;user-select:none}
+#options div{padding:6px 10px;cursor:pointer;color:var(--dim)}
+select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
+.field:has([data-list],select),.sort{position:relative}
+.field [data-list],.field select,.sort select{padding-right:20px}
+.field:has([data-list],select)::after,.sort::after{content:"";position:absolute;right:4px;top:50%;width:6px;height:6px;margin-top:-5px;border:solid var(--ink);border-width:0 1px 1px 0;transform:rotate(45deg);pointer-events:none}
+@media(max-width:900px){
+  .app{grid-template-columns:minmax(0,1fr)}
+}
+/* Small screens: parts first, file and appearance at the end of the page */
+@media(max-width:900px){
+  .app{grid-template-rows:repeat(4,auto) 1fr auto auto}
+}

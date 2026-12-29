@@ -1,0 +1,550 @@
+/* ---------- Apple look of the app on phones and tablets ---------- */
+if(IOS){
+const root=document.documentElement;
+const APP_BOX=document.querySelector('.app'),shortQuery=matchMedia('(min-width:640px) and (max-height:500px) and (orientation:landscape)'),wideQuery=matchMedia('(min-width:901px),'+shortQuery.media),wide=()=>wideQuery.matches; // short: an iPhone held sideways
+const icon=i=>{const n=ICONS[i]??i;return`<svg viewBox="0 0 24 24" aria-hidden="true">${n?`<use href="icons/${n}.svg#i"/>`:''}</svg>`};
+const ICONS={all:'parts',free:'box',build:'builds',group:'folder',none:''}; // where the file in icons/ has another name
+
+/* Where we are. Phone: tabs, "place" covers settings and trash. iPad: "pick" is the choice in the sidebar. */
+let lockedAt=null,place=null,pick={type:'all'},selected=null,lastBuild='',lastParts=view==='brand'?'brand':'group';const scrolled={};
+const FILTERS={build:p=>p.build===pick.value,group:p=>p.group===pick.value};
+const tabNow=()=>place||(view==='build'||view==='tools'?view:'parts');
+const box=()=>wide()?APP_BOX:document.scrollingElement;
+const trash=()=>data.trash||[];
+// Phone: "Builds" lists the builds, a tap opens one. The trash and an open build are one level deeper and have a back button.
+let listY=0;
+const inBuild=()=>!wide()&&!place&&view==='build'&&pick.type==='build';
+const deep=()=>!wide()&&(place==='trash'||inBuild());
+const pickBuild=n=>{lastBuild=n;pick={type:'build',value:n};scopeFilter=FILTERS.build;clearFilters()};
+const openBuild=n=>{listY=scrollY;pickBuild(n);render();scrollTo(0,0)};
+const goBack=()=>{if(place==='trash')place='settings';else{pick={type:'all'};scopeFilter=null;clearFilters()}};
+const back=()=>{const y=inBuild()?listY:0;goBack();render();scrollTo(0,y)};
+function go(to){
+  pick=to;place=to.type==='settings'||to.type==='trash'?to.type:null;
+  if(!place)setView(to.type==='tools'||to.type==='group'&&TOOL_GROUPS.includes(to.value)?'tools':lastParts);
+  scopeFilter=FILTERS[to.type]||null;clearFilters();
+}
+if(wide())go({type:view==='tools'?'tools':'all'});
+// Turning the device keeps the place, the search and the filters
+wideQuery.addEventListener('change',()=>{
+  const tab=tabNow(),was=pick.type;sheet(false);lock();
+  if(wide()){
+    pick=tab==='build'?data?.builds.some(b=>b.name===lastBuild)?{type:'build',value:lastBuild}:{type:'all'}:{type:tab==='parts'?'all':tab};
+    if(tab==='build')setView(lastParts);
+  }else if(was==='build'){lastBuild=pick.value;setView('build')}else pick={type:'all'};
+  scopeFilter=FILTERS[pick.type]||null;if(data)render();scrollTo(0,0);APP_BOX.scrollTop=0;
+});
+
+// The cross that empties a search field, the keyboard stays
+for(const id of['search','b-search']){
+  const i=$(id),box=document.createElement('div');box.className='searchBox';i.before(box);
+  box.innerHTML=`<button type="button" class="clear" aria-label="Clear text">${icon('clear')}</button>`;box.prepend(i);
+  const b=box.lastElementChild;b.onmousedown=e=>e.preventDefault();
+  b.onclick=()=>{i.value='';i.dispatchEvent(new Event('input',{bubbles:true}));i.focus({preventScroll:true})};
+}
+const searchBox=$('search').parentElement;searchBox.id='searchBox';
+$('filter').before(searchBox); // the search stays visible, the filters move into a sheet
+$('search').hidden=true;
+$('importTitle').textContent='Excel'; // leaves room for the import button
+$('file').insertAdjacentHTML('beforebegin','<div id="trashRow"><button id="openTrash">Trash<span></span></button></div>');
+
+// Next to the list, not inside it: Safari on the iPhone cuts off fixed elements at the edge of a scrolling box
+APP_BOX.insertAdjacentHTML('afterend','<div id="sideShade"></div>');APP_BOX.after($('nav'),$('detail'));
+$('sideShade').onclick=()=>showSide(false);
+
+for(const[v,i]of[['group','group'],['brand','tag']])$('views').querySelector(`[data-v=${v}]`).insertAdjacentHTML('afterbegin',icon(i));
+/* Rows as in Mail: picture, name, model and a grey line with the rest */
+const GROUP_ICONS={'Frame':'frame','Drivetrain':'drivetrain','Wheels':'wheels','Brakes':'brakes','Cockpit and seat':'cockpit','Accessories':'box'};
+// The list shows small copies of the photos. They are made once, one after the other, and the icon is there until then.
+const thumbs=new Map;let thumbJob=Promise.resolve();
+const makeThumb=p=>new Promise(done=>{
+  const img=new Image;img.onerror=()=>done();
+  img.onload=()=>{
+    const n=144,c=document.createElement('canvas'),g=c.getContext('2d'),k=Math.min(n/img.width,n/img.height),w=img.width*k,h=img.height*k;c.width=c.height=n;
+    g.fillStyle='#fff';g.fillRect(0,0,n,n);g.drawImage(img,(n-w)/2,(n-h)/2,w,h);
+    const t=thumbs.get(p.id);if(t?.photo===p.photo){t.src=c.toDataURL('image/jpeg',.85);for(const e of $('columns').querySelectorAll('.thumb'))if(e.dataset.of===p.id){e.classList.add('photo');e.innerHTML=`<img src="${t.src}" alt="">`}}
+    done()};
+  img.src=p.photo});
+function thumb(p,sign=GROUP_ICONS[p.group]||'tools'){
+  let t=p.photo?thumbs.get(p.id):null;
+  if(p.photo&&t?.photo!==p.photo){thumbs.set(p.id,t={photo:p.photo});thumbJob=thumbJob.then(()=>makeThumb(p))}
+  return`<span class="thumb${t?.src?' photo':''}" data-of="${esc(p.id)}" aria-hidden="true">${t?.src?`<img src="${t.src}" alt="">`:icon(sign)}</span>`;
+}
+const rowOf=(p,attr)=>{
+  const info=[attr==='data-trash'&&p.trashedAt&&'Deleted '+new Date(p.trashedAt).toLocaleDateString('en-GB',{day:'numeric',month:'short'}),view==='brand'&&p.group,!isTool(p)&&view!=='build'&&pick.type!=='build'&&(p.build||'Not installed'),p.condition,p.year,p.notes].filter(Boolean).join(' · ');
+  return`<button class="row" ${attr}="${esc(p.id)}"><span>${esc(p.part)}</span><span>${esc(name(p)||'–')}${badge(p)}</span><span>${esc(info)}</span><span>${p.price==null?'':money(p.price)}</span>${thumb(p)}</button>`;
+};
+rowHtml=p=>p?rowOf(p,'data-id'):`<span class="thumb" aria-hidden="true">${icon('add')}</span>`;
+// The list of the builds. The picture is the one of the frame. The search finds a build by its name, its notes and its parts.
+function buildRows(){
+  const w=f.q.toLowerCase().split(/\s+/).filter(Boolean);
+  return data.builds.map(b=>({b,parts:data.parts.filter(p=>p.build===b.name&&!isTool(p))}))
+    .filter(({b,parts})=>{const t=[b.name,b.notes,...parts.map(p=>p.part+' '+name(p))].join(' ').toLowerCase();return w.every(x=>t.includes(x))});
+}
+const buildRow=({b,parts})=>`<button class="row" data-open="${esc(b.name)}"><span>${esc(b.name)}</span><span>${parts.length?plural(parts.length):'No parts yet'}</span><span>${esc(b.notes)}</span><span>${parts.length?money(sum(parts,'price')):''}</span>${thumb(parts.find(p=>p.part==='Frame'&&p.photo)||{id:''},'build')}</button>`;
+const empty=(i,title,text,button='')=>`<div class="emptyState">${icon(i)}<h2>${title}</h2><p>${text}</p>${button}</div>`;
+function emptyState(){
+  if(Object.values(f).some(v=>v.length))return empty('search','No results','Check the spelling or remove some filters.','<button class="button" data-do="clear">Clear filters</button>');
+  if(pick.type==='build')return empty('build','No parts in this build','Choose the parts that belong to it.','<button class="button" data-do="edit">Choose parts</button>');
+  return view==='tools'?empty('tools','No tools yet','Add your first tool, or import a list in the settings.','<button class="button" data-do="add">Add tool</button>')
+    :empty('all','No parts yet','Add your first part, or import a list in the settings.','<button class="button" data-do="add">Add part</button>');
+}
+onRender=()=>{
+  if(inBuild()&&!data.builds.some(b=>b.name===pick.value)){data.builds.some(b=>b.name===lastBuild)?pickBuild(lastBuild):goBack();return render()} // renamed or dissolved
+  if(wide()&&!place&&view==='build'){go(data.builds.some(b=>b.name===lastBuild)?{type:'build',value:lastBuild}:{type:'all'});return render()}
+  if(pick.type==='build'&&!data.builds.some(b=>b.name===pick.value)||pick.type==='group'&&!data.parts.some(FILTERS.group)){go({type:'all'});return render()}
+  const tab=tabNow(),shown=scope().filter(p=>matches(p));if(tab==='parts'&&!scopeFilter)lastParts=view;
+  const list=tab==='build'&&!inBuild(),builds=list?buildRows():[];
+  root.dataset.tab=tab;root.dataset.pick=pick.type;root.classList.toggle('deep',deep());root.classList.toggle('buildList',list);$('search').hidden=false;
+  $('search').placeholder=list?'Search builds':view==='tools'?'Search tools':'Search parts';
+  const title={build:pick.value,group:pick.value}[pick.type]||{parts:'Parts',build:'Builds',tools:'Tools',settings:'Settings',trash:'Trash'}[tab];
+  $('titleText').textContent=$('smallTitle').textContent=title;
+  $('subtitle').textContent=tab==='settings'?'':tab==='trash'?plural(trash().length,'item'):list?plural(builds.length,'build')+(builds.length?' · '+money(sum(builds.flatMap(x=>x.parts),'price')):''):$('count').textContent+(shown.length?' · '+money(sum(shown,'price')):'');
+  $('editBtn').hidden=!!place||pick.type!=='build';$('addBtn').hidden=inBuild();
+  $('titleNote').textContent=pick.type==='build'?data.builds.find(b=>b.name===pick.value).notes:'';
+  for(const b of $('tabs').children)b.dataset.tab===(tab==='trash'?'settings':tab)?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');
+  $('addBtn').setAttribute('aria-label',{tools:'Add tool',build:'Add build'}[pick.type==='build'?'build':tab]||'Add part');
+  const {q,...rest}=f;$('filterBtn').classList.toggle('on',Object.values(rest).some(v=>v.length));
+  $('openTrash').lastElementChild.textContent=trash().length||'';
+  $('emptyBtn').hidden=!trash().length;
+  openRow=null;
+  if(tab==='trash')$('columns').innerHTML=trash().length?`<section><div class="groupTitle"><h2></h2><span></span></div><div class="row title"></div>${[...trash()].sort((a,b)=>str(b.trashedAt).localeCompare(str(a.trashedAt))).map(p=>rowOf(p,'data-trash')).join('')}</section>`:empty('trash','The trash is empty','Deleted parts stay here until you empty it.');
+  else if(list)$('columns').innerHTML=builds.length?`<section><div class="row title"></div>${builds.map(buildRow).join('')}</section>`
+    :data.builds.length?empty('search','No results','Check the spelling.','<button class="button" data-do="clear">Clear search</button>'):empty('build','No builds yet','A build is a bike made of your parts.','<button class="button" data-do="add">Add build</button>');
+  else if(inBuild())$('columns').innerHTML=shown.length?`<section><div class="row title"></div>${shown.sort(SORT[sort]).map(p=>rowOf(p,'data-id')).join('')}</section>`:emptyState();
+  else if(!$('columns').querySelector('section'))$('columns').innerHTML=emptyState();
+  $('tabs').style.setProperty('--tab',['build','parts','tools','settings'].indexOf(tab==='trash'?'settings':tab));
+  sidebar();detail();animate(tab);
+};
+
+/* ---------- Motion: short, only when something really changes, and never with "Reduce Motion" ---------- */
+const calm=matchMedia('(prefers-reduced-motion:reduce)'),EASE='cubic-bezier(.32,.72,0,1)';
+const play=(e,from,ms=320)=>{if(e&&!calm.matches)e.animate([from,{}],{duration:ms,easing:EASE})};
+let before=null;
+function animate(tab){
+  const page=[tab,pick.type,pick.value].join('|'),old=before,rows=new Map;
+  const content=JSON.stringify([data.parts.map(p=>[p.id,p.part,p.group,p.brand,p.build,p.price]),trash().map(p=>p.id),data.builds.map(b=>b.name)]);
+  const scroll=wide()?APP_BOX.scrollTop:lockedAt??scrollY;
+  for(const e of $('columns').querySelectorAll('.row[data-id],.row[data-trash],.groupTitle'))rows.set(e.dataset.id||e.dataset.trash||'#'+e.firstElementChild.textContent,[e,e.getBoundingClientRect().top+scroll]);
+  before={page,view,content,rows,width:innerWidth,tab,deep:deep()};
+  if(!old||old.width!==innerWidth)return;
+  if(old.page!==page){ // another page: the trash and a build slide in from the side. Between tabs the title stands still, only the content fades in.
+    const slide=before.deep&&!old.deep?{opacity:0,transform:'translateX(48px)'}:old.deep&&!before.deep&&tab===(old.tab==='trash'?'settings':old.tab)?{opacity:0,transform:'translateX(-48px)'}:null;
+    for(const id of[...slide?['largeTitle','searchBox']:[],'columns','theme','trashRow','file'])play($(id),slide||{opacity:0},slide?280:180);
+  }else if(old.view!==view)play($('columns'),{opacity:0},220);
+  else if(old.content!==content)for(const[id,[e,y]]of rows){ // rows glide to their new place
+    const was=old.rows.get(id)?.[1],near=v=>v>scroll-200&&v<scroll+innerHeight+200;
+    if(was===undefined){if(near(y))play(e,{opacity:0,transform:'scale(.94)'})}
+    else if(Math.abs(was-y)>1&&(near(was)||near(y)))play(e,{transform:`translateY(${was-y}px)`},360);
+  }
+}
+
+/* ---------- iPad: sidebar and detail ---------- */
+function sidebar(){
+  const parts=data.parts.filter(p=>!isTool(p)),tools=data.parts.filter(isTool);
+  const item=(type,label,i,n,value)=>`<button data-type="${type}"${value===undefined?'':` data-value="${esc(value)}"`}${pick.type===type&&pick.value===value?' aria-current="page"':''}>${icon(i)}<span>${esc(label)}</span><span>${n||''}</span></button>`;
+  const groups=(list,want)=>Object.keys(GROUPS).filter(g=>TOOL_GROUPS.includes(g)===want).map(g=>[g,list.filter(p=>p.group===g).length]).filter(x=>x[1]).map(([g,n])=>item('group',g,'group',n,g)).join('');
+  const at=$('nav').scrollTop;
+  $('nav').innerHTML=`<svg class="logo" viewBox="96 113 1133 451" role="img" aria-label="BikeBuildList"><use href="icons/logo.svg#i"/></svg>${item('all','Parts','all',parts.length)}${item('tools','Tools','tools',tools.length)}
+  <h2>Builds<button data-do="addBuild" aria-label="Add build">${icon('add')}</button></h2>${data.builds.map(b=>item('build',b.name,'build',parts.filter(p=>p.build===b.name).length,b.name)).join('')}
+  <h2>Groups</h2>${groups(parts,false)}${tools.length?`<h2>Tools</h2>${groups(tools,true)}`:''}
+  <h2></h2>${item('trash','Trash','trash',trash().length)}${item('settings','Settings','settings')}`;
+  $('nav').scrollTop=at;
+}
+let shown=null;
+function detail(){
+  let p=place?null:scope().find(x=>x.id===selected);
+  if(!p&&!place&&wide()){const first=$('columns').querySelector('[data-id]');if(first){selected=first.dataset.id;p=data.parts.find(x=>x.id===selected)}}
+  for(const r of $('columns').querySelectorAll('.row'))r.classList.toggle('selected',!!p&&r.dataset.id===selected);
+  if(!p){$('detail').innerHTML=place?'':empty('all','Nothing selected','Choose a part from the list.');return}
+  const rows=[['Price',p.price==null?'':money(p.price)],['Group',p.group],['Brand',p.brand],['Model',p.model],['Build',isTool(p)?'':p.build||'Not installed'],['Condition',p.condition],['Year bought',p.year],['Notes',p.notes]].filter(r=>r[1]);
+  $('detail').innerHTML=`<div class="acts"><b aria-hidden="true">${esc(p.part)}</b><button class="round" data-do="trash" aria-label="Move to trash">${icon('trash')}</button><button class="round" data-do="edit" aria-label="Edit part">${icon('edit')}</button></div>
+  ${p.photo?`<img src="${p.photo}" alt="${esc(p.part+' '+name(p))}">`:''}<h2>${esc(p.part)}</h2><p>${esc(name(p))}${badge(p)}</p><dl>${rows.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;
+  if(shown!==p.id){shown=p.id;for(const e of $('detail').children)if(!e.matches('.acts'))play(e,{opacity:0,transform:'translateY(8px)'},240)}
+  moved();
+}
+onSaved=p=>{selected=p.id;if(scopeFilter&&!scopeFilter(p))go({type:isTool(p)?'tools':'all'})};
+$('buildForm').addEventListener('submit',()=>{lastBuild=$('b-name').value.trim()},true);
+$('nav').onclick=e=>{
+  if($('sidebar').classList.contains('open'))return sheet(false);
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.do)return openBuildDialog();
+  go({type:b.dataset.type,...'value'in b.dataset?{value:b.dataset.value}:{}});selected=null;render();APP_BOX.scrollTop=0;
+  if(shortQuery.matches)showSide(false);
+};
+$('detail').onclick=e=>{if($('sidebar').classList.contains('open'))return sheet(false);const p=data.parts.find(x=>x.id===selected),a=e.target.closest('[data-do]')?.dataset.do;if(p&&a)act(a,p)};
+$('editBtn').onclick=()=>openBuildDialog(pick.value);
+const showSide=on=>{root.classList.toggle('noSide',!on);if(!shortQuery.matches)try{on?localStorage.removeItem('bikebuildlistSidebar'):localStorage.bikebuildlistSidebar='hidden'}catch{}};
+$('sideBtn').onclick=()=>showSide(root.classList.contains('noSide'));
+const startSide=()=>{let hidden=shortQuery.matches;try{hidden||=localStorage.bikebuildlistSidebar==='hidden'}catch{}root.classList.toggle('noSide',hidden)};
+startSide();shortQuery.addEventListener('change',startSide);
+
+/* ---------- Phone: tabs ---------- */
+$('tabs').onclick=e=>{
+  const tab=e.target.closest('button')?.dataset.tab,old=tabNow();if(!tab)return;
+  if(tab===old&&inBuild())return back();
+  if(tab===old)return scrollTo({top:0,behavior:'smooth'});
+  scrolled[old]=inBuild()?listY:scrollY;pick={type:'all'};scopeFilter=null;place=tab==='settings'?tab:null;
+  if(!place)setView(tab==='parts'?lastParts:tab);
+  // Logo and small title are in place at once, they move only while scrolling
+  root.classList.add('still');render();scrollTo(0,scrolled[tab]||0);
+  root.classList.toggle('scrolled',$('titleText').getBoundingClientRect().bottom<70);moved();
+  setTimeout(()=>root.classList.remove('still'),120);
+};
+$('openTrash').onclick=()=>{place='trash';render();scrollTo(0,0)};
+$('backBtn').onclick=back;
+$('addBtn').onclick=()=>{
+  if(pick.type==='build')$('addBuild').click();
+  else if(pick.type==='group')dialog(null,'',pick.value);
+  else $({tools:'addTool',build:'addBuild'}[tabNow()]||'addPart').click();
+};
+$('emptyBtn').onclick=()=>{if(confirm(`Delete ${plural(trash().length,'item')} forever? This can’t be undone.`))update(d=>{d.trash=[]})};
+const sheet=open=>{$('sidebar').classList.toggle('open',open);$('filterBtn').setAttribute('aria-expanded',open)};
+$('filterBtn').onclick=()=>{$('filter').scrollTop=0;sheet(!$('sidebar').classList.contains('open'))};
+$('filterDone').onclick=$('shade').onclick=()=>sheet(false);
+addEventListener('keydown',e=>{if(e.key==='Escape'){sheet(false);if(shortQuery.matches)showSide(false)}});
+
+/* ---------- Actions on a part ---------- */
+const change=(p,fn)=>update(d=>{const q=d.parts.find(x=>x.id===p.id);if(q)fn(q)});
+function act(a,p,at){
+  if(a==='edit')dialog(p);
+  if(a==='build')showMenu([...data.builds.map(b=>[p.build===b.name?'check':'none',b.name,()=>change(p,q=>{q.build=b.name})]),[p.build?'none':'check','Not installed',()=>change(p,q=>{q.build=''})]],at,'Add to build');
+  if(a==='trash')removePart(p);
+  if(a==='restore'){
+    update(d=>{d.trash=d.trash.filter(x=>x.id!==p.id);const{trashedAt,...q}=p;if(!d.builds.some(b=>b.name===q.build))q.build='';if(!d.parts.some(x=>x.id===q.id))d.parts.push(q)});
+    notify(`${p.part} restored`,'',null,2500);
+  }
+  if(a==='forever'&&confirm(`Delete ${p.part} forever? This can’t be undone.`))update(d=>{d.trash=d.trash.filter(x=>x.id!==p.id)});
+}
+// Everything in the long-press menu can also be done in the form
+const textSize=()=>root.classList.toggle('bigText',parseFloat(getComputedStyle(root).fontSize)>=23);
+textSize();for(const t of['resize','pageshow'])addEventListener(t,textSize);document.addEventListener('visibilitychange',textSize);
+const partOf=row=>row.dataset.trash?trash().find(p=>p.id===row.dataset.trash):data.parts.find(p=>p.id===row.dataset.id);
+const ROWS='[data-id],[data-trash]';
+
+/* ---------- Context menu: right-click, or press and hold ---------- */
+document.body.insertAdjacentHTML('beforeend','<div id="menuShade" hidden></div><div id="popMenu" role="menu" hidden></div>');
+let menuBack=null,menuActions=[];
+function showMenu(items,at,title=''){
+  const m=$('popMenu');(document.querySelector('dialog[open]')||document.body).append($('menuShade'),m); // an open dialog blocks everything outside of it
+  menuActions=items.map(i=>i[2]);menuBack=document.activeElement;
+  m.innerHTML=(title?`<p>${title}</p>`:'')+items.map(([i,label,,red],n)=>`<button role="menuitem" data-n="${n}"${red?' class="red"':''}><span>${esc(label)}</span>${icon(i)}</button>`).join('');
+  m.hidden=$('menuShade').hidden=false;m.scrollTop=0;
+  if(at?.center)at={x:at.center-m.offsetWidth/2,y:at.y,from:at.center};
+  const x=at?.x??innerWidth/2,y=at?.y??innerHeight/2;
+  m.style.left=Math.max(12,Math.min(x,innerWidth-m.offsetWidth-12))+'px';
+  m.style.top=Math.max(12,Math.min(y,innerHeight-m.offsetHeight-12))+'px';
+  m.style.setProperty('--from',`${(at?.from??x)-m.offsetLeft}px ${y-m.offsetTop}px`); // grows out of the finger
+  m.querySelector('button')?.focus({preventScroll:true});
+}
+function closeMenu(){if($('popMenu').hidden)return;$('popMenu').hidden=$('menuShade').hidden=true;if(menuBack?.isConnected)menuBack.focus({preventScroll:true})}
+// The real switch of the system: it looks and ticks as everywhere on the device. Other browsers get a drawn one.
+$('f-njs').setAttribute('switch','');
+if(!('switch'in HTMLInputElement.prototype))$('f-njs').className='drawn';
+// The circles in lists are switches underneath (see .opt), only switches make the phone tick.
+const ticks=box=>{for(const e of box.querySelectorAll('.opt input'))e.setAttribute('switch','')};
+new MutationObserver(()=>ticks($('b-list'))).observe($('b-list'),{childList:true});
+// In the filter, what is already there stays and only gets its new number, otherwise a circle would lose its movement half way.
+drawFacets=html=>{
+  const t=document.createElement('template'),key=e=>e.dataset.k??e.dataset.all??e.firstElementChild?.dataset.o;t.innerHTML=html;
+  ticks(t.content);
+  const merge=(box,now)=>{
+    const old=new Map([...box.children].map(e=>[key(e),e]));let at=box.firstElementChild;
+    for(const n of[...now.children]){
+      const o=old.get(key(n));old.delete(key(n));
+      if(!o){box.insertBefore(n,at);continue}
+      if(o===at)at=at.nextElementSibling;else box.insertBefore(o,at);
+      if(o.matches('details')){o.firstElementChild.textContent=n.firstElementChild.textContent;merge(o.lastElementChild,n.lastElementChild)}
+      else if(o.matches('label')){const c=n.firstElementChild.checked;if(o.firstElementChild.checked!==c)o.firstElementChild.checked=c;o.lastElementChild.textContent=n.lastElementChild.textContent}
+      else o.textContent=n.textContent;
+    }
+    for(const e of old.values()){if(e===at)at=at.nextElementSibling;e.remove()}
+  };
+  merge($('facets'),t.content);
+};
+// The photo has one button, its commands are in a menu
+$('photoField').querySelector('.photoTools').insertAdjacentHTML('afterbegin','<button type="button" id="photoMenu" aria-haspopup="menu"></button>');
+new MutationObserver(()=>photoLabel()).observe($('photoRemove'),{attributes:true,attributeFilter:['hidden']});
+const photoLabel=()=>{$('photoMenu').textContent=$('photoRemove').hidden?'Add photo':'Edit photo'};photoLabel();
+$('photoMenu').onclick=$('photoPreview').onclick=()=>{
+  const r=$('photoMenu').getBoundingClientRect(),I=(i,label,id,red)=>[i,label,()=>$(id).click(),red],has=!$('photoRemove').hidden;
+  showMenu([I('search','Find image online','photoSearch'),I('photo',has?'Choose another photo':'Choose photo','photoChoose'),...$('photoPaste').hidden?[]:[I('paste','Paste photo','photoPaste')],...has?[I('trash','Remove photo','photoRemove',true)]:[]],{center:r.left+r.width/2,y:r.bottom+8});
+};
+function partMenu(row,at){
+  const p=partOf(row);if(!p)return;
+  const I=(i,label,a,red)=>[i,label,()=>act(a,p,at),red];
+  showMenu(row.dataset.trash?[I('restore','Restore','restore'),I('trash','Delete forever','forever',true)]
+    :[I('edit','Edit','edit'),...isTool(p)?[]:[I('build',p.build?'Change build …':'Add to build …','build')],I('trash','Move to trash','trash',true)],at);
+}
+// The finger that opened the menu must not press an entry when it is lifted
+$('popMenu').onclick=e=>{if(Date.now()-muted<=400)return;const b=e.target.closest('button');if(b){const fn=menuActions[b.dataset.n];closeMenu();fn()}};
+$('menuShade').onclick=()=>{if(Date.now()-muted>400)closeMenu()};
+$('menuShade').oncontextmenu=e=>{e.preventDefault();closeMenu()};
+$('popMenu').onkeydown=e=>{
+  const l=[...$('popMenu').querySelectorAll('button')],i=l.indexOf(document.activeElement);
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();l.at((i+(e.key==='ArrowDown'?1:-1))%l.length).focus()}
+  else if(e.key==='Escape'||e.key==='Tab'){e.preventDefault();closeMenu()}
+};
+for(const t of['wheel','resize'])addEventListener(t,e=>{if(!e.target.closest?.('#popMenu'))closeMenu()},{passive:true});
+$('columns').addEventListener('contextmenu',e=>{
+  const row=e.target.closest(ROWS);if(!row)return;e.preventDefault();if(TOUCH&&touch)return; // the timer below does it
+  const r=row.getBoundingClientRect();hidePhoto();partMenu(row,e.clientX||e.clientY?{x:e.clientX,y:e.clientY}:{x:r.left+40,y:r.bottom});
+});
+$('nav').addEventListener('contextmenu',e=>{const b=e.target.closest('[data-type=build]');if(!b)return;e.preventDefault();showMenu([['edit','Edit build',()=>openBuildDialog(b.dataset.value)]],{x:e.clientX,y:e.clientY})});
+
+/* ---------- Swipe ---------- */
+let touch=null,openRow=null,muted=0,hold;
+const slot=()=>Math.max(62,Math.min(88,62*parseFloat(getComputedStyle(root).fontSize)/17)); // room per button, 10 of it are the gap
+// Row and buttons always move together: the buttons share exactly the room that the row gives free
+function moveRow(o,at,ease){
+  const{row,bar,s}=o,side=at>0?'lead':'trail',list=s[side],room=Math.abs(at);
+  o.at=at;row.style.transition=ease?'':'none';row.style.transform=at?`translateX(${at}px)`:'';
+  bar.classList.toggle('ease',!!ease);if(at){bar.classList.toggle('lead',at>0);bar.classList.toggle('trail',at<0)}
+  bar.style.setProperty('--room',room+'px');
+  const w=slot(),n=list.length; // one after the other, from the edge inwards
+  if(at)[...bar.children[at>0?0:1].children].forEach((b,i)=>b.style.setProperty('--show',Math.max(0,Math.min(1,room/w-(at>0?i:n-1-i)))));
+  else for(const b of bar.querySelectorAll('button'))b.style.setProperty('--show',0);
+  bar.style.setProperty('--slot',w-10+'px');
+}
+const swipes=row=>{const p=partOf(row);return row.dataset.trash?{lead:[['restore','Restore']],trail:[['forever','Delete']]}
+  :{lead:[],trail:[...isTool(p)?[]:[['build','Build']],['trash','Trash']]}};
+function closeRow(){if(!openRow)return;const o=openRow;openRow=null;o.bar.classList.remove('full');moveRow(o,0,true);setTimeout(()=>{o.bar.remove();if(openRow?.row!==o.row)o.row.classList.remove('moving')},340)}
+function startSwipe(t){
+  const{row}=t,s=swipes(row),bar=document.createElement('div'),b=([a,label])=>`<button tabindex="-1" class="do-${a}" data-act="${a}"><i>${icon({build:'build',restore:'restore'}[a]||'trash')}</i><span>${label}</span></button>`;
+  bar.className='swipeBar';bar.innerHTML=`<div>${s.lead.map(b).join('')}</div><div>${s.trail.map(b).join('')}</div>`;
+  Object.assign(bar.style,{top:row.offsetTop+'px',height:row.offsetHeight+'px'});
+  row.closest('section').prepend(bar);row.classList.add('moving');
+  bar.offsetWidth;return{row,bar,s,at:0};
+}
+// A row lights up when the finger rests on it or taps, not when it only starts to scroll
+let lit=null,litTimer;
+function light(row,after,off){clearTimeout(litTimer);if(lit&&lit!==row||!row){lit?.classList.remove('pressed');lit=null}if(row)litTimer=setTimeout(()=>{lit=row;row.classList.add('pressed');if(off)litTimer=setTimeout(light,off)},after)}
+$('columns').addEventListener('touchstart',e=>{
+  clearTimeout(hold);touch=null;light();
+  if(e.target.closest('.swipeBar'))return;
+  const row=e.target.closest(ROWS),t=e.touches[0];
+  if(openRow&&openRow.row!==row){closeRow();muted=Date.now();return}
+  if(!row||e.touches.length>1||t.clientX<EDGE)return;
+  touch={row,x:t.clientX,y:t.clientY,base:openRow?openRow.at:0,at:0,on:false,seen:[]};light(row,110);
+  hold=setTimeout(()=>{if(!touch||touch.on)return;const at={x:touch.x-60,y:touch.y+12};touch=null;light();closeRow();muted=Date.now()+1e5;partMenu(row,at)},480);
+},{passive:true});
+$('columns').addEventListener('touchmove',e=>{
+  if(!touch)return;const t=e.touches[0],dx=t.clientX-touch.x,dy=t.clientY-touch.y;
+  if(Math.hypot(dx,dy)>4)light();
+  if(!touch.on){
+    if(Math.abs(dy)>8&&Math.abs(dy)>=Math.abs(dx)){clearTimeout(hold);touch=null;return}
+    if(Math.abs(dx)<9)return;
+    clearTimeout(hold);touch.on=true;touch.x=t.clientX;openRow??=startSwipe(touch); // starts without a jump
+  }
+  e.preventDefault();
+  const w=touch.row.offsetWidth,to=touch.base+t.clientX-touch.x,soft=v=>v/(1+Math.abs(v)/60); // resistance where nothing is hidden
+  const side=to>0?'lead':'trail',at=touch.at=openRow.s[side].length?Math.max(-w,Math.min(w,to)):soft(to);
+  touch.seen=[...touch.seen.filter(p=>e.timeStamp-p[0]<90),[e.timeStamp,t.clientX]];
+  moveRow(openRow,at);openRow.bar.classList.toggle('full',openRow.s[side].length>0&&Math.abs(at)>w*.6);
+},{passive:false});
+for(const t of['touchend','touchcancel'])$('columns').addEventListener(t,e=>{
+  clearTimeout(hold);if(muted>Date.now())muted=Date.now();
+  if(!touch){light();return}const m=touch;touch=null;if(!m.on){const c=e.changedTouches[0];t==='touchend'&&Math.hypot(c.clientX-m.x,c.clientY-m.y)<=4?light(m.row,0,160):light();return}
+  muted=Date.now();const o=openRow,p=partOf(m.row),lead=m.at>0,dir=lead?1:-1,list=lead?o.s.lead:o.s.trail,open=slot()*list.length;
+  const[a,z]=[m.seen[0],m.seen.at(-1)],speed=a&&z[0]>a[0]&&e.timeStamp-z[0]<80?dir*(z[1]-a[1])/(z[0]-a[0]):0; // px per ms, positive = opening
+  if(t!=='touchend'||!list.length)return closeRow();
+  if(o.bar.classList.contains('full')&&speed>-.3){
+    const a=list.at(-1)[0];if(a==='forever'){closeRow();return act(a,p)}
+    moveRow(o,dir*(m.row.offsetWidth+8),true);setTimeout(()=>act(a,p),260);return;
+  }
+  o.bar.classList.remove('full');
+  if(speed>.25||speed>-.25&&Math.abs(m.at)>open*.35)moveRow(o,dir*open,true);else closeRow();
+});
+document.addEventListener('touchend',()=>{if(muted>Date.now())muted=Date.now()},{passive:true});
+addEventListener('scroll',()=>{if(openRow&&!touch?.on)closeRow()},{passive:true,capture:true});
+$('columns').addEventListener('click',e=>{
+  const stop=()=>{e.stopPropagation();e.preventDefault()};
+  const a=e.target.closest('[data-act]');
+  if(a){stop();const o=openRow,p=o&&partOf(o.row),r=a.getBoundingClientRect();closeRow();if(p)act(a.dataset.act,p,{x:r.left-120,y:r.bottom});return}
+  if(Date.now()-muted<400)return stop();
+  if(openRow){stop();return closeRow()}
+  const d=e.target.closest('[data-do]')?.dataset.do;
+  const o=e.target.closest('[data-open]');if(o){stop();return openBuild(o.dataset.open)}
+  if(d){stop();return d==='edit'?$('editBtn').click():d==='clear'?$('reset').click():$('addBtn').click()}
+  const row=e.target.closest(ROWS);if(!row)return;
+  if(row.dataset.trash){stop();const r=row.getBoundingClientRect();return partMenu(row,{x:r.left+24,y:r.bottom-8})}
+  if(wide()){stop();hidePhoto();selected=row.dataset.id;detail();$('detail').scrollTop=0}
+},true);
+$('columns').addEventListener('dblclick',e=>{const row=e.target.closest('[data-id]');if(row&&wide())act('edit',partOf(row))});
+$('columns').addEventListener('keydown',e=>{
+  if(!wide()||e.key!=='ArrowDown'&&e.key!=='ArrowUp')return;
+  const l=[...$('columns').querySelectorAll('button.row')],i=l.indexOf(document.activeElement);if(i<0)return;
+  e.preventDefault();const n=l[i+(e.key==='ArrowDown'?1:-1)];if(n){n.focus();if(n.dataset.id)n.click()}
+});
+new IntersectionObserver(([e])=>root.classList.toggle('scrolled',!e.isIntersecting),{rootMargin:'-70px 0px 0px'}).observe($('titleText'));
+
+const moved=()=>{
+  root.classList.toggle('moved',(wide()?APP_BOX.scrollTop:lockedAt??scrollY)>4);
+  const d=$('detail'),h=d.querySelector('h2'),bar=d.querySelector('.acts');
+  d.classList.toggle('moved',d.scrollTop>4);d.classList.toggle('titled',!!bar&&h.getBoundingClientRect().bottom<bar.getBoundingClientRect().bottom);
+};
+addEventListener('scroll',moved,{passive:true,capture:true});
+
+// While a sheet is open the page behind it stays put, and the sheet ends above the keyboard
+function lock(){
+  const open=!wide()&&!!document.querySelector('dialog[open],aside.open');
+  if(open===(lockedAt!==null))return;
+  if(open){lockedAt=scrollY;document.body.style.top=-lockedAt+'px';root.classList.add('locked');scrollTo(0,0)}
+  else{const y=lockedAt;lockedAt=null;root.classList.remove('locked');document.body.style.top='';scrollTo(0,y)}
+}
+const watch=new MutationObserver(()=>lock());
+for(const d of document.querySelectorAll('dialog'))watch.observe(d,{attributes:true,attributeFilter:['open']});
+watch.observe($('sidebar'),{attributes:true,attributeFilter:['class']});
+const typesText=e=>e?.matches?.('textarea,input:not([type=checkbox],[type=file])');
+// Scrolls only inside the sheet, and only as far as needed
+function reveal(e){
+  const box=e.closest('dialog,#filter');if(!box||document.activeElement!==e)return;
+  const r=e.getBoundingClientRect(),b=box.getBoundingClientRect(),over=r.bottom+20-b.bottom,under=b.top+72-r.top;
+  if(under>0)box.scrollBy({top:-under,behavior:'smooth'});else if(over>0)box.scrollBy({top:over,behavior:'smooth'});
+}
+let keyboard=0,closing;
+function fitKeyboard(){
+  const v=visualViewport,gap=innerHeight-v.height,now=v.scale<1.05&&gap>100?Math.round(gap):0;
+  if(lockedAt!==null&&scrollY)scrollTo(0,0);
+  clearTimeout(closing);
+  if(now===keyboard)return;
+  const set=()=>{keyboard=now;root.style.setProperty('--keyboard',now+'px')};
+  if(!now){closing=setTimeout(set,typesText(document.activeElement)?250:0);return} // may only be switching fields
+  set();if(typesText(document.activeElement))reveal(document.activeElement);
+}
+if(window.visualViewport)for(const t of['resize','scroll'])visualViewport.addEventListener(t,fitKeyboard);
+
+// iOS moves the whole page towards a field that gets the focus. For that one moment the field
+// pretends to be at the top, so iOS sees no reason to scroll.
+if(TOUCH){
+  const inSheet=e=>typesText(e)&&e.closest('dialog,#filter');
+  const park=e=>{e.style.transform='translateY(-2000px)';requestAnimationFrame(()=>{e.style.transform='';if(keyboard)requestAnimationFrame(()=>reveal(e))})};
+  let tap=null;
+  document.addEventListener('touchstart',e=>{const t=e.touches[0];tap=e.touches.length===1?[t.clientX,t.clientY]:null},{passive:true,capture:true});
+  document.addEventListener('touchend',e=>{
+    const f=e.target,t=e.changedTouches[0];
+    if(!tap||!inSheet(f)||f===document.activeElement||Math.hypot(t.clientX-tap[0],t.clientY-tap[1])>10)return;
+    e.preventDefault();park(f);f.focus({preventScroll:true});
+    if(f.setSelectionRange)f.setSelectionRange(f.value.length,f.value.length);
+    requestAnimationFrame(()=>f.click()); // opens the suggestions, as a normal tap would
+  },{passive:false,capture:true});
+  document.addEventListener('focus',e=>{if(inSheet(e.target)&&!e.target.style.transform)park(e.target)},true);
+}
+
+// Scrolling through the results puts the keyboard away, the search text stays
+if(TOUCH){
+  let y=null;
+  document.addEventListener('touchstart',e=>{y=document.activeElement===$('search')&&e.target!==$('search')&&e.touches.length===1?e.touches[0].clientY:null},{passive:true,capture:true});
+  document.addEventListener('touchmove',e=>{if(y!==null&&Math.abs(e.touches[0].clientY-y)>10){y=null;$('search').blur()}},{passive:true,capture:true});
+}
+
+// Pulling from the left edge goes back. A copy of the page follows the finger, the page before it is already underneath.
+const EDGE=28;
+function pullBack(e){
+  const start=e.touches[0],began=e.timeStamp,target=e.target,under=v=>root.style.setProperty('--under',v+'px');
+  const was=[place,pick,scopeFilter],to=inBuild()?listY:0;let copy=null,x=0,seen=[],y=0;
+  const begin=()=>{
+    y=scrollY;copy=document.createElement('div');copy.className='pageCopy'+(root.classList.contains('moved')?' moved':'');copy.setAttribute('aria-hidden','true');
+    for(const e of[$('largeTitle'),searchBox,$('columns'),$('topEdge'),$('navbar')]){
+      const r=e.getBoundingClientRect(),c=e.cloneNode(true),from=[e,...e.querySelectorAll('*')],to=[c,...c.querySelectorAll('*')];
+      from.forEach((f,i)=>{if(f.closest('svg')&&f.tagName!=='svg')return;const s=getComputedStyle(f);for(const k of['display','opacity','visibility','padding'])to[i].style[k]=s[k]});
+      Object.assign(c.style,{position:'absolute',top:r.top+'px',left:r.left+'px',width:r.width+'px',margin:0});copy.append(c);
+    }
+    document.body.append(copy);root.classList.add('sliding');before=null;goBack();render();scrollTo(0,to);
+  };
+  const move=e=>{
+    const t=e.touches[0],dx=t.clientX-start.clientX,dy=t.clientY-start.clientY;
+    if(!copy){
+      if(e.touches.length>1||!e.cancelable||Math.abs(dy)>8&&Math.abs(dy)>=Math.abs(dx)||dx<-8)return stop();
+      if(dx<8)return;
+      begin();
+    }
+    e.preventDefault();x=Math.max(0,Math.min(innerWidth,dx));seen=[...seen.filter(p=>e.timeStamp-p[0]<90),[e.timeStamp,t.clientX]];
+    copy.style.transform=`translateX(${x}px)`;under((x-innerWidth)*.3);
+  };
+  const stop=()=>{target.removeEventListener('touchmove',move);for(const t of['touchend','touchcancel'])target.removeEventListener(t,end)};
+  const end=e=>{
+    stop();if(!copy)return;muted=Date.now();
+    const[a,z]=[seen.length>1?seen[0]:[began,start.clientX],seen.at(-1)],speed=z[0]>a[0]&&e.timeStamp-z[0]<80?(z[1]-a[1])/(z[0]-a[0]):0;
+    const back=e.type==='touchend'&&speed>-.2&&(x>innerWidth/2||x>30&&speed>.3),ms=calm.matches?0:300;
+    root.classList.add('settling');copy.style.transform=`translateX(${back?innerWidth:0}px)`;under(back?0:innerWidth*-.3);
+    setTimeout(()=>{
+      if(!back){before=null;[place,pick,scopeFilter]=was;render();scrollTo(0,y)}
+      root.classList.remove('sliding','settling');root.style.removeProperty('--under');copy.remove();
+    },ms);
+  };
+  target.addEventListener('touchmove',move,{passive:false});for(const t of['touchend','touchcancel'])target.addEventListener(t,end);
+}
+if(TOUCH)document.addEventListener('touchstart',e=>{
+  if(deep()&&lockedAt===null&&e.touches.length===1&&e.touches[0].clientX<EDGE&&!document.querySelector('.pageCopy')&&!e.target.closest('#tabs,#popMenu,#menuShade,#toast'))pullBack(e);
+},{passive:true});
+
+// The bar of a sheet has two round buttons: a cross and a filled tick. The words stay for VoiceOver.
+for(const b of document.querySelectorAll('dialog>*>.buttons:last-child>.button'))b.innerHTML=icon(b.matches('.filled')?'check':'close')+`<span>${esc(b.textContent)}</span>`;
+// The question before changes are lost grows out of the cross and goes back into it
+document.body.insertAdjacentHTML('beforeend',`<div id="askBox" hidden><div></div><section id="ask" role="alertdialog" aria-labelledby="askText"><div><p id="askText">Are you sure you want to discard changes?</p><button type="button">Discard changes</button></div>${icon('close')}</section></div>`);
+let asking=null;
+// It lies in the sheet and moves with it. Sizes count from the sheet, so they are right while the sheet is still on its way.
+const askRect=(s,a,b)=>{const r=b.getBoundingClientRect(),d=s.getBoundingClientRect(),n=v=>v+'px',x=r.left-d.left,y=r.top-d.top,X=Math.max(4,x-6),Y=Math.max(4,y-6);
+  a.style.left=n(X);a.style.top=n(Y);
+  return[{left:n(x),top:n(y),width:n(r.width),height:n(r.height),borderRadius:n(r.height/2)},{left:n(X),top:n(Y),width:n(a.offsetWidth),height:n(a.offsetHeight),borderRadius:'36px'}]};
+const askNow=a=>{const c=getComputedStyle(a),t=getComputedStyle(a.children[0]).opacity;return[{left:c.left,top:c.top,width:c.width,height:c.height,borderRadius:c.borderRadius},+t]}; // where a running animation is
+function askDiscard(s,yes){
+  if(asking)return;
+  const box=$('askBox'),a=$('ask'),b=s.querySelector('.buttons:last-child>.button:not(.filled)'),[text,cross]=a.children,was=box.hidden?null:askNow(a);
+  for(const x of a.getAnimations({subtree:true}))x.cancel();
+  document.activeElement?.blur?.();
+  if(box.parentNode!==s)s.append(box);box.style.top=s.scrollTop+'px';s.style.overflow='hidden';box.hidden=false;text.style.width='';
+  const[small,big]=askRect(s,a,b);text.style.width=big.width;b.style.visibility='hidden';asking={s,b,yes};
+  if(!calm.matches){
+    a.animate([was?was[0]:small,big],{duration:420,easing:'cubic-bezier(.3,1.28,.5,1)'});
+    text.animate([{opacity:was?was[1]:0,filter:'blur(8px)',transform:'scale(.8)'},{opacity:1,filter:'none',transform:'none'}],{duration:260,delay:was?0:70,easing:EASE,fill:'backwards'});
+    cross.animate([{opacity:was?1-was[1]:1},{opacity:0,transform:'scale(1.4)'}],{duration:170});
+  }
+  a.querySelector('button').focus({preventScroll:true});
+}
+function endAsk(now){
+  const box=$('askBox'),a=$('ask');if(!asking){if(now)box.hidden=true;return}
+  const{s,b}=asking;asking=null;
+  const end=()=>{if(asking)return;box.hidden=true;b.style.visibility='';s.style.overflow='';if(!now)b.focus({preventScroll:true})};
+  if(now||calm.matches)return end();
+  const was=askNow(a);for(const x of a.getAnimations({subtree:true}))x.cancel();
+  const[small]=askRect(s,a,b),o={duration:240,easing:EASE,fill:'forwards'};
+  a.children[0].animate([{opacity:was[1]},{opacity:0,filter:'blur(6px)'}],{...o,duration:110});a.children[1].animate([{opacity:0},{opacity:1}],{...o,delay:90,duration:150});
+  a.animate([was[0],small],o).onfinish=end;
+}
+$('ask').querySelector('button').onclick=()=>{const{yes}=asking??{};endAsk(true);yes?.()};
+
+// Sheets close when they are pulled down anywhere. A scrolled sheet scrolls first, it moves only from its top.
+$('photoRemove').addEventListener('click',()=>$('form').dispatchEvent(new Event('change')));
+for(const s of[...document.querySelectorAll('dialog'),$('filter')]){
+  let from=null,on=false,dy=0,changed=false,seen=[],ended=0;
+  const isDialog=s.tagName==='DIALOG',close=()=>isDialog?s.close():sheet(false);
+  for(const t of['input','change'])s.addEventListener(t,e=>{if(e.target.id!=='b-search')changed=isDialog},true);
+  s.addEventListener('close',()=>{changed=false;closeMenu();endAsk(true);s.style.overflow='';const b=s.querySelector('.buttons:last-child>.button:not(.filled)');if(b)b.style.visibility=''});
+  s.addEventListener('click',e=>{if(asking&&!e.target.closest('#ask')){e.stopPropagation();endAsk()}}); // beside it: go on editing
+  s.addEventListener('cancel',e=>{if(e.target!==s)return;if(asking){e.preventDefault();endAsk()}else if(changed){e.preventDefault();askDiscard(s,close)}}); // Escape
+  s.querySelector('.buttons:last-child>.button:not(.filled)')?.addEventListener('click',e=>{if(changed){e.preventDefault();e.stopImmediatePropagation();askDiscard(s,close)}},true);
+  const atTop=e=>{for(;e&&e!==s;e=e.parentElement)if(e.scrollTop>0)return false;return s.scrollTop<=0};
+  s.addEventListener('touchstart',e=>{
+    const t=e.touches[0],x=e.target;from=null;on=false;dy=0;
+    if(!isDialog&&wide()||e.touches.length>1||x.closest('#popMenu,#menuShade,#options')||typesText(x)&&x===document.activeElement)return;
+    if(asking||t.clientY-s.getBoundingClientRect().top<64||atTop(x)){from={x:t.clientX,y:t.clientY};seen=[[e.timeStamp,t.clientY]]}
+  },{passive:true});
+  s.addEventListener('touchmove',e=>{
+    if(!from)return;const t=e.touches[0],down=t.clientY-from.y;
+    if(!on){if(down<=0||down<Math.abs(t.clientX-from.x)||!e.cancelable||e.touches.length>1){if(down||t.clientX!==from.x)from=null;return}on=true;s.classList.add('dragging');endAsk()}
+    e.preventDefault();dy=Math.max(0,down);
+    seen=[...seen.filter(p=>e.timeStamp-p[0]<90),[e.timeStamp,t.clientY]];
+    s.style.transform=`translateY(${changed?dy**.7:dy}px)`; // unsaved changes give resistance
+  },{passive:false});
+  for(const t of['touchend','touchcancel'])s.addEventListener(t,e=>{
+    if(!on)return;on=false;from=null;ended=Date.now();s.classList.remove('dragging');s.style.transform='';
+    const[a,z]=[seen[0],seen.at(-1)],speed=z[0]>a[0]&&e.timeStamp-z[0]<80?(z[1]-a[1])/(z[0]-a[0]):0;
+    if(changed){if(t==='touchend'&&speed>-.2&&(dy>90||dy>24&&speed>.25))askDiscard(s,close);return} // grows out of the cross while the sheet springs back
+    if(t!=='touchend'||speed<-.2||!(dy>Math.min(160,s.offsetHeight*.3)||dy>40&&speed>.5))return;
+    close();
+  });
+  s.addEventListener('click',e=>{if(Date.now()-ended<350){e.preventDefault();e.stopPropagation()}},true); // the finger that pulled does not press
+}
+}
