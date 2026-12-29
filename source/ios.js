@@ -151,6 +151,12 @@ function emptyState(){
 // at once, and again when all movement is over, in case iOS looked too early. Behind an open sheet everything is darker, the status bar too:
 // there the strip is a popover, because only that lies above the shade of a dialog.
 const FULL=root.classList.contains('full'); // trial (see build.py): the page itself lies behind the status bar
+// iOS gives such a page the whole height only if it is as long as the display. A shorter one ends above the lower edge, and the tab bar with it.
+// Only when the app fills the display, not in a window of an iPad. The sizes of the screen don't turn with the device.
+if(FULL&&navigator.standalone){
+  const fill=()=>root.style.minHeight=innerWidth===screen.width&&matchMedia('(orientation:portrait)').matches?screen.height+'px':'';
+  fill();addEventListener('resize',fill);
+}
 let barColour='',barTimer;
 const sheets=()=>document.querySelectorAll('dialog[open],aside.open').length;
 const shaded=()=>getComputedStyle(document.body).backgroundColor.replace(/\d+/g,n=>Math.round(n*.68**sheets())); // .68: see dialog::backdrop
