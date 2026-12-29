@@ -403,6 +403,7 @@ input,select,textarea{font-size:16px} /* smaller text makes iOS zoom in */
 @media all{:root.ios.full{
   --nav:calc(var(--top) + 60px);overscroll-behavior:none;min-height:var(--page,100%);
   scrollbar-width:none;&::-webkit-scrollbar{display:none} /* only the page, which is a trick: its bar would be as long as the display. The list keeps its own. */
+  & :is(dialog,dialog *,#filter,#filter *,#popMenu,#options){scrollbar-width:none;&::-webkit-scrollbar{display:none}} /* nothing that lies above the page shows a bar */
   &[data-tab]{min-height:calc(var(--page,100%) + 10px)} /* for the tap on the status bar, see rest() in ios.js */
   &.searching{--nav:calc(var(--top) + var(--field) + 20px)}
   &[data-tab] .app{position:fixed;inset:0;overflow:hidden auto;overscroll-behavior:contain;padding-top:var(--nav)}
