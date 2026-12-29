@@ -54,8 +54,8 @@ for mark, text in (('<!--%%IOS_NAV%%-->', NAV), ('<!--%%IOS_SHEET%%-->', SHEET),
                    ('initial-scale=1">', 'initial-scale=1,viewport-fit=cover">')):
     assert page.count(mark) == 1, mark
     page = page.replace(mark, text)
-# Shown in the settings, to see which version a phone has
-page = page.replace('%%BUILD%%', hashlib.sha256(page.encode()).hexdigest()[:6])
+# Shown in the settings, to see which version a phone has. The looks count, too.
+page = page.replace('%%BUILD%%', hashlib.sha256(page.encode() + (src/'ios.css').read_bytes()).hexdigest()[:6])
 if RELEASE:
   (app/'index.html').write_text(page, 'utf-8')
   (app/'manifest.webmanifest').write_text(json.dumps({
