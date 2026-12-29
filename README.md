@@ -11,7 +11,8 @@ The parts are stored only in the browser of the device. They are not in this rep
 | `base.css` | what computer and app have in common |
 | `web.css` | the reduced look on a computer |
 | `ios.css` | the Apple look on phones and tablets |
-| `icons/` | all symbols |
+| `icons/` | all symbols and logos. `icon-app.svg` is the original of the app icon, `icon-tab.svg` the logo in the browser tab |
+| `icon-*.png` | the same two as pictures, because iOS does not take SVG for the app icon |
 | `source/template.html` | the page and its basic functions |
 | `source/ios.js` | gestures, tab bar and animations of the app |
 | `source/sw.js` | makes the app work offline |

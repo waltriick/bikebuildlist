@@ -7,7 +7,7 @@ html = (src/'template.html').read_text('utf-8').replace('%%XLSX%%', (src/'xlsx.m
 # The browser tab shows only the letters, black or white to suit the browser. Safari takes the PNG if it can't use the SVG.
 assert html.count('</title>\n') == 1
 tab_icon = lambda png, svg: f'</title>\n<link rel="icon" type="image/png" sizes="64x64" href="{png}">\n<link rel="icon" type="image/svg+xml" sizes="any" href="{svg}">\n'
-html = html.replace('</title>\n', tab_icon('icon-tab.png', 'icon-tab.svg'))
+html = html.replace('</title>\n', tab_icon('icon-tab.png', 'icons/icon-tab.svg'))
 
 head = """<link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -48,6 +48,6 @@ for mark, text in (('<!--%%IOS_NAV%%-->', NAV), ('<!--%%IOS_SHEET%%-->', SHEET),
     'name': 'BikeBuildList', 'short_name': 'BikeBuildList', 'id': './', 'start_url': './', 'scope': './', 'display': 'standalone',
     'background_color': '#ffffff',
     'icons': [{'src': f'icon-{n}.png', 'sizes': f'{n}x{n}', 'type': 'image/png'} for n in (192, 512)]}, indent=1), 'utf-8')
-files = [*(f'icon-{n}.png' for n in (180, 192, 512, 'tab')), 'icon-tab.svg', 'base.css', 'web.css', 'ios.css', *sorted(f'icons/{f.name}' for f in (app/'icons').glob('*.svg'))]
+files = [*(f'icon-{n}.png' for n in (180, 192, 512, 'tab')), 'base.css', 'web.css', 'ios.css', *sorted(f'icons/{f.name}' for f in (app/'icons').glob('*.svg'))]
 version = hashlib.sha256(page.encode() + b''.join((app/f).read_bytes() for f in files)).hexdigest()[:10]
 (app/'sw.js').write_text((src/'sw.js').read_text('utf-8').replace('%%VERSION%%', version).replace("'%%FILES%%'", ', '.join(f"'{f}'" for f in files)), 'utf-8')
