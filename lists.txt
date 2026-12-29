@@ -22,81 +22,81 @@ Wheel tools: Floor pump, Mini pump, Tire levers, Pressure gauge, Spoke wrench, T
 
 # A brand can stand alone or with its models. The models are suggested as soon as the brand is chosen.
 [Brands]
-3T
-Absolute Black
-Bianchi
-Bontrager
-Brooks
-Campagnolo
-Cannondale
-Canyon
-Cervélo
-Chris King
-Cinelli
-Colnago
-Columbus
-Continental
-Crankbrothers
-Deda
-DT Swiss
-Easton
-Elite
-Enve
-Ergon
-Fizik
-Fox
-FSA
-Fulcrum
-Garmin
-Giant
-Hope
-Hunt
-KMC
-Lezyne
-Lizard Skins
-Look
-Magura
-Mavic
-Maxxis
-Miche
-Michelin
-Newmen
-Nitto: B123, Jaguar, Pearl
-Panaracer
-Paul Components
-Pirelli
-PRO
-Race Face
-Ritchey
+3T: Exploro, Strada, Aeronova, Ergonova, Superergo, Arx, Apto
+Absolute Black: Premium Oval, Graphenlube
+Bianchi: Specialissima, Oltre, Infinito, Sprint, Impulso, Via Nirone 7, Pista, Super Pista
+Bontrager: Aeolus, Affinity, Kovee, Line, Paradigm, R3, Arvada, Verse
+Brooks: B17, B66, B67, B72, Swift, Swallow, Team Pro, Cambium C13, Cambium C15, Cambium C17, Cambium C19
+Campagnolo: Super Record, Record, Chorus, Athena, Centaur, Veloce, Mirage, Potenza, Ekar, C-Record, Nuovo Record, Record Pista, Bora, Shamal, Zonda, Scirocco, Khamsin, Hyperon
+Cannondale: CAAD10, CAAD12, CAAD13, SuperSix EVO, Synapse, Topstone, SuperX, Capo, Track, Scalpel, Trail, HollowGram
+Canyon: Aeroad, Ultimate, Endurace, Inflite, Grail, Grizl, Speedmax, Exceed, Lux, Neuron, Spectral, Strive
+Cervélo: R3, R5, S3, S5, Soloist, Caledonia, Áspero, P5
+Chris King: NoThreadSet, InSet, DropSet, GripNut, ThreadFit, R45, ISO
+Cinelli: Vigorelli, Tipo Pista, Gazzetta, Supercorsa, Nemo, Zydeco, Pressure, MASH Histogram, MASH Parallax, MASH Bolt, 1A, 1R, XA, Vai, Ram, Model 64, Model 65, Model 66, Cork Ribbon, Unicanitor
+Colnago: Master, Super, Mexico, Arabesque, Dream, C40, C50, C59, C60, C64, C68, V3Rs, V4Rs, G3-X, Steelnova
+Columbus: SL, SLX, Cromor, Thron, Max, Zona, Spirit, Life, XCr, Futura, Minimal, Tusk
+Continental: Grand Prix 5000, Grand Prix 4000 S II, Grand Prix 4-Season, Gatorskin, Gator Hardshell, Ultra Sport, Terra Speed, Terra Trail, Contact Urban, Race King, Cross King, Mountain King, Competition, Sprinter, Race 28, Tour 28
+Crankbrothers: Eggbeater, Candy, Mallet, Stamp, Double Shot, Highline, Synthesis, Cobalt, M17, M19
+Deda: Zero1, Zero2, Zero100, Superzero, Newton, Murex, Vinci, Alanera, Superbox
+DT Swiss: 180, 240, 350, 370, R 460, R 470, RR 411, RR 421, TK 540, XM 481, EX 511, ARC 1400, ERC 1400, GRC 1400, P 1800, G 1800, Champion, Competition, Revolution, Aerolite
+Easton: EA50, EA70, EA90, EC70, EC90
+Elite: Custom Race, Cannibal, Vico, Fly, Direto, Suito, Novo Force
+Enve: SES 2.3, SES 3.4, SES 4.5, SES 6.7, G23, AM30, Aero Road, Compact Road
+Ergon: GP1, GP3, GP5, GA2, GA3, GE1, GS1, SM, SR
+Fizik: Antares, Arione, Aliante, Tempo Argo, Vento Argo, Terra Argo, Tundra, Cyrano R1, Cyrano R3, Cyrano R5
+Fox: 32, 34, 36, 38, 40, Float DPS, Float X, Float X2, DHX, DHX2, Transfer
+FSA: Gossamer, SL-K, K-Force, Omega, Energy, Vero, Tempo, Metropolis, Orbit X, Orbit UF, The Pig
+Fulcrum: Racing 3, Racing 5, Racing 7, Racing Zero, Speed 40, Wind 40, Rapid Red 5, Red Metal 5
+Garmin: Edge 130, Edge 530, Edge 540, Edge 830, Edge 840, Edge 1030, Edge 1040, Edge 1050, Varia RTL515, Rally
+Giant: TCR, Propel, Defy, Contend, Revolt, Omnium, Escape, FastRoad, Trance, Reign, Anthem, Talon
+Hope: Pro 4, Pro 5, RS4, Tech 3 E4, Tech 4 E4, Tech 4 V4, X2, RX4+, F20, F22, Fortus
+Hunt: 4 Season Gravel, Limitless 48, Limitless 60, Race Aero Wide, Trail Wide, Enduro Wide
+KMC: Z1, S1, K1, B1, Z410, Z510, K710, Z8, X8, X9, X10, X11, X12
+Lezyne: Classic Floor Drive, Steel Floor Drive, CNC Floor Drive, Micro Floor Drive, Pressure Drive, Road Drive, Strip Drive, KTV Drive, Zecto Drive, RAP
+Lizard Skins: DSP 1.8, DSP 2.5, DSP 3.2, DSP 4.6, Charger Evo, Machine
+Look: Keo Classic 3, Keo 2 Max, Keo Blade Carbon, X-Track, Geo Trekking, Trail Grip, 785 Huez, 795 Blade RS, 875 Madison
+Magura: HS11, HS22, HS33, MT4, MT5, MT7, MT8, MT Trail, Storm HC, MDR-P, Vyron
+Mavic: Open Pro, CXP 14, CXP 22, CXP 33, Ellipse, Ksyrium, Cosmic, Aksium, Crossmax, Crossride, iO, MA2, MA3, MA40, GP4, GEL 330, Reflex, A319, A719
+Maxxis: Minion DHF, Minion DHR II, Assegai, Dissector, Ardent, Ikon, Rekon, Aspen, Rambler, Ravager, Receptor, High Road, Re-Fuse, Detonator, DTH, Hookworm
+Miche: Primato, Primato Pista, Pistard, Supertype, Xpress, Team, Reflex, SWR, Graff
+Michelin: Power Road, Power Cup, Power Gravel, Pro4, Lithion, Dynamic Classic, Dynamic Sport, World Tour, Protek, Wild Enduro, Force AM, Airstop
+Newmen: Evolution SL, Advanced SL, Fade, Phase, Beskar, Vonoa
+Nitto: B115, B123, B123AA, B125, B125AA, B135 Randonneur, B177 Noodle, M106, M151, M184, RB-001, RB-021, Albatross, Bosco, Promenade, Jaguar, Pearl, Crystal Fellow, NJ-89, NJ-PRO, UI-2, UI-12, Technomic, Technomic Deluxe, Dynamic II, Dirt Drop, SP72, S65, S83, S84
+Panaracer: Pasela, Pasela ProTite, GravelKing, GravelKing SS, GravelKing SK, Agilest, Race, Ribmo, T-Serv, Col de la Vie, Smoke, Dart
+Paul Components: Racer, Racer Medium, Touring Canti, Neo-Retro, MiniMoto, Motolite, Klamper, E-Lever, Canti Lever, Love Lever, Boxcar, Tall and Handsome, High Flange, Word, Melvin, Thumbies, Gino
+Pirelli: P Zero Race, P Zero Velo, Cinturato Velo, Cinturato Gravel H, Cinturato Gravel M, Scorpion XC, Scorpion Trail, Scorpion Enduro, Angel GT
+PRO: Vibe, PLT, LT, Discover, Stealth, Turnix, Falcon, Griffon, Koryak, Tharsis
+Race Face: Turbine, Atlas, Next R, Next SL, Aeffect, Ride, Respond, Era, Chester
+Ritchey: Classic, Comp, Pro, WCS, SuperLogic, Streem, Butano, VentureMax, Beacon, Kyote, Skyline, Zeta, Road Logic, Swiss Cross, Outback, Tom Slick, SpeedMax
 Rock Shox
-RockShox
-Rotor
-Schwalbe
-Selle Italia
-Selle Royal
-Selle San Marco
-Shimano
-SKS
-Specialized
-SQlab
-SRAM
-Sugino
-Supacaz
-Surly
-Syntace
-Tacx
-Tektro
-Thomson
-Time
-Trek
-TRP
-Truvativ
-Tubus
-Tune
-Velo Orange
-Vittoria
-Wahoo
-White Industries
-Wolf Tooth
-WTB
-Zipp
+RockShox: SID, Reba, Recon, Judy, Pike, Lyrik, Yari, Revelation, Zeb, Boxxer, Rudy, Deluxe, Super Deluxe, Monarch, Vivid, Reverb
+Rotor: ALDHU, Vegast, Kapic, INpower, 2INpower, 3D+, 3D24, Q Rings, noQ, RVOLVER
+Schwalbe: Marathon, Marathon Plus, Marathon Supreme, Marathon Mondial, Pro One, One, Durano, Durano Plus, Lugano, Kojak, Big Apple, G-One Allround, G-One Bite, G-One R, G-One RS, Racing Ralph, Racing Ray, Nobby Nic, Hans Dampf, Magic Mary, Big Betty, Billy Bonkers, Table Top, Land Cruiser, Aerothan
+Selle Italia: SLR, SLR Boost, Flite, Flite 1990, Max Flite, Turbo, Turbo 1980, Novus Boost, SP-01, Model X, Storica
+Selle Royal: Scientia, Respiro, Explora, Essenza, Freeway, Lookin, Classic
+Selle San Marco: Concor, Rolls, Regal, Aspide, Mantra, Shortfit, GrouND, Allroad
+Shimano: Dura-Ace, Dura-Ace 7400, Dura-Ace 7600, Dura-Ace 7700, Dura-Ace 7800, Dura-Ace 7900, Dura-Ace 9000, Dura-Ace R9100, Dura-Ace R9200, Ultegra, Ultegra 6800, Ultegra R8000, Ultegra R8100, 105, 105 5800, 105 R7000, 105 R7100, 600, Tiagra, Sora, Claris, Tourney, GRX, CUES, XTR, Deore XT, SLX, Deore, Alivio, Acera, Altus, Saint, Zee, Alfine, Nexus, PD-M520, PD-M540
+SKS: Bluemels, Chromoplastics, Longboard, Raceblade, Raceblade Pro, Speedrocker, Mudrocker, Rennkompressor, Airkompressor, Airworx, Airbase, Injex
+Specialized: Tarmac, Roubaix, Allez, Allez Sprint, Aethos, Venge, Crux, Diverge, Langster, Sirrus, Rockhopper, Stumpjumper, Epic, Enduro, Chisel, Turbo Cotton, Pathfinder, Armadillo, Power, Romin, Toupé, Phenom, Zee Cage
+SQlab: 602, 610, 611 Ergowave, 612 Ergowave, 621, 710, 711, 3OX
+SRAM: Red, Force, Rival, Apex, Omnium, S300, Automatix, XX, XX1, X0, X01, GX Eagle, NX Eagle, SX Eagle, X9, X7, X5, Level, Guide, Code, Maven, DB8, PC-1
+Sugino: 75, SG75, Mighty, Super Mighty, Grand Mighty, Mighty Tour, Zen, RD, RD2, XD, XD2, OX601D, OX801D, Messenger
+Supacaz: Super Sticky Kush, Suave, Bling, Fly Cage
+Surly: Steamroller, Cross-Check, Straggler, Long Haul Trucker, Disc Trucker, Midnight Special, Bridge Club, Preamble, Lowside, Karate Monkey, Krampus, Ogre, Troll, Pugsley, Wednesday, Ice Cream Truck, Moloko, Sunrise, Open Bar, Truck Stop, ExtraTerrestrial, Knard, Singleator
+Syntace: P6, VRO, Force 109, SuperForce, Megaforce 2, Vector, C3
+Tacx: Neo 2T, Neo 3M, Flux S, Flux 2, Vortex, Boost, Antares, Galaxia, Deva, Ciro, Tao
+Tektro: R539, R559, CR710, CR720, RL340, RL520, FL750, TL720, Oryx, Aries, Auriga
+Thomson: Elite, Masterpiece, Elite X2, Elite X4, Elite Dropper
+Time: ATAC XC, ATAC MX, XPresso, XPro, iClic, RXS, Speciale, Alpe d'Huez, Scylon, ADHX, VXRS
+Trek: Émonda, Madone, Domane, Checkpoint, Boone, Crockett, District, T1, 520, 1120, FX, Marlin, Procaliber, Supercaliber, Fuel EX, Remedy, Slash
+TRP: Spyre, Spyke, HY/RD, Hylex, RRL, CX8.4, CX9, Slate, Quadiem, G-Spec, DH-R EVO
+Truvativ: Stylo, Descendant, Hussefelt, Holzfeller, Noir, Rouleur, Elita, Touro, AKA, Atmos, BooBar
+Tubus: Cargo, Cargo Evo, Logo, Logo Evo, Vega, Fly, Airy, Cosmo, Disco, Tara, Ergo, Duo, Grand Expedition
+Tune: Mig, Mag, King, Kong, Prince, Princess, Komm-Vor, Speedneedle, Starkes Stück, Würger, Wasserträger
+Velo Orange: Polyvalent, Piolet, Pass Hunter, Campeur, Neutrino, Grand Cru, Porteur, Milan, Tourist, Montmartre, Granola, Crazy Bar, Voyager, PBP
+Vittoria: Corsa, Corsa Pro, Corsa Speed, Corsa Control, Rubino Pro, Zaffiro, Zaffiro Pro, Randonneur, Pista, Open Pavé, Terreno Dry, Terreno Mix, Terreno Wet, Terreno Zero, Mezcal, Barzo, Mazza, Syerra
+Wahoo: Elemnt Bolt, Elemnt Roam, Elemnt Ace, Kickr, Kickr Core, Kickr Snap, Kickr Bike, Tickr, Speedplay Zero, Speedplay Comp, Speedplay Nano, Speedplay Aero
+White Industries: ENO, Track, VBC, MR30, R30, M30, G30, T11, MI5, CLD, H2, H3, XMR, Urban Platform
+Wolf Tooth: Drop-Stop, PowerTrac, CAMO, RoadLink, GoatLink, Tanpan, 8-Bit, EnCase, ReMote, Fat Paw, Resolve, Waveform
+WTB: Volt, Silverado, Koda, Pure, SL8, Rocket, Riddler, Byway, Resolute, Raddler, Venture, Horizon, Vulpine, Nano, Exposure, ThickSlick, Trail Boss, Vigilante, Ranger
+Zipp: 202, 303, 303 S, 303 Firecrest, 353 NSW, 404, 454 NSW, 808, 858 NSW, Super-9, 30 Course, Service Course, Service Course SL, SL Speed, SL-70, Vuka, Tangente
