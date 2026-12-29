@@ -66,26 +66,32 @@ for(const id of['search','b-search','w-search']){
   b.onclick=()=>{i.value='';i.dispatchEvent(new Event('input',{bubbles:true}));i.focus({preventScroll:true})};
 }
 const searchBox=$('search').parentElement;searchBox.id='searchBox';
+searchBox.insertAdjacentHTML('afterbegin','<span class="pane" aria-hidden="true"><i></i><i></i></span>'); // what is seen of the field: grey, and glass while searching. It lies behind the text, so it can change its width without moving it.
 $('filter').before(searchBox); // the search stays visible, the filters move into a sheet
 $('search').hidden=true;
 // Searching: the field glides to the top and turns to glass, beside it comes a cross that ends the search
 searchBox.insertAdjacentHTML('beforeend',`<button type="button" class="round" id="searchEnd" aria-label="End search">${icon('close')}</button>`);
+const GLIDE='cubic-bezier(.24,.95,.32,1)'; // the curve of a change of pages in a form that iOS runs beside the page
 let searchedAt=null; // the page that is being searched
 const pageNow=()=>[tabNow(),pick.type,pick.value].join('|');
 function searching(on,move=true){
   if(on===(searchedAt!==null))return;
-  const still=[...document.querySelectorAll('.app .top'),...$('columns').children],y=e=>e.getBoundingClientRect().top,i=$('search'),t=$('largeTitle');
+  const still=[...document.querySelectorAll('.app .top'),...$('columns').children],y=e=>e.getBoundingClientRect().top,i=$('search'),t=$('largeTitle'),pane=searchBox.querySelector('.pane'),[grey,glass]=pane.children,clear=searchBox.querySelector('.clear');
   const top=()=>{if(wide())APP_BOX.scrollTop=0;else scrollTo(0,0)};if(!on)top();
-  const was=[y(searchBox),i.offsetWidth,...still.map(y)];
+  const was=[y(searchBox),i.offsetWidth,...still.map(y)],box=searchBox.getBoundingClientRect().left;
   searchedAt=on?pageNow():null;root.classList.toggle('searching',on);top();
   if(!move||calm.matches)return;
-  const run=(e,from,to={})=>e.animate([from,to],{duration:380,easing:EASE}),up=(e,k)=>{const d=was[k]-y(e);if(d)run(e,{transform:`translateY(${d}px)`})};
-  still.forEach((e,k)=>up(e,k+2));up(searchBox,0);
-  run(i,{width:was[1]+'px'},{width:i.offsetWidth+'px'});
-  const away={opacity:0,transform:'translateX(64px)',visibility:'visible'},here={opacity:1,transform:'none',visibility:'visible'};
+  // Only moving and fading, never sizes: that stays smooth while iOS is busy with the keyboard. Everything is measured first, then started together.
+  const now=[y(searchBox),i.offsetWidth,...still.map(y)],side=box-searchBox.getBoundingClientRect().left,run=(e,...frames)=>e.animate(frames,{duration:480,easing:GLIDE});
+  still.forEach((e,k)=>{const d=was[k+2]-now[k+2];if(d&&Math.min(was[k+2],now[k+2])<innerHeight)run(e,{transform:`translateY(${d}px)`},{transform:'translateY(0px)'})});
+  run(searchBox,{transform:`translate(${side}px,${was[0]-now[0]}px)`},{transform:'translate(0px,0px)'});
+  run(pane,{transform:`scaleX(${was[1]/now[1]})`},{transform:'scaleX(1)'});
+  run(clear,{transform:`translateX(${was[1]-now[1]}px)`},{transform:'translateX(0px)'});
+  run(grey,{opacity:on?1:0},{opacity:on?0:1});run(glass,{opacity:on?0:1},{opacity:on?1:0});
+  const away={opacity:0,transform:'translateX(64px)',visibility:'visible'},here={opacity:1,transform:'translateX(0px)',visibility:'visible'};
   run($('searchEnd'),on?away:here,on?here:away);
-  const gone={opacity:0,transform:'translateY(-28px)',visibility:'visible'};
-  t.animate(on?[here,{...gone,offset:.5},gone]:[gone,{...gone,offset:.35},here],{duration:380,easing:EASE});
+  const gone={opacity:0,transform:'translateY(-28px)',visibility:'visible'},there={opacity:1,transform:'translateY(0px)',visibility:'visible'};
+  run(t,...on?[there,{...gone,offset:.25},gone]:[gone,{...gone,offset:.2},there]);
 }
 $('search').addEventListener('focus',()=>searching(true));
 $('searchEnd').onclick=()=>{
@@ -228,7 +234,7 @@ function pageCopy(){
       if(f.closest('svg')&&f.tagName!=='svg')return;
       const row=f.closest('.row');if(row&&!far.has(row)){const q=row.getBoundingClientRect();far.set(row,(q.bottom<0||q.top>innerHeight)&&q.height)}
       if(row&&far.get(row)){if(f===row){to[i].replaceChildren();Object.assign(to[i].style,{height:far.get(row)+'px',padding:0,visibility:'hidden'})}return} // out of sight: only its room
-      const s=getComputedStyle(f);for(const k of['display','opacity','visibility','padding','backgroundColor','color'])to[i].style[k]=s[k];
+      const s=getComputedStyle(f);for(const k of['display','opacity','visibility','padding','backgroundColor','color',...e===searchBox?['width']:[]])to[i].style[k]=s[k];
       if(f.tagName==='IMG')to[i].decoding='sync';
     });
     Object.assign(c.style,{position:'absolute',top:r.top+'px',left:r.left+'px',width:r.width+'px',margin:0,zIndex:getComputedStyle(e).zIndex});
