@@ -697,9 +697,17 @@ const moved=()=>{
 };
 addEventListener('scroll',moved,{passive:true,capture:true});
 
-// While a sheet is open the page behind it stays put, and the contents of the sheet end above the keyboard
-function lock(){
-  const open=!wide()&&!!document.querySelector('dialog[open],aside.open');
+// While a sheet is open the page behind it stays put. Fingers cannot move it, that is enough as long as nobody types: fixing the page
+// makes iOS draw it anew, and for one frame the rows shine through at the top. Only before the keyboard comes the page is fixed (typing),
+// because iOS would push it up. The contents of the sheet end above the keyboard.
+document.addEventListener('touchmove',e=>{
+  if(!e.cancelable||e.touches.length>1||!sheets()||wide())return;
+  const t=e.touches[0],box=e.target.closest('dialog'),r=box?.getBoundingClientRect(); // the shade around a sheet belongs to it, too, but lets the page scroll
+  if(!r||t.clientY>=r.top&&t.clientY<=r.bottom)for(let b=e.target;b&&b!==document.body&&b!==root;b=b.parentElement)if(b.scrollHeight>b.clientHeight+1&&/auto|scroll/.test(getComputedStyle(b).overflowY)||b.type==='range')return;
+  e.preventDefault();
+},{passive:false});
+function lock(typing){
+  const open=!wide()&&sheets()>0&&(typing===true||lockedAt!==null);
   if(open===(lockedAt!==null))return;
   if(open){lockedAt=scrollY;document.body.style.top=-lockedAt+'px';root.classList.add('locked');scrollTo(0,0)}
   else{const y=lockedAt;lockedAt=null;root.classList.remove('locked');document.body.style.top='';scrollTo(0,y)}
@@ -730,7 +738,7 @@ if(window.visualViewport)for(const t of['resize','scroll'])visualViewport.addEve
 // pretends to be at the top, so iOS sees no reason to scroll.
 if(TOUCH){
   const inSheet=e=>typesText(e)&&(e.id==='search'||e.closest('dialog,#filter'));
-  const park=e=>{e.style.transform='translateY(-2000px)';requestAnimationFrame(()=>{e.style.transform='';if(keyboard)requestAnimationFrame(()=>reveal(e))})};
+  const park=e=>{if(e.id!=='search')lock(true);e.style.transform='translateY(-2000px)';requestAnimationFrame(()=>{e.style.transform='';if(keyboard)requestAnimationFrame(()=>reveal(e))})};
   let tap=null;
   document.addEventListener('touchstart',e=>{const t=e.touches[0];tap=e.touches.length===1?[t.clientX,t.clientY]:null},{passive:true,capture:true});
   document.addEventListener('touchend',e=>{
@@ -784,7 +792,7 @@ function pullBack(e){
 // A pull whose end never arrived is put back with the next touch, or when the app goes to the background
 if(TOUCH)for(const t of['touchstart','visibilitychange'])document.addEventListener(t,e=>{pulling?.()},{passive:true,capture:true});
 if(TOUCH)document.addEventListener('touchstart',e=>{
-  if(deep()&&searchedAt===null&&lockedAt===null&&e.touches.length===1&&e.touches[0].clientX<EDGE&&!e.target.closest('#tabs,#popMenu,#menuShade,#toast'))pullBack(e);
+  if(deep()&&searchedAt===null&&!sheets()&&e.touches.length===1&&e.touches[0].clientX<EDGE&&!e.target.closest('#tabs,#popMenu,#menuShade,#toast'))pullBack(e);
 },{passive:true});
 
 // The bar of a sheet has two round buttons: a cross and a filled tick. The words stay for VoiceOver.
