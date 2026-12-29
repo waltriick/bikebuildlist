@@ -21,7 +21,7 @@ bar();q.addEventListener('change',bar);new MutationObserver(bar).observe(r,{attr
 
 <script>try{for(const[a,b]of[["buildlist","bikebuildlist"],["bikeparts","bikebuildlist"],["buildlistTheme","bikebuildlistTheme"],["bikepartsTheme","bikebuildlistTheme"],["buildlistSidebar","bikebuildlistSidebar"],["bikepartsSidebar","bikebuildlistSidebar"],["fahrradteile","bikebuildlist"],["bikepartsModus","bikebuildlistTheme"],["fahrradteileModus","bikebuildlistTheme"]]){const v=localStorage.getItem(a);if(v!==null){if(localStorage.getItem(b)===null)localStorage.setItem(b,v);localStorage.removeItem(a)}}const m=localStorage.bikebuildlistTheme;if(m==="light"||m==="dark")document.documentElement.dataset.theme=m}catch{}</script>
 <link rel="stylesheet" href="base.css?v=b3567006">
-<script>document.write('<link rel="stylesheet" href="'+(document.documentElement.classList.contains('ios')?'test/ios.css?v=8bb0b2e3':'web.css?v=6c7b5e52')+'">')</script>
+<script>document.write('<link rel="stylesheet" href="'+(document.documentElement.classList.contains('ios')?'test/ios.css?v=4e72755e':'web.css?v=6c7b5e52')+'">')</script>
 </head>
 <body>
 <div class="app">
@@ -834,7 +834,7 @@ $('searchEnd').onclick=()=>{
 $('importTitle').textContent='Excel'; // leaves room for the import button
 $('file').insertAdjacentHTML('beforebegin','<div id="trashRow"><button id="openTrash">Trash<span></span></button></div>');
 
-$('file').insertAdjacentHTML('beforeend','<p id="build">Version 2eeea2</p>');
+$('file').insertAdjacentHTML('beforeend','<p id="build">Version 5db536</p>');
 
 // Next to the list, not inside it: Safari on the iPhone cuts off fixed elements at the edge of a scrolling box
 APP_BOX.insertAdjacentHTML('afterend','<div id="sideShade"></div>');APP_BOX.after($('nav'),$('detail'),$('filter'),$('shade'));
@@ -1430,7 +1430,7 @@ if(FULL){
     if(e.target!==document||!rest())return;
     clearTimeout(back);back=setTimeout(settle,250);
     if(PAGE.scrollTop>=rest()-1||fingers||performance.now()<quiet||typesText(document.activeElement))return;
-    hush(400);const open=[...document.querySelectorAll('dialog[open],aside.open #filter')].at(-1);
+    hush(400);const open=[...document.querySelectorAll('dialog[open],#filter.open')].at(-1);
     (open||APP_BOX).scrollTo({top:0,behavior:calm.matches?'auto':'smooth'});
   },{passive:true});
   new MutationObserver(settle).observe(root,{attributes:true,attributeFilter:['data-tab']});

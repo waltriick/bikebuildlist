@@ -708,7 +708,7 @@ if(FULL){
     if(e.target!==document||!rest())return;
     clearTimeout(back);back=setTimeout(settle,250);
     if(PAGE.scrollTop>=rest()-1||fingers||performance.now()<quiet||typesText(document.activeElement))return;
-    hush(400);const open=[...document.querySelectorAll('dialog[open],aside.open #filter')].at(-1);
+    hush(400);const open=[...document.querySelectorAll('dialog[open],#filter.open')].at(-1);
     (open||APP_BOX).scrollTo({top:0,behavior:calm.matches?'auto':'smooth'});
   },{passive:true});
   new MutationObserver(settle).observe(root,{attributes:true,attributeFilter:['data-tab']});
