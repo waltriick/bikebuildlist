@@ -16,7 +16,7 @@ input,select,textarea{font-size:16px} /* smaller text makes iOS zoom in */
   & :is(input:not([type=checkbox]),select,textarea){font-size:calc(17*var(--u))}
   &:has(dialog[open],aside.open){overflow:hidden}
   &.locked body{position:fixed;left:0;right:0}
-  & .app{display:block;padding-bottom:calc(var(--bar) + 96px)}
+  & .app{display:block;min-height:0;padding-bottom:calc(var(--bar) + 96px)} /* never 100vh: on the Home Screen that counts the status bar, too, and a short page would scroll */
   & :is(#nav,#detail,#sideShade,#sideBtn,#titleNote){display:none}& #navbar .round[hidden]{display:none}
   & :is(aside,.status){display:contents}
   & main{display:block;border:0}
@@ -285,7 +285,7 @@ input,select,textarea{font-size:16px} /* smaller text makes iOS zoom in */
      "contain" works only in a box that can scroll, so each one is at least a pixel too tall. */
   &[data-tab]{height:100%;overflow:hidden!important;overscroll-behavior:none;& body{position:fixed;inset:0!important;overflow:hidden}}
   &[data-tab] :is(.app,#detail,#nav){overscroll-behavior:contain}
-  &[data-tab] :is(.app,#detail,#nav)::before{content:"";position:absolute;top:0;left:0;width:1px;height:calc(100dvh + 1px);pointer-events:none} /* not a float: Safari would push the rows below it */
+  &[data-tab] :is(.app,#detail,#nav)::before{content:"";position:absolute;top:0;left:0;width:1px;height:calc(100% + 1px);pointer-events:none} /* not a float: Safari would push the rows below it */
   &:has(dialog[open],aside.open){overflow:auto}
   &[data-tab] #tabs{display:none}
   &[data-tab]{
