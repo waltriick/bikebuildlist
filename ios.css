@@ -279,6 +279,8 @@ input,select,textarea{font-size:16px} /* smaller text makes iOS zoom in */
   & #webList img{display:block;width:100%;height:100%;object-fit:contain}& #webList :is(button:active,.chosen){opacity:.45}
   & #webText{text-align:center;color:var(--dim);padding:20px 12px}
   & #webMore{display:grid;gap:10px;margin:24px 16px 0}& #webMore[hidden]{display:none}& #webMore .button{display:grid;place-items:center;text-decoration:none}& #webMore .button[hidden]{display:none}
+  & #webField{position:relative;height:1px;opacity:0;overflow:hidden;outline:0;caret-color:transparent;-webkit-user-select:text;user-select:text}
+  & #webField.shown{height:auto;min-height:64px;opacity:1;display:grid;place-items:center;border:1.5px dashed var(--dim);border-radius:var(--box);color:var(--dim)}& #webField.shown::before{content:attr(data-hint);pointer-events:none}
   & #photoHint{font-size:calc(15*var(--u))}
   & .photoTools{gap:8px}
   & .photoTools>:is(a,button):not(#photoMenu){display:none}

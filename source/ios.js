@@ -56,7 +56,7 @@ document.body.insertAdjacentHTML('beforeend',`<dialog id="photoSheet" aria-label
 <dialog id="webDialog" aria-label="Search web"><div class="in">
   <form id="webForm" class="sheetBar" action="#"><input class="search" id="w-search" type="search" enterkeyhint="search" autocomplete="off" placeholder="Search images" aria-label="Search images"><button type="button" class="round" id="webClose" aria-label="Close" autofocus>${icon('close')}</button></form>
   <p id="webText" role="status" hidden></p><div id="webList"></div>
-  <div id="webMore"><a class="button" id="webGoogle" target="_blank" rel="noopener noreferrer">Search on Google</a><button type="button" class="button" id="webPaste">Paste copied photo</button></div></div></dialog>`);
+  <div id="webMore"><a class="button" id="webGoogle" target="_blank" rel="noopener noreferrer">Search on Google</a><button type="button" class="button" id="webPaste">Paste copied photo</button><div id="webField" contenteditable="true" inputmode="none" role="textbox" aria-label="Hold here and choose Paste" data-hint="Hold here and choose “Paste”"></div></div></div></dialog>`);
 // The cross that empties a search field, the keyboard stays
 for(const id of['search','b-search','w-search']){
   const i=$(id),box=document.createElement('div');box.className='searchBox';i.before(box);
@@ -413,7 +413,7 @@ const webText=t=>{$('webText').textContent=t;$('webText').hidden=!t};
 function webSearch(){
   const p=data.parts.find(x=>x.id===photoOf);
   $('w-search').value=(p?[p.brand,p.model,p.part]:['brand','model','part'].map(k=>$('f-'+k).value)).map(x=>x.trim()).filter(Boolean).join(' ');
-  $('webDialog').showModal();$('webDialog').scrollTop=0;findImages();
+  showField(false);$('webDialog').showModal();$('webDialog').scrollTop=0;findImages();
 }
 async function findImages(){
   clearTimeout(webTimer);webStop?.abort();webJob++;found=[];
@@ -444,8 +444,32 @@ $('webList').onclick=async e=>{
   await takeFromWeb(()=>fetch(found[b.dataset.k].full,{credentials:'omit',referrerPolicy:'no-referrer'}).then(r=>{if(!r.ok)throw 0;return r.blob()}),'This image can’t be loaded. Please try another one.');
   b.classList.remove('chosen');
 };
-$('webPaste').hidden=!navigator.clipboard?.read;
-$('webPaste').onclick=()=>takeFromWeb(async()=>{for(const i of await navigator.clipboard.read()){const t=i.types.find(t=>t.startsWith('image/'));if(t)return i.getType(t)}throw 0},'There is no image to paste. Copy one first.');
+// Reading the clipboard directly, Safari hands out PNG only, and most images of the web are JPG. A real paste brings every kind.
+// So the button pastes into a field nobody sees. If the browser does not let it, the field comes up and one can paste by hand.
+const pasteField=$('webField');
+const showField=on=>{pasteField.classList.toggle('shown',on);if(on)pasteField.scrollIntoView({block:'center',behavior:'smooth'})};
+const NO_IMAGE='No image was copied, maybe only its link. Hold the image, choose “Copy”, then paste again.';
+async function imageIn(files,html,text){
+  const f=files.find(f=>f?.type.startsWith('image/'));if(f)return f;
+  const src=[html&&new DOMParser().parseFromString(html,'text/html').querySelector('img')?.getAttribute('src'),text?.trim()].find(u=>/^(https:|data:image\/)/.test(u||''));if(!src)throw 0;
+  const r=await fetch(src,{credentials:'omit',referrerPolicy:'no-referrer'}),b=await r.blob();if(!r.ok||!b.type.startsWith('image/'))throw 0;return b;
+}
+let pasted=false;
+pasteField.addEventListener('paste',e=>{
+  e.preventDefault();e.stopPropagation();pasted=true;const c=e.clipboardData,files=[...c.files,...[...c.items].filter(i=>i.kind==='file').map(i=>i.getAsFile())],html=c.getData('text/html'),text=c.getData('text/uri-list')||c.getData('text/plain');
+  pasteField.blur();takeFromWeb(()=>imageIn(files,html,text),NO_IMAGE);
+});
+pasteField.addEventListener('input',()=>{pasteField.textContent=''}); // it only takes images
+$('webPaste').onclick=async()=>{
+  webText('');pasted=false;pasteField.focus({preventScroll:true});
+  let ok=false;try{ok=document.execCommand('paste')}catch{}
+  if(pasted)return;pasteField.blur();if(ok)return showField(true);
+  try{
+    const items=await navigator.clipboard.read(),i=items.find(i=>i.types.some(t=>t.startsWith('image/')));
+    if(i)return takeFromWeb(()=>i.getType(i.types.find(t=>t.startsWith('image/'))),NO_IMAGE);
+  }catch{}
+  showField(true);
+};
 function partMenu(row,at){
   const p=partOf(row);if(!p)return;
   const I=(i,label,a,red)=>[i,label,()=>act(a,p,at),red];

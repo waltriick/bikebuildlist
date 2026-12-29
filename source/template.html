@@ -538,7 +538,7 @@ $('photoPaste').onclick=async()=>{
 const hint=t=>$('photoHint').textContent=t;
 let photoJob=0; // an image that arrives late must not end up in another part
 async function readPhoto(blob){
-  const b=await createImageBitmap(blob),s=Math.min(1,1000/Math.max(b.width,b.height)),c=document.createElement('canvas');
+  const b=await createImageBitmap(blob).catch(()=>new Promise((ok,no)=>{const i=new Image,u=URL.createObjectURL(blob);i.onload=()=>{URL.revokeObjectURL(u);ok(i)};i.onerror=()=>{URL.revokeObjectURL(u);no()};i.src=u})),s=Math.min(1,1000/Math.max(b.width,b.height)),c=document.createElement('canvas');
   c.width=Math.max(1,Math.round(b.width*s));c.height=Math.max(1,Math.round(b.height*s));
   const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(b,0,0,c.width,c.height);
   return c.toDataURL('image/jpeg',.82);
