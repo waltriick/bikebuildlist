@@ -143,7 +143,7 @@ input,select,textarea{font-size:16px} /* smaller text makes iOS zoom in */
   & .swipeBar.ease button{transition:flex .3s var(--spring),margin .3s var(--ease),opacity .34s var(--ease),transform .34s var(--ease)}
   & .swipeBar :is(.do-trash,.do-forever) i{background:light-dark(#ff3b30,#f0483e)}
   & .swipeBar.full :is(.do-build,.do-edit){flex:0 0 0px;margin-right:-10px;opacity:0}
-  & #menuShade{position:fixed;inset:0;z-index:40}
+  & #menuShade{position:fixed;inset:0;z-index:40}& :is(#menuShade,#popMenu,#nav button){-webkit-touch-callout:none}
   & #popMenu{position:fixed;z-index:41;min-width:230px;max-width:calc(100vw - 24px);max-height:min(420px,calc(100dvh - 24px));overflow-y:auto;overscroll-behavior:contain;padding:8px;border-radius:30px;transform-origin:var(--from,50% 0);animation:pop .32s var(--spring)}
   & #popMenu p{margin:0!important;padding:8px 12px 6px;font-size:calc(13*var(--u));color:var(--dim)}
   & #popMenu button{display:flex;align-items:center;justify-content:space-between;gap:24px;width:100%;min-height:44px;padding:0 12px;border-radius:22px;font-size:calc(17*var(--u));outline-offset:-2px}

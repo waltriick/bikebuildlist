@@ -218,7 +218,7 @@ function animate(tab){
 function sidebar(){
   const parts=data.parts.filter(p=>!isTool(p)),tools=data.parts.filter(isTool);
   const item=(type,label,i,n,value)=>`<button data-type="${type}"${value===undefined?'':` data-value="${esc(value)}"`}${pick.type===type&&pick.value===value?' aria-current="page"':''}>${icon(i)}<span>${esc(label)}</span><span>${n||''}</span></button>`;
-  const groups=(list,want)=>Object.keys(GROUPS).filter(g=>TOOL_GROUPS.includes(g)===want).map(g=>[g,list.filter(p=>p.group===g).length]).filter(x=>x[1]).map(([g,n])=>item('group',g,'group',n,g)).join('');
+  const groups=(list,want)=>Object.keys(GROUPS).filter(g=>TOOL_GROUPS.includes(g)===want).map(g=>[g,list.filter(p=>p.group===g).length]).filter(x=>x[1]).map(([g,n])=>item('group',g,GROUP_ICONS[g]||'tools',n,g)).join('');
   const at=$('nav').scrollTop;
   $('nav').innerHTML=`<svg class="logo" viewBox="96 113 1133 451" role="img" aria-label="BikeBuildList"><use href="icons/logo.svg#i"/></svg>${item('all','Parts','all',parts.length)}${item('tools','Tools','tools',tools.length)}
   <h2>Builds<button data-do="addBuild" aria-label="Add build">${icon('add')}</button></h2>${data.builds.map(b=>item('build',b.name,'build',parts.filter(p=>p.build===b.name).length,b.name)).join('')}
@@ -351,7 +351,7 @@ document.body.insertAdjacentHTML('beforeend','<div id="menuShade" hidden></div><
 let menuBack=null,menuActions=[];
 function showMenu(items,at,title=''){
   const m=$('popMenu');(document.querySelector('dialog[open]')||document.body).append($('menuShade'),m); // an open dialog blocks everything outside of it
-  menuActions=items.map(i=>i[2]);menuBack=document.activeElement;
+  fresh=false;menuActions=items.map(i=>i[2]);menuBack=document.activeElement;
   m.innerHTML=(title?`<p>${title}</p>`:'')+items.map(([i,label,,red],n)=>`<button role="menuitem" data-n="${n}"${red?' class="red"':''}><span>${esc(label)}</span>${icon(i)}</button>`).join('');
   m.hidden=$('menuShade').hidden=false;m.scrollTop=0;
   if(at?.center)at={x:at.center-m.offsetWidth/2,y:at.y,from:at.center};
@@ -390,7 +390,11 @@ drawFacets=html=>{
 $('partTitle').insertAdjacentHTML('afterend','<button type="button" class="pic" id="photoMenu"></button>');$('photoMenu').after($('photoHint'));
 $('buildTitle').insertAdjacentHTML('afterend','<button type="button" class="pic" id="buildPhoto"></button>');
 const picture=(url,sign)=>`${url?`<img src="${url}" alt="">`:`<span class="thumb">${icon(sign)}</span>`}<span>Edit photo</span>`;
-const formSign=()=>TOOL_GROUPS.includes($('f-group').value)?'tools':'parts';
+// As soon as the new part has a group, by its name or by hand, the icon of the group takes the place of the general one
+let grouped=false;
+$('form').addEventListener('change',e=>{if(e.target===$('f-group'))grouped=true},true);
+$('partDialog').addEventListener('close',()=>{grouped=false});
+const formSign=()=>{const g=$('f-group').value;return TOOL_GROUPS.includes(g)?'tools':(grouped||pick.type==='group'||$('f-part').value.trim())&&GROUP_ICONS[g]||'parts'};
 drawPhotos=()=>{$('photoMenu').innerHTML=picture(photo,formSign());$('buildPhoto').innerHTML=picture(buildPhoto,'builds')};
 $('photoMenu').onclick=()=>photoSheet();
 $('buildPhoto').onclick=()=>photoSheet(null,true);
@@ -497,10 +501,14 @@ function partMenu(row,at){
     :isBuild(p)?[I('edit','Edit build','edit'),I('trash','Delete build','trash',true)]
     :[...isTool(p)?[]:[I('build',p.build?'Change build …':'Add to build …','build')],I('trash',isTool(p)?'Delete tool':'Delete part','trash',true)],at);
 }
-// The finger that opened the menu must not press an entry when it is lifted
-$('popMenu').onclick=e=>{if(Date.now()-muted<=400)return;const b=e.target.closest('button');if(b){const fn=menuActions[b.dataset.n];closeMenu();fn()}};
-$('menuShade').onclick=()=>{if(Date.now()-muted>400)closeMenu()};
-$('menuShade').oncontextmenu=e=>{e.preventDefault();closeMenu()};
+// The finger that opened the menu must not press an entry when it is lifted. So a click counts only if it also began after the menu had opened.
+// Waiting for the end of the first touch is not enough: iOS sometimes never reports it.
+let fresh=false;
+document.addEventListener('pointerdown',()=>{fresh=true;if(muted>Date.now())muted=0},true);
+const mayPress=e=>fresh||!e.detail; // without detail: from the keyboard or VoiceOver
+$('popMenu').onclick=e=>{if(!mayPress(e))return;const b=e.target.closest('button');if(b){const fn=menuActions[b.dataset.n];closeMenu();fn()}};
+$('menuShade').onclick=e=>{if(mayPress(e))closeMenu()};
+$('menuShade').oncontextmenu=$('popMenu').oncontextmenu=e=>{e.preventDefault();if(fresh&&e.target===$('menuShade'))closeMenu()};
 $('popMenu').onkeydown=e=>{
   const l=[...$('popMenu').querySelectorAll('button')],i=l.indexOf(document.activeElement);
   if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();l.at((i+(e.key==='ArrowDown'?1:-1))%l.length).focus()}
