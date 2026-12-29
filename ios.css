@@ -1,5 +1,6 @@
 /* The Apple look on phones and tablets, on top of base.css. Not loaded on a computer. */
 input,select,textarea{font-size:16px} /* smaller text makes iOS zoom in */
+:where(:root.ios,:root.ios *){touch-action:pan-x pan-y} /* scrolling, but no zooming with two fingers. The text follows the size set on the device. */
 :root.ios{--lens:url("icons/search-field.svg")}
 :root.ios[data-theme=dark]{--lens:url("icons/search-field-dark.svg")}
 @media(prefers-color-scheme:dark){:root.ios:not([data-theme=light]){--lens:url("icons/search-field-dark.svg")}}

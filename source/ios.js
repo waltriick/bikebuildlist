@@ -43,6 +43,10 @@ wideQuery.addEventListener('change',()=>{
   scopeFilter=FILTERS[pick.type]||null;if(searchedAt!==null)searchedAt=pageNow();if(data)render();scrollTo(0,0);APP_BOX.scrollTop=0;
 });
 
+// No zooming with two fingers: iOS does not listen to the viewport alone in every case, so its own gesture is stopped, too
+document.querySelector('meta[name=viewport]').content+=',maximum-scale=1,user-scalable=no';
+for(const t of['gesturestart','gesturechange'])document.addEventListener(t,e=>e.preventDefault(),{passive:false});
+document.addEventListener('touchmove',e=>{if(e.touches.length>1&&e.cancelable)e.preventDefault()},{passive:false,capture:true});
 // The sheets for photos
 document.body.insertAdjacentHTML('beforeend',`<dialog id="photoSheet" aria-labelledby="photoTitle"><div class="in">
   <div class="sheetBar"><span class="thumb" id="photoNow" aria-hidden="true"></span><h2 id="photoTitle" tabindex="-1" autofocus>Edit photo</h2><button type="button" class="round" data-p="close" aria-label="Close">${icon('close')}</button></div>
