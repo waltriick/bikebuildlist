@@ -123,13 +123,13 @@ const rowOf=(p,attr)=>{
   return`<button class="row" ${attr}="${esc(p.id)}"><span>${esc(p.part)}</span><span>${esc(name(p)||'–')}${badge(p)}</span><span>${esc(info)}</span><span>${p.price==null?'':money(p.price)}</span>${thumb(p)}</button>`;
 };
 rowHtml=p=>p?rowOf(p,'data-id'):`<span class="thumb" aria-hidden="true">${icon('add')}</span>`;
-// The list of the builds. The picture is the one of the frame. The search finds a build by its name, its notes and its parts.
+// The list of the builds. The picture is its own, otherwise the one of the frame. The search finds a build by its name, its notes and its parts.
 function buildRows(){
   const w=f.q.toLowerCase().split(/\s+/).filter(Boolean);
   return data.builds.map(b=>({b,parts:data.parts.filter(p=>p.build===b.name&&!isTool(p))}))
     .filter(({b,parts})=>{const t=[b.name,b.notes,...parts.map(p=>p.part+' '+name(p))].join(' ').toLowerCase();return w.every(x=>t.includes(x))});
 }
-const buildRow=({b,parts})=>`<button class="row" data-open="${esc(b.name)}"><span>${esc(b.name)}</span><span>${parts.length?plural(parts.length):'No parts yet'}</span><span>${esc(b.notes)}</span><span>${parts.length?money(sum(parts,'price')):''}</span>${thumb(parts.find(p=>p.part==='Frame'&&p.photo)||{id:''},'build')}</button>`;
+const buildRow=({b,parts})=>`<button class="row" data-open="${esc(b.name)}"><span>${esc(b.name)}</span><span>${parts.length?plural(parts.length):'No parts yet'}</span><span>${esc(b.notes)}</span><span>${parts.length?money(sum(parts,'price')):''}</span>${thumb(b.photo?{id:'build '+b.name,photo:b.photo}:parts.find(p=>p.part==='Frame'&&p.photo)||{id:''},'build')}</button>`;
 const empty=(i,title,text,button='')=>`<div class="emptyState">${icon(i)}<h2>${title}</h2><p>${text}</p>${button}</div>`;
 function emptyState(){
   if(Object.values(f).some(v=>v.length))return empty('search','No results','Check the spelling or remove some filters.','<button class="button" data-do="clear">Clear filters</button>');
@@ -370,21 +370,25 @@ drawFacets=html=>{
   };
   merge($('facets'),t.content);
 };
-// The photo has one button, its commands are in a sheet
-$('photoField').querySelector('.photoTools').insertAdjacentHTML('afterbegin','<button type="button" id="photoMenu" aria-haspopup="menu"></button>');
-new MutationObserver(()=>photoLabel()).observe($('photoRemove'),{attributes:true,attributeFilter:['hidden']});
-const photoLabel=()=>{$('photoMenu').textContent=$('photoRemove').hidden?'Add photo':'Edit photo'};photoLabel();
-$('photoMenu').onclick=$('photoPreview').onclick=()=>photoSheet();
+// Both forms start with the photo, as the page of a part does. Without a photo there is the icon of the menu.
+$('partTitle').insertAdjacentHTML('afterend','<button type="button" class="pic" id="photoMenu"></button>');$('photoMenu').after($('photoHint'));
+$('buildTitle').insertAdjacentHTML('afterend','<button type="button" class="pic" id="buildPhoto"></button>');
+const picture=(url,sign)=>`${url?`<img src="${url}" alt="">`:`<span class="thumb">${icon(sign)}</span>`}<span>Edit photo</span>`;
+const formSign=()=>TOOL_GROUPS.includes($('f-group').value)?'tools':'parts';
+drawPhotos=()=>{$('photoMenu').innerHTML=picture(photo,formSign());$('buildPhoto').innerHTML=picture(buildPhoto,'builds')};
+$('photoMenu').onclick=()=>photoSheet();
+$('buildPhoto').onclick=()=>photoSheet(null,true);
 
 /* ---------- Photo: a menu from below and the image search ---------- */
-// photoOf: the part that gets the photo at once. Without it the photo goes into the open form.
-let photoOf=null;
-function photoSheet(p=null){
-  photoOf=p?.id??null;const has=p?p.photo:photo,sign=GROUP_ICONS[p?p.group:$('f-group').value]||'tools';
+// photoOf: the part that gets the photo at once. Without it the photo goes into the open form, of a part or of a build.
+let photoOf=null,forBuild=false;
+function photoSheet(p=null,build=false){
+  photoOf=p?.id??null;forBuild=build;const has=p?p.photo:build?buildPhoto:photo,sign=p?GROUP_ICONS[p.group]||'tools':build?'builds':formSign();
   $('photoNow').innerHTML=has?`<img src="${has}" alt="">`:icon(sign);$('photoNow').classList.toggle('photo',!!has);
   $('photoSheet').querySelector('[data-p=remove]').hidden=!has;$('photoError').hidden=true;$('photoSheet').showModal();
 }
 function setPhoto(url){
+  if(forBuild){buildPhoto=url;drawPhotos();$('buildForm').dispatchEvent(new Event('change'));return}
   if(!photoOf){photo=url;photoJob++;showPhoto();hint('');$('form').dispatchEvent(new Event('change'));return}
   const id=photoOf,set=u=>update(d=>{const q=d.parts.find(x=>x.id===id);if(q)q.photo=u}),old=data.parts.find(x=>x.id===id)?.photo||'';
   set(url);if(old)notify(url?'Photo changed':'Photo removed','Undo',()=>set(old),5000);
@@ -412,13 +416,13 @@ let webTimer=0,webStop=null,found=[],webJob=0;
 const webText=t=>{$('webText').textContent=t;$('webText').hidden=!t};
 function webSearch(){
   const p=data.parts.find(x=>x.id===photoOf);
-  $('w-search').value=(p?[p.brand,p.model,p.part]:['brand','model','part'].map(k=>$('f-'+k).value)).map(x=>x.trim()).filter(Boolean).join(' ');
+  $('w-search').value=(forBuild?[$('b-name').value]:p?[p.brand,p.model,p.part]:['brand','model','part'].map(k=>$('f-'+k).value)).map(x=>x.trim()).filter(Boolean).join(' ');
   showField(false);$('webDialog').showModal();$('webDialog').scrollTop=0;findImages();
 }
 async function findImages(){
   clearTimeout(webTimer);webStop?.abort();webJob++;found=[];
   const q=$('w-search').value.trim(),stop=webStop=new AbortController,late=setTimeout(()=>stop.abort(),12000);
-  $('webGoogle').href='https://www.google.com/search?udm=2&q='+encodeURIComponent(q);$('webMore').hidden=!q;
+  $('webGoogle').href='https://www.google.com/search?udm=2&q='+encodeURIComponent(q);$('webGoogle').hidden=!q;
   webText('');$('webList').innerHTML=q?'<i></i>'.repeat(20):'';if(!q)return clearTimeout(late);
   const answers=await Promise.allSettled(SHOPS.map(s=>askShop(s,q,stop.signal)));clearTimeout(late);
   if(stop!==webStop)return; // there is a newer search

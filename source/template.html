@@ -129,7 +129,7 @@ const APP=false;
 const TOUCH=matchMedia('(pointer:coarse)').matches;
 const IOS=APP&&document.documentElement.classList.contains('ios'); // Apple look, only for the app on a phone or tablet
 const DIRECT=!APP&&'showOpenFilePicker'in window&&window.self===window.top;
-let drawFacets=h=>{$('facets').innerHTML=h},rowHtml=null,onRender=null,onSaved=null,scopeFilter=null; // hooks for the app
+let drawPhotos=()=>{},drawFacets=h=>{$('facets').innerHTML=h},rowHtml=null,onRender=null,onSaved=null,scopeFilter=null; // hooks for the app
 let data=null,handle=null,folder=null,stamp=0,queue=Promise.resolve(),dirty=false;
 // Browser storage: m is 'get', 'put' or 'delete'
 let store='bikebuildlist';
@@ -156,7 +156,7 @@ function parse(text){
   // In version 1 the conditions Ok and Used were called Used and Broken
   if(!(d.version>=2)){const c={Used:'Ok',Broken:'Used',Defekt:'Used'};for(const p of d.parts)p.condition=c[p.condition]||p.condition}
   d.version=VERSION;
-  d.builds=(Array.isArray(d.builds)?d.builds:[]).filter(b=>b&&str(b.name).trim()).map(b=>({...b,name:str(b.name).trim(),notes:str(b.notes)}));
+  d.builds=(Array.isArray(d.builds)?d.builds:[]).filter(b=>b&&str(b.name).trim()).map(b=>({...b,name:str(b.name).trim(),notes:str(b.notes),photo:isImage(b.photo)?b.photo:''}));
   return normalize(d);
 }
 const same=(a,b)=>a.trim().toLowerCase()===b.trim().toLowerCase();
@@ -270,7 +270,7 @@ const restoreLibrary=old=>update(d=>{for(const k in d)delete d[k];Object.assign(
 // If a part is on both sides, the version that was changed last counts. If that is unknown, the one in the library stays.
 async function addToLibrary(parts,builds=[]){
   const s=p=>[p.part,p.brand,p.model,p.build,p.paid,p.price].join('|').toLowerCase();
-  let fresh=[],back=[],replaced=[],before=new Set();
+  let fresh=[],back=[],replaced=[],pictured=[],before=new Set();
   await update(d=>{
     const at=new Map(d.parts.map((p,i)=>[p.id,i])),known=new Set(d.parts.map(s)),bin=new Map((d.trash||[]).map(p=>[p.id,p]));before=new Set(d.builds.map(b=>b.name));
     for(const p of parts){
@@ -280,13 +280,13 @@ async function addToLibrary(parts,builds=[]){
       else if(!known.has(s(p))){fresh.push(p);if(t)back.push(t)}
     }
     if(back.length)d.trash=d.trash.filter(p=>!back.includes(p));
-    for(const b of builds)if(!d.builds.some(x=>same(x.name,b.name)))d.builds.push(b);
+    for(const b of builds){const mine=d.builds.find(x=>same(x.name,b.name));if(!mine)d.builds.push(b);else if(!mine.photo&&b.photo){mine.photo=b.photo;pictured.push(mine.name)}}
     d.parts.push(...fresh)},false);
   if(dirty&&DIRECT)return;
   const tools=fresh.filter(isTool).length,rest=parts.length-fresh.length-replaced.length;
   notify(`${plural(fresh.length,'item')} added${replaced.length?`, ${replaced.length} updated`:''}.${tools&&view!=='tools'?` ${plural(tools,'tool')} under Tools.`:''}${rest?` ${rest} unchanged.`:''}`,fresh.length||replaced.length?'Undo':'',()=>{
     const i=new Set(fresh.map(p=>p.id)),r=new Map(replaced.map(p=>[p.id,p]));
-    update(d=>{d.parts=d.parts.filter(p=>!i.has(p.id)).map(p=>r.get(p.id)||p);d.builds=d.builds.filter(b=>before.has(b.name)||d.parts.some(p=>p.build===b.name));if(back.length)d.trash=[...d.trash||[],...back]},false)});
+    update(d=>{d.parts=d.parts.filter(p=>!i.has(p.id)).map(p=>r.get(p.id)||p);d.builds=d.builds.filter(b=>before.has(b.name)||d.parts.some(p=>p.build===b.name));for(const b of d.builds)if(pictured.includes(b.name))b.photo='';if(back.length)d.trash=[...d.trash||[],...back]},false)});
 }
 const openFile=attempt(async()=>{
   if(DIRECT){await queue;const[h]=await showOpenFilePicker(FILE_TYPES);if(await h.requestPermission({mode:'readwrite'})==='granted')await connect(h)}
@@ -502,11 +502,11 @@ document.addEventListener('keydown',k=>{
 const moveList=()=>{if(listField)TOUCH?placeList():closeList()};
 document.addEventListener('scroll',e=>{if(e.target.id!=='options')moveList()},true);addEventListener('resize',moveList);window.visualViewport?.addEventListener('resize',moveList);
 const unique=l=>[...new Set(l)].filter(Boolean).sort(compare);
-function showPhoto(){$('photoField').classList.toggle('filledPhoto',!!photo);$('photoPreview').hidden=$('photoRemove').hidden=!photo;if(photo)$('photoPreview').src=photo;else $('photoPreview').removeAttribute('src');$('photoChoose').textContent=photo?'Choose another photo':'Choose photo'}
+function showPhoto(){$('photoField').classList.toggle('filledPhoto',!!photo);$('photoPreview').hidden=$('photoRemove').hidden=!photo;if(photo)$('photoPreview').src=photo;else $('photoPreview').removeAttribute('src');$('photoChoose').textContent=photo?'Choose another photo':'Choose photo';drawPhotos()}
 let title='Add';
 function updateKind(){const w=TOOL_GROUPS.includes($('f-group').value),n=w?'tool':'part';$('buildField').hidden=w;$('njsField').hidden=w;$('partLabel').textContent=w?'Tool':'Part';$('partTitle').textContent=title+' '+n;$('deletePart').textContent=IOS?'Move to trash':'Delete '+n;
   SUGGEST.part=unique([...Object.entries(GROUPS).filter(([g])=>TOOL_GROUPS.includes(g)===w).flatMap(g=>g[1]),...data.parts.filter(x=>isTool(x)===w).map(x=>x.part)]);
-  $('f-part').placeholder=w?'e.g. Chain tool':'e.g. Crankset'}
+  $('f-part').placeholder=w?'e.g. Chain tool':'e.g. Crankset';drawPhotos()}
 $('f-group').onchange=updateKind;
 function dialog(p,part='',group='Frame'){
   editedPart=p||null;$('form').reset();delete $('partDialog').dataset.only;
@@ -593,7 +593,7 @@ $('addPart').onclick=()=>dialog();
 $('addTool').onclick=()=>dialog(null,'','General tools');
 
 /* ---------- Builds ---------- */
-let editedBuild=null,chosen=new Set();
+let editedBuild=null,chosen=new Set(),buildPhoto=''; // the photo of a build is set in the app on a phone or tablet
 function renderBuildList(){
   const w=$('b-search').value.toLowerCase().split(/\s+/).filter(Boolean);
   $('b-list').innerHTML=data.parts.filter(p=>!isTool(p)).sort((a,b)=>Object.keys(GROUPS).indexOf(a.group)-Object.keys(GROUPS).indexOf(b.group)||SORT.part(a,b)).filter(p=>w.every(x=>[p.part,name(p),p.build].join(' ').toLowerCase().includes(x))).map(p=>`<label class="opt"><input type="checkbox" value="${esc(p.id)}" ${chosen.has(p.id)?'checked':''}><span>${esc(p.part)}</span><span>${esc(name(p))}${p.build&&p.build!==editedBuild?` (now in ${esc(p.build)})`:''}</span><span>${money(p.price)}</span></label>`).join('')||`<p class="dim">${data.parts.some(p=>!isTool(p))?'No parts found.':'No parts yet. You can still create the build.'}</p>`;
@@ -603,7 +603,7 @@ function renderBuildSum(){const l=data.parts.filter(p=>chosen.has(p.id));$('b-su
 function openBuildDialog(n=null){
   const b=data.builds.find(x=>x.name===n);editedBuild=b?b.name:null;$('buildForm').reset();$('b-name').setCustomValidity('');
   $('buildTitle').textContent=b?'Edit build':'Add build';$('dissolveBuild').hidden=!b;
-  $('b-name').value=b?.name||'';$('b-notes').value=b?.notes||'';
+  $('b-name').value=b?.name||'';$('b-notes').value=b?.notes||'';buildPhoto=b?.photo||'';drawPhotos();
   chosen=new Set(b?data.parts.filter(p=>p.build===b.name).map(p=>p.id):[]);
   renderBuildList();$('buildDialog').showModal();$('buildDialog').scrollTop=0;$(TOUCH?'buildTitle':'b-name').focus();
 }
@@ -612,9 +612,9 @@ $('b-search').oninput=renderBuildList;
 $('b-search').onkeydown=e=>{if(e.key==='Enter')e.preventDefault()};
 $('b-name').oninput=e=>{const v=e.target.value;e.target.setCustomValidity(same(v,'Not installed')||data.builds.some(b=>b.name!==editedBuild&&same(b.name,v))?'This name is already in use.':v&&!v.trim()?'Please enter a name.':'')};
 $('buildForm').onsubmit=e=>{e.preventDefault();
-  const previous=editedBuild,fresh=$('b-name').value.trim(),notes=$('b-notes').value.trim(),w=new Set(chosen);$('buildDialog').close();
+  const previous=editedBuild,photo=buildPhoto,fresh=$('b-name').value.trim(),notes=$('b-notes').value.trim(),w=new Set(chosen);$('buildDialog').close();
   f.build=f.build.map(x=>x===previous?fresh:x);setView('build');
-  update(d=>{const b=d.builds.find(x=>x.name===previous);if(b){b.name=fresh;b.notes=notes}else d.builds.push({name:fresh,notes});
+  update(d=>{const b=d.builds.find(x=>x.name===previous);if(b)Object.assign(b,{name:fresh,notes,photo});else d.builds.push({name:fresh,notes,photo});
     for(const p of d.parts){if(w.has(p.id))p.build=fresh;else if(previous!==null&&p.build===previous)p.build=''}})};
 $('cancelBuild').onclick=()=>$('buildDialog').close();
 $('addBuild').onclick=()=>openBuildDialog();
