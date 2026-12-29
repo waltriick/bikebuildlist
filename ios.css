@@ -169,8 +169,9 @@ input,select,textarea{font-size:16px} /* smaller text makes iOS zoom in */
   & .partInfo>h2,& #detail>h2{font-size:calc(11px + 17*var(--u));letter-spacing:-.02em}& .partInfo>p,& #detail>p{margin:2px 0 20px;font-size:calc(17*var(--u));color:var(--dim)}
   & .pic{display:grid;justify-items:center;gap:10px;width:100%;margin-bottom:20px;font-size:calc(15*var(--u));font-weight:600;color:var(--ink);text-align:center}& .pic:active{opacity:.6}
   & .pic>:last-child{padding:6px 16px;border-radius:99px;font-weight:500;background:light-dark(#e0e0e6,#2c2c2e)}
-  & .pic img{display:block;max-width:100%;max-height:36vh;border-radius:var(--box)}
-  & .pic .thumb{display:grid;place-items:center;width:112px;height:112px;border-radius:var(--box);background:var(--fill);color:var(--dim)}& .pic .thumb svg{width:56px;height:56px;stroke-width:1.2}
+  /* With or without a photo: always the same square. The whole photo is shown, on white. */
+  & .pic{--pic:160px}& .pic img{display:block;width:var(--pic);height:var(--pic);object-fit:contain;border-radius:var(--box);background:#fff}
+  & .pic .thumb{display:grid;place-items:center;width:var(--pic);height:var(--pic);border-radius:var(--box);background:var(--fill);color:var(--dim)}& .pic .thumb svg{width:calc(var(--pic)/2);height:calc(var(--pic)/2);stroke-width:1.2}
   & .info{border-radius:var(--box);background:var(--fill);overflow:hidden}
   & .info>*{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) 8px;gap:14px;align-items:center;width:100%;min-height:50px;padding:12px 18px 12px 16px;color:var(--ink);text-align:left}
   & .info>*+*::before{content:"";position:absolute;top:0;left:16px;right:16px;border-top:.5px solid var(--line)}
@@ -387,7 +388,7 @@ input,select,textarea{font-size:16px} /* smaller text makes iOS zoom in */
   &[data-tab]:not(.noSide) #sideShade{display:block;position:fixed;inset:0;z-index:11;background:rgb(0 0 0/.32);animation:fade .3s}
   & #largeTitle h1{display:none}& #largeTitle{padding-bottom:8px!important}&.searching #largeTitle{left:var(--left)!important}
   &[data-pick=build] #smallTitle{white-space:normal;font-size:min(calc(15*var(--u)),19px);line-height:1.15;max-height:2.3em;overflow-wrap:anywhere}
-  & #detail .acts{margin-bottom:0}& #detail .pic img{max-height:52vh}& .pic .thumb{width:72px;height:72px;border-radius:20px}& .pic .thumb svg{width:36px;height:36px}& #detail .emptyState{padding-top:18vh}
+  & #detail .acts{margin-bottom:0}& #detail .pic{--pic:120px}& #detail .emptyState{padding-top:18vh}
   & :is(dialog,#filter):not(#x){width:min(600px,calc(100vw - var(--left) - var(--right) - 24px));max-height:calc(100dvh - 16px - var(--keyboard,0px))}
   & dialog>:is(form,.in){padding-bottom:16px}
   & dialog{--in:8px}
