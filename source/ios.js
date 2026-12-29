@@ -100,10 +100,10 @@ onRender=()=>{
   const title={build:pick.value,group:pick.value}[pick.type]||{parts:'Parts',build:'Builds',tools:'Tools',settings:'Settings',trash:'Trash'}[tab];
   $('titleText').textContent=$('smallTitle').textContent=title;
   $('subtitle').textContent=tab==='settings'?'':tab==='trash'?plural(trash().length,'item'):list?plural(builds.length,'build')+(builds.length?' · '+money(sum(builds.flatMap(x=>x.parts),'price')):''):$('count').textContent+(shown.length?' · '+money(sum(shown,'price')):'');
-  $('editBtn').hidden=!!place||pick.type!=='build';$('addBtn').hidden=inBuild();
+  $('editBtn').hidden=!!place||pick.type!=='build';$('addBtn').hidden=pick.type==='build'; // a new build: the + beside "Builds" in the sidebar, or the list of the builds
   $('titleNote').textContent=pick.type==='build'?data.builds.find(b=>b.name===pick.value).notes:'';
   for(const b of $('tabs').children)b.dataset.tab===(tab==='trash'?'settings':tab)?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');
-  $('addBtn').setAttribute('aria-label',{tools:'Add tool',build:'Add build'}[pick.type==='build'?'build':tab]||'Add part');
+  $('addBtn').setAttribute('aria-label',{tools:'Add tool',build:'Add build'}[tab]||'Add part');
   const {q,...rest}=f;$('filterBtn').classList.toggle('on',Object.values(rest).some(v=>v.length));
   $('openTrash').lastElementChild.textContent=trash().length||'';
   $('emptyBtn').hidden=!trash().length;
@@ -158,7 +158,7 @@ function detail(){
   for(const r of $('columns').querySelectorAll('.row'))r.classList.toggle('selected',!!p&&r.dataset.id===selected);
   if(!p){$('detail').innerHTML=place?'':empty('all','Nothing selected','Choose a part from the list.');return}
   const rows=[['Price',p.price==null?'':money(p.price)],['Group',p.group],['Brand',p.brand],['Model',p.model],['Build',isTool(p)?'':p.build||'Not installed'],['Condition',p.condition],['Year bought',p.year],['Notes',p.notes]].filter(r=>r[1]);
-  $('detail').innerHTML=`<div class="acts"><b aria-hidden="true">${esc(p.part)}</b><button class="round" data-do="trash" aria-label="Move to trash">${icon('trash')}</button><button class="round" data-do="edit" aria-label="Edit part">${icon('edit')}</button></div>
+  $('detail').innerHTML=`<div class="acts"><b aria-hidden="true">${esc(p.part)}</b><button class="round" data-do="trash" aria-label="Move to trash">${icon('trash')}</button><button class="round text" data-do="edit" aria-label="Edit part">Edit</button></div>
   ${p.photo?`<img src="${p.photo}" alt="${esc(p.part+' '+name(p))}">`:''}<h2>${esc(p.part)}</h2><p>${esc(name(p))}${badge(p)}</p><dl>${rows.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;
   if(shown!==p.id){shown=p.id;for(const e of $('detail').children)if(!e.matches('.acts'))play(e,{opacity:0,transform:'translateY(8px)'},240)}
   moved();
@@ -168,9 +168,9 @@ $('buildForm').addEventListener('submit',()=>{lastBuild=$('b-name').value.trim()
 $('nav').onclick=e=>{
   if($('sidebar').classList.contains('open'))return sheet(false);
   const b=e.target.closest('button');if(!b)return;
+  if(shortQuery.matches)showSide(false);
   if(b.dataset.do)return openBuildDialog();
   go({type:b.dataset.type,...'value'in b.dataset?{value:b.dataset.value}:{}});selected=null;render();APP_BOX.scrollTop=0;
-  if(shortQuery.matches)showSide(false);
 };
 $('detail').onclick=e=>{if($('sidebar').classList.contains('open'))return sheet(false);const p=data.parts.find(x=>x.id===selected),a=e.target.closest('[data-do]')?.dataset.do;if(p&&a)act(a,p)};
 $('editBtn').onclick=()=>openBuildDialog(pick.value);
@@ -194,8 +194,7 @@ $('tabs').onclick=e=>{
 $('openTrash').onclick=()=>{place='trash';render();scrollTo(0,0)};
 $('backBtn').onclick=back;
 $('addBtn').onclick=()=>{
-  if(pick.type==='build')$('addBuild').click();
-  else if(pick.type==='group')dialog(null,'',pick.value);
+  if(pick.type==='group')dialog(null,'',pick.value);
   else $({tools:'addTool',build:'addBuild'}[tabNow()]||'addPart').click();
 };
 $('emptyBtn').onclick=()=>{if(confirm(`Delete ${plural(trash().length,'item')} forever? This can’t be undone.`))update(d=>{d.trash=[]})};

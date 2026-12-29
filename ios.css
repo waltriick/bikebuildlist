@@ -40,7 +40,7 @@ input,select,textarea{font-size:16px} /* smaller text makes iOS zoom in */
   &[data-tab] :is(.app,.pageCopy)::after{content:"";position:fixed;inset:auto 0 0;z-index:4;height:calc(var(--bar) + 72px);background:linear-gradient(transparent,var(--bg) 92%);pointer-events:none}
   &.scrolled #smallTitle{opacity:1}&.still #navbar :is(.logo,#smallTitle),&.still #navbar::before{transition:none}
   & .logo{fill:currentColor;stroke:none}& #navbar .logo{position:absolute;left:16px;top:calc(var(--top) + 11px);width:96px;height:38px;transform-origin:0 50%;transition:transform .3s var(--ease)}&.scrolled #navbar .logo{transform:scale(.6)}
-  &[data-tab]:not(.deep) #largeTitle{padding-top:16px}& #navbar #smallTitle{padding-left:104px}&.deep #navbar #smallTitle{padding:0}&.deep[data-tab=build] #navbar #smallTitle{padding-left:54px}
+  &[data-tab]:not(.deep) #largeTitle{padding-top:16px}& #navbar #smallTitle{padding-left:104px}&.deep #navbar #smallTitle{padding:0}
   &.deep #navbar .logo{display:none}
   &.buildList #filterBtn{display:none}&.deep[data-tab=build] #titleNote:not(:empty){display:block;white-space:pre-line}
   & .row[data-open]:active{background:var(--press)}& .row[data-open]:is(:active,:active+.row)::before{opacity:0}
@@ -56,6 +56,7 @@ input,select,textarea{font-size:16px} /* smaller text makes iOS zoom in */
   & :is(.round,#tabs button,.button,#save){transition:transform .35s var(--spring),opacity .15s}
   & :is(.button,#save):active{transform:scale(.96);opacity:.7}
   & .round:active{transform:scale(1.14)}
+  & .round.text{flex:none;width:auto;padding:0 17px;border-radius:99px;font-size:min(calc(17*var(--u)),21px);font-weight:500}& .round.text:active{transform:scale(1.06)}
   &[data-tab] #largeTitle{display:block;padding:0 16px 10px}
   & #largeTitle h1{font-size:calc(17px + 17*var(--u));line-height:1.2;letter-spacing:-.02em}
   & #largeTitle p{margin:2px 0 0;color:var(--dim);font-size:calc(15*var(--u))}

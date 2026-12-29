@@ -19,12 +19,12 @@ bar();q.addEventListener('change',bar);new MutationObserver(bar).observe(r,{attr
 <script>if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js')</script>
 <script>try{for(const[a,b]of[["buildlist","bikebuildlist"],["bikeparts","bikebuildlist"],["buildlistTheme","bikebuildlistTheme"],["bikepartsTheme","bikebuildlistTheme"],["buildlistSidebar","bikebuildlistSidebar"],["bikepartsSidebar","bikebuildlistSidebar"],["fahrradteile","bikebuildlist"],["bikepartsModus","bikebuildlistTheme"],["fahrradteileModus","bikebuildlistTheme"]]){const v=localStorage.getItem(a);if(v!==null){if(localStorage.getItem(b)===null)localStorage.setItem(b,v);localStorage.removeItem(a)}}const m=localStorage.bikebuildlistTheme;if(m==="light"||m==="dark")document.documentElement.dataset.theme=m}catch{}</script>
 <link rel="stylesheet" href="base.css?v=b3567006">
-<script>document.write('<link rel="stylesheet" href="'+(document.documentElement.classList.contains('ios')?'ios.css?v=3f330f61':'web.css?v=6c7b5e52')+'">')</script>
+<script>document.write('<link rel="stylesheet" href="'+(document.documentElement.classList.contains('ios')?'ios.css?v=18491ade':'web.css?v=6c7b5e52')+'">')</script>
 </head>
 <body>
 <div class="app">
 <div id="topEdge" class="phone"></div>
-<header id="navbar" class="phone"><svg class="logo" viewBox="96 113 1133 451" role="img" aria-label="BikeBuildList"><use href="icons/logo.svg#i"/></svg><button id="sideBtn" class="round" aria-label="Show or hide sidebar"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/sidebar.svg#i"/></svg></button><button id="backBtn" class="round" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/back.svg#i"/></svg></button><span id="smallTitle" aria-hidden="true"></span><button id="filterBtn" class="round" aria-label="Filter and sort" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/filter.svg#i"/></svg></button><button id="editBtn" class="round" aria-label="Edit build" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/edit.svg#i"/></svg></button><button id="addBtn" class="round" aria-label="Add part"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/add.svg#i"/></svg></button><button id="emptyBtn" class="round" aria-label="Empty trash"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/trash.svg#i"/></svg></button></header>
+<header id="navbar" class="phone"><svg class="logo" viewBox="96 113 1133 451" role="img" aria-label="BikeBuildList"><use href="icons/logo.svg#i"/></svg><button id="sideBtn" class="round" aria-label="Show or hide sidebar"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/sidebar.svg#i"/></svg></button><button id="backBtn" class="round" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/back.svg#i"/></svg></button><span id="smallTitle" aria-hidden="true"></span><button id="filterBtn" class="round" aria-label="Filter and sort" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/filter.svg#i"/></svg></button><button id="editBtn" class="round text" aria-label="Edit build" hidden>Edit</button><button id="addBtn" class="round" aria-label="Add part"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/add.svg#i"/></svg></button><button id="emptyBtn" class="round" aria-label="Empty trash"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/trash.svg#i"/></svg></button></header>
 <div id="largeTitle" class="phone"><h1 id="titleText"></h1><p id="subtitle"></p><p id="titleNote"></p></div>
 <aside id="sidebar">
   <h1 class="head"><svg class="logo" viewBox="96 113 1133 451" aria-hidden="true"><use href="icons/logo.svg#i"/></svg><b class="appName">BikeBuildList</b><br><span class="dim" id="count">Overview</span></h1>
@@ -807,10 +807,10 @@ onRender=()=>{
   const title={build:pick.value,group:pick.value}[pick.type]||{parts:'Parts',build:'Builds',tools:'Tools',settings:'Settings',trash:'Trash'}[tab];
   $('titleText').textContent=$('smallTitle').textContent=title;
   $('subtitle').textContent=tab==='settings'?'':tab==='trash'?plural(trash().length,'item'):list?plural(builds.length,'build')+(builds.length?' · '+money(sum(builds.flatMap(x=>x.parts),'price')):''):$('count').textContent+(shown.length?' · '+money(sum(shown,'price')):'');
-  $('editBtn').hidden=!!place||pick.type!=='build';$('addBtn').hidden=inBuild();
+  $('editBtn').hidden=!!place||pick.type!=='build';$('addBtn').hidden=pick.type==='build'; // a new build: the + beside "Builds" in the sidebar, or the list of the builds
   $('titleNote').textContent=pick.type==='build'?data.builds.find(b=>b.name===pick.value).notes:'';
   for(const b of $('tabs').children)b.dataset.tab===(tab==='trash'?'settings':tab)?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');
-  $('addBtn').setAttribute('aria-label',{tools:'Add tool',build:'Add build'}[pick.type==='build'?'build':tab]||'Add part');
+  $('addBtn').setAttribute('aria-label',{tools:'Add tool',build:'Add build'}[tab]||'Add part');
   const {q,...rest}=f;$('filterBtn').classList.toggle('on',Object.values(rest).some(v=>v.length));
   $('openTrash').lastElementChild.textContent=trash().length||'';
   $('emptyBtn').hidden=!trash().length;
@@ -865,7 +865,7 @@ function detail(){
   for(const r of $('columns').querySelectorAll('.row'))r.classList.toggle('selected',!!p&&r.dataset.id===selected);
   if(!p){$('detail').innerHTML=place?'':empty('all','Nothing selected','Choose a part from the list.');return}
   const rows=[['Price',p.price==null?'':money(p.price)],['Group',p.group],['Brand',p.brand],['Model',p.model],['Build',isTool(p)?'':p.build||'Not installed'],['Condition',p.condition],['Year bought',p.year],['Notes',p.notes]].filter(r=>r[1]);
-  $('detail').innerHTML=`<div class="acts"><b aria-hidden="true">${esc(p.part)}</b><button class="round" data-do="trash" aria-label="Move to trash">${icon('trash')}</button><button class="round" data-do="edit" aria-label="Edit part">${icon('edit')}</button></div>
+  $('detail').innerHTML=`<div class="acts"><b aria-hidden="true">${esc(p.part)}</b><button class="round" data-do="trash" aria-label="Move to trash">${icon('trash')}</button><button class="round text" data-do="edit" aria-label="Edit part">Edit</button></div>
   ${p.photo?`<img src="${p.photo}" alt="${esc(p.part+' '+name(p))}">`:''}<h2>${esc(p.part)}</h2><p>${esc(name(p))}${badge(p)}</p><dl>${rows.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;
   if(shown!==p.id){shown=p.id;for(const e of $('detail').children)if(!e.matches('.acts'))play(e,{opacity:0,transform:'translateY(8px)'},240)}
   moved();
@@ -875,9 +875,9 @@ $('buildForm').addEventListener('submit',()=>{lastBuild=$('b-name').value.trim()
 $('nav').onclick=e=>{
   if($('sidebar').classList.contains('open'))return sheet(false);
   const b=e.target.closest('button');if(!b)return;
+  if(shortQuery.matches)showSide(false);
   if(b.dataset.do)return openBuildDialog();
   go({type:b.dataset.type,...'value'in b.dataset?{value:b.dataset.value}:{}});selected=null;render();APP_BOX.scrollTop=0;
-  if(shortQuery.matches)showSide(false);
 };
 $('detail').onclick=e=>{if($('sidebar').classList.contains('open'))return sheet(false);const p=data.parts.find(x=>x.id===selected),a=e.target.closest('[data-do]')?.dataset.do;if(p&&a)act(a,p)};
 $('editBtn').onclick=()=>openBuildDialog(pick.value);
@@ -901,8 +901,7 @@ $('tabs').onclick=e=>{
 $('openTrash').onclick=()=>{place='trash';render();scrollTo(0,0)};
 $('backBtn').onclick=back;
 $('addBtn').onclick=()=>{
-  if(pick.type==='build')$('addBuild').click();
-  else if(pick.type==='group')dialog(null,'',pick.value);
+  if(pick.type==='group')dialog(null,'',pick.value);
   else $({tools:'addTool',build:'addBuild'}[tabNow()]||'addPart').click();
 };
 $('emptyBtn').onclick=()=>{if(confirm(`Delete ${plural(trash().length,'item')} forever? This can’t be undone.`))update(d=>{d.trash=[]})};
