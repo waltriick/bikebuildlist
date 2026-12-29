@@ -3,7 +3,7 @@ input,select,textarea{font-size:16px} /* smaller text makes iOS zoom in */
 :root.ios{--lens:url("icons/search-field.svg")}
 :root.ios[data-theme=dark]{--lens:url("icons/search-field-dark.svg")}
 @media(prefers-color-scheme:dark){:root.ios:not([data-theme=light]){--lens:url("icons/search-field-dark.svg")}}
-:root.ios{--fill:light-dark(#f4f4f6,#1c1c1e);--press:light-dark(#e5e5ea,#3a3a3c);--red:light-dark(#d70015,#ff6961);--glass:light-dark(rgb(255 255 255/.62),rgb(44 44 46/.6));--shine:linear-gradient(155deg,light-dark(rgb(255 255 255/.75),rgb(255 255 255/.16)),transparent 42%,transparent 68%,light-dark(rgb(255 255 255/.5),rgb(255 255 255/.07)));--rim:inset 0 1px .5px light-dark(#fff,rgb(255 255 255/.26)),inset 0 -.5px .5px light-dark(rgb(0 0 0/.07),rgb(255 255 255/.1)),0 0 0 .5px light-dark(rgb(0 0 0/.09),rgb(255 255 255/.1)),0 8px 28px light-dark(rgb(0 0 0/.12),rgb(0 0 0/.4));--spring:cubic-bezier(.34,1.32,.64,1);--ease:cubic-bezier(.32,.72,0,1)}
+:root.ios{--box:26px;--fill:light-dark(#f4f4f6,#1c1c1e);--press:light-dark(#e5e5ea,#3a3a3c);--red:light-dark(#d70015,#ff6961);--glass:light-dark(rgb(255 255 255/.62),rgb(44 44 46/.6));--shine:linear-gradient(155deg,light-dark(rgb(255 255 255/.75),rgb(255 255 255/.16)),transparent 42%,transparent 68%,light-dark(rgb(255 255 255/.5),rgb(255 255 255/.07)));--rim:inset 0 1px .5px light-dark(#fff,rgb(255 255 255/.26)),inset 0 -.5px .5px light-dark(rgb(0 0 0/.07),rgb(255 255 255/.1)),0 0 0 .5px light-dark(rgb(0 0 0/.09),rgb(255 255 255/.1)),0 8px 28px light-dark(rgb(0 0 0/.12),rgb(0 0 0/.4));--spring:cubic-bezier(.34,1.32,.64,1);--ease:cubic-bezier(.32,.72,0,1)}
 :root.ios body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
 /* 1rem is the text size set on the device (17 px by default), --u is one of its 17 parts. Growth stops at twice the size. */
 :root.ios{font-size:17px;font:-apple-system-body}
@@ -149,8 +149,8 @@ input,select,textarea{font-size:16px} /* smaller text makes iOS zoom in */
   & #detail{--bg:light-dark(#f2f2f7,#000);--fill:light-dark(#fff,#1c1c1e);background:var(--bg)}
   &[data-tab=settings]{& :is(main,#searchBox){display:none}& #theme{display:flex;margin:10px 16px 20px}& #file{display:block;padding:0 16px;border:0}& #trashRow{display:block;margin:0 16px 20px}}
   & :is(#file button:not(#save,[hidden]),#openTrash){display:flex;align-items:center;gap:10px;width:100%;min-height:50px;padding:0 18px 0 14px;color:var(--ink);background:linear-gradient(var(--line),var(--line)) 50% 0/calc(100% - 28px) .5px no-repeat var(--fill)} /* the lines end as far from the edge as they begin */
-  & #openTrash{border-radius:14px;background:var(--fill)}& #openTrash span{margin-left:auto;color:var(--dim)}
-  & #file #importExcel{border-radius:14px 14px 0 0}& :is(#file #importExcel,#openTrash){background-image:none!important}& #file #openOther{border-radius:0 0 14px 14px}
+  & #openTrash{border-radius:var(--box);background:var(--fill)}& #openTrash span{margin-left:auto;color:var(--dim)}
+  & #file #importExcel{border-radius:var(--box) var(--box) 0 0}& :is(#file #importExcel,#openTrash){background-image:none!important}& #file #openOther{border-radius:0 0 var(--box) var(--box)}
   & #file button:not(#save)::after{margin-left:auto}
   & :is(#file button:not(#save),#openTrash):active{background-color:var(--press)!important}
   & #status{display:block;padding:10px 14px 14px;font-size:calc(13*var(--u))}
@@ -201,9 +201,9 @@ input,select,textarea{font-size:16px} /* smaller text makes iOS zoom in */
   & dialog>*>:is(p,.scroll,#importError){margin:8px 20px}
   & #libraryDialog:not(#x){height:fit-content}& #libraryDialog h2{pointer-events:none}& .choices{display:grid;gap:10px;padding:14px 20px 0}
   & dialog>*>.buttons:not(:last-child){padding:8px 20px 14px!important}
-  & #text{width:calc(100% - 40px);margin:0 20px;border:0;border-radius:12px;padding:12px;background:var(--fill)}
+  & #text{width:calc(100% - 40px);margin:0 20px;border:0;border-radius:var(--box);padding:14px 16px;background:var(--fill);resize:none}
   & #mapping{padding:0 0 12px}& #mapping>:is(p,.scroll){margin:12px 20px}
-  & .fields{display:grid;grid-template-columns:minmax(0,1fr);margin:0 16px;border-radius:14px;background:var(--fill);overflow:hidden}
+  & .fields{display:grid;grid-template-columns:minmax(0,1fr);margin:0 16px;border-radius:var(--box);background:var(--fill);overflow:hidden}
   & .fields>.field:first-child:not(#photoField),& .filledPhoto+.x{border-top:0}
   & .field{grid-template-columns:116px minmax(0,1fr);min-height:48px;margin:0 14px;padding-right:0;border-top:.5px solid var(--line)}
   & .field.wide{grid-column:auto}
@@ -230,8 +230,8 @@ input,select,textarea{font-size:16px} /* smaller text makes iOS zoom in */
   & :is(#deletePart,#dissolveBuild){width:calc(100% - 32px);min-height:50px;margin:20px 16px 0;border-radius:999px;background:var(--fill);color:var(--red);text-align:center}
   & #b-sum{padding:12px 20px 0;font-size:calc(15*var(--u))}
   & #b-search{margin:0 16px}& #buildDialog .searchBox{margin:16px 0 8px}
-  & #b-list{max-height:none;margin:0 16px;border:0;padding:0 14px;border-radius:14px;background:var(--fill)}
-  & #buildDialog form>.field{margin:0 16px;padding:0 14px;border:0;background:var(--fill)}& #buildDialog form>h2+.field{border-radius:14px 14px 0 0}& #buildDialog form>.field+.field{border-radius:0 0 14px 14px;background:linear-gradient(var(--line),var(--line)) 50% 0/calc(100% - 28px) .5px no-repeat var(--fill)}
+  & #b-list{max-height:none;margin:0 16px;border:0;padding:0 14px;border-radius:var(--box);background:var(--fill)}
+  & #buildDialog form>.field{margin:0 16px;padding:0 14px;border:0;background:var(--fill)}& #buildDialog form>h2+.field{border-radius:var(--box) var(--box) 0 0}& #buildDialog form>.field+.field{border-radius:0 0 var(--box) var(--box);background:linear-gradient(var(--line),var(--line)) 50% 0/calc(100% - 28px) .5px no-repeat var(--fill)}
   & #b-list .opt:first-child{border:0!important}
   & #b-list .opt{grid-template-columns:36px minmax(0,1fr) auto;gap:0;column-gap:0;border:0;border-top:.5px solid var(--line);min-height:56px;padding:8px 0}
   & #b-list .opt>input{grid-row:1/3}& #b-list .opt>:nth-child(2){grid-area:1/2;color:var(--ink)}& #b-list .opt>:nth-child(3){grid-area:2/2;font-size:calc(15*var(--u))}& #b-list .opt>:nth-child(4){grid-area:1/3/3/4;padding-left:12px}
@@ -247,7 +247,7 @@ input,select,textarea{font-size:16px} /* smaller text makes iOS zoom in */
   & #filter p:has(#reset){position:sticky;bottom:0;margin:0 -20px;padding:12px 20px calc(var(--bottom) + 8px);background:var(--bg)}
   & #filter p:has(#reset[hidden]){display:none}
   & #reset{width:100%;min-height:50px;border-radius:999px;background:var(--fill);color:var(--ink);text-align:center}
-  & #filter details,& .sort{border:0;margin-bottom:12px;padding:0 14px;border-radius:14px;background:var(--fill)}
+  & #filter details,& .sort{border:0;margin-bottom:12px;padding:0 14px;border-radius:var(--box);background:var(--fill)}
   & .sort::after{right:20px;width:8px;height:8px;border-color:light-dark(#b0b0b5,#77777c);border-width:0 2px 2px 0}& .sort select{padding-right:26px}
   & .sort{align-items:center;min-height:50px}& .sort select{min-height:50px;color:var(--dim)}
   & summary{align-items:center;min-height:50px;padding:0;font-weight:600}
@@ -304,7 +304,7 @@ input,select,textarea{font-size:16px} /* smaller text makes iOS zoom in */
   & #detail .acts button{pointer-events:auto;flex:none}
   & #detail img{display:block;max-width:100%;max-height:46vh;margin:0 auto 24px;border-radius:14px}
   & #detail>h2{font-size:calc(11px + 17*var(--u));letter-spacing:-.02em}& #detail>p{margin:2px 0 20px;font-size:calc(17*var(--u));color:var(--dim)}
-  & dl{margin:0;border-radius:14px;background:var(--fill)}& dl div{display:grid;grid-template-columns:130px minmax(0,1fr);margin:0 16px;padding:12px 0}& dl div+div{border-top:.5px solid var(--line)}
+  & dl{margin:0;border-radius:var(--box);background:var(--fill)}& dl div{display:grid;grid-template-columns:130px minmax(0,1fr);margin:0 16px;padding:12px 0}& dl div+div{border-top:.5px solid var(--line)}
   & dt{color:var(--dim)}& dd{margin:0;white-space:pre-line;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text}
   & #detail .emptyState{padding-top:30vh}
   /* Sheets become a centred window, the filter a popover */
