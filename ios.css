@@ -153,13 +153,28 @@ input,select,textarea{font-size:16px} /* smaller text makes iOS zoom in */
   & :is(#theme,#file,#trashRow){display:none}
   &:not(.deep) #backBtn,&:not([data-tab=trash]) #emptyBtn{display:none}
   & .pageCopy{position:fixed;inset:0;z-index:4;overflow:hidden;background:var(--bg);box-shadow:-1px 0 0 var(--line),-8px 0 28px rgb(0 0 0/.14);pointer-events:none}
-  /* The settings move along a little under the trash. The builds lie still: Chromium can lose track of where the rows of a list can be tapped once it has been moved. */
-  &.sliding{&:not([data-tab=build]) :is(#largeTitle,#theme,#trashRow,#file):not(.pageCopy *){transform:translateX(var(--under))}& .app{overflow-x:clip}}
+  /* The settings move along a little under the trash. The lists lie still: Chromium can lose track of where the rows of a list can be tapped once it has been moved. */
+  &.sliding{&[data-tab=settings] :is(#largeTitle,#theme,#trashRow,#file):not(.pageCopy *){transform:translateX(var(--under))}& .app{overflow-x:clip}}
   &.settling :is(.pageCopy,#largeTitle,#theme,#trashRow,#file){transition:transform .3s var(--ease)}
   @media(prefers-reduced-motion:reduce){&.settling :is(.pageCopy,#largeTitle,#theme,#trashRow,#file){transition:none}}
   &[data-tab=trash]{& :is(#searchBox,#filterBtn,#addBtn,.top,.groupTitle){display:none}& #smallTitle{padding:0}}
   /* Grouped like the settings of iOS: white boxes on light grey. The sheets do the same. The trash that is pulled away from above them stays white. */
   &[data-tab=settings]{--bg:light-dark(#f2f2f7,#000);--fill:light-dark(#fff,#1c1c1e);& .pageCopy{--bg:light-dark(#fff,#000);--fill:light-dark(#f4f4f6,#1c1c1e)}& #theme{background:light-dark(#e3e3e9,#1c1c1e)}}
+  &.partPage,& .pageCopy.partPage{--bg:light-dark(#f2f2f7,#000);--fill:light-dark(#fff,#1c1c1e)}&.partPage .pageCopy:not(.partPage){--bg:light-dark(#fff,#000);--fill:light-dark(#f4f4f6,#1c1c1e)}
+  &.partPage[data-tab]{& :is(#largeTitle,#searchBox,.top,#filterBtn){display:none}}
+  /* A part: its picture, its name and a line for every field. The same on its own page and beside the list. */
+  & .partInfo{padding:4px 16px 0}
+  & .partInfo>h2,& #detail>h2{font-size:calc(11px + 17*var(--u));letter-spacing:-.02em}& .partInfo>p,& #detail>p{margin:2px 0 20px;font-size:calc(17*var(--u));color:var(--dim)}
+  & .pic{display:grid;justify-items:center;gap:10px;width:100%;margin-bottom:20px;font-size:calc(15*var(--u));font-weight:600;color:var(--ink);text-align:center}& .pic:active{opacity:.6}
+  & .pic img{display:block;max-width:100%;max-height:36vh;border-radius:var(--box)}
+  & .pic .thumb{display:grid;place-items:center;width:112px;height:112px;border-radius:var(--box);background:var(--fill);color:var(--dim)}& .pic .thumb svg{width:56px;height:56px;stroke-width:1.2}
+  & .info{border-radius:var(--box);background:var(--fill);overflow:hidden}
+  & .info button{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) 8px;gap:14px;align-items:center;width:100%;min-height:50px;padding:12px 18px 12px 16px;color:var(--ink);text-align:left}
+  & .info button+button::before{content:"";position:absolute;top:0;left:16px;right:16px;border-top:.5px solid var(--line)}
+  & .info button::after{content:"";width:8px;height:8px;border:solid light-dark(#c4c4c7,#5a5a5e);border-width:2px 2px 0 0;transform:rotate(45deg) translate(-2px,2px)}
+  & .info button:active{background:var(--press)}
+  & .info button>:nth-child(2){color:var(--dim);text-align:right;white-space:pre-line;overflow-wrap:anywhere}& .info .none{opacity:.75}
+  & .info [data-f=notes]>:nth-child(2):not(.none){grid-area:2/1/3/3;text-align:left}& .info [data-f=notes]:not(:has(.none)){row-gap:4px}& .info [data-f=notes]:not(:has(.none))::after{grid-area:1/3}
   & #detail{--bg:light-dark(#f2f2f7,#000);--fill:light-dark(#fff,#1c1c1e);background:var(--bg)}
   &[data-tab=settings]{& :is(main,#searchBox){display:none}& #theme{display:flex;margin:10px 16px 20px}& #file{display:block;padding:0 16px;border:0}& #trashRow{display:block;margin:0 16px 20px}}
   & :is(#file button:not(#save,[hidden]),#openTrash){display:flex;align-items:center;gap:10px;width:100%;min-height:50px;padding:0 18px 0 14px;color:var(--ink);background:linear-gradient(var(--line),var(--line)) 50% 0/calc(100% - 28px) .5px no-repeat var(--fill)} /* the lines end as far from the edge as they begin */
@@ -231,6 +246,15 @@ input,select,textarea{font-size:16px} /* smaller text makes iOS zoom in */
   & .field textarea{height:max(76px,calc(76*var(--u)));padding-top:12px;resize:none}
   & .field:has(textarea){align-items:start}& .field:has(textarea)>span{padding-top:12px}
   & .field:has([data-list],select)::after{right:2px;border-color:light-dark(#b0b0b5,#77777c);border-width:0 1.5px 1.5px 0}
+  /* The sheet for one field. The label stays for VoiceOver, its word is already in the title. */
+  & [data-only]{& .field:not(.one){display:none}& .field.one{border-top:0;grid-template-columns:minmax(0,1fr)}& .field.one:not(#njsField,.filledPhoto)>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}& #njsField.one{grid-template-columns:minmax(0,1fr) auto}
+    & .field::after{display:none!important}& .field textarea{height:calc(180*var(--u))}& #photoField{justify-items:center;padding:14px 0}}
+  & [data-only=group] .fields,& [data-only=condition] .fields{display:none}
+  & #picks{margin:0 16px}& #picks>div{border-radius:var(--box);background:var(--fill);overflow:hidden}
+  & #picks>p{margin:22px 14px 8px;font-size:calc(15*var(--u));font-weight:600;color:var(--dim)}
+  & #picks button{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:48px;padding:8px 16px;color:var(--ink);text-align:left}& #picks button:active{background:var(--press)}
+  & #picks button+button::before{content:"";position:absolute;top:0;left:16px;right:16px;border-top:.5px solid var(--line)}
+  & #picks svg{flex:none;width:21px;height:21px;stroke-width:2;visibility:hidden}& #picks [aria-selected=true] svg{visibility:visible}
   & #photoHint{font-size:calc(15*var(--u))}
   & .photoTools{gap:8px}
   & .photoTools>:is(a,button):not(#photoMenu){display:none}
@@ -317,10 +341,6 @@ input,select,textarea{font-size:16px} /* smaller text makes iOS zoom in */
   & #detail.moved .acts::before{opacity:1}
   & #detail .acts b{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:600;font-size:min(calc(17*var(--u)),21px);opacity:0;transition:opacity .2s}& #detail.titled .acts b{opacity:1}
   & #detail .acts button{pointer-events:auto;flex:none}
-  & #detail img{display:block;max-width:100%;max-height:46vh;margin:0 auto 24px;border-radius:14px}
-  & #detail>h2{font-size:calc(11px + 17*var(--u));letter-spacing:-.02em}& #detail>p{margin:2px 0 20px;font-size:calc(17*var(--u));color:var(--dim)}
-  & dl{margin:0;border-radius:var(--box);background:var(--fill)}& dl div{display:grid;grid-template-columns:130px minmax(0,1fr);margin:0 16px;padding:12px 0}& dl div+div{border-top:.5px solid var(--line)}
-  & dt{color:var(--dim)}& dd{margin:0;white-space:pre-line;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text}
   & #detail .emptyState{padding-top:30vh}
   /* Sheets become a centred window */
   & :is(dialog,#filter):not(#x){inset:0 0 var(--keyboard,0px);margin:auto;padding:0;width:min(560px,calc(100vw - 40px));height:fit-content;max-height:calc(100dvh - 40px - var(--keyboard,0px));border-radius:var(--sheet);transform:scale(.96);opacity:0;transition:transform .25s var(--ease),opacity .2s,display .25s allow-discrete,overlay .25s allow-discrete}
@@ -343,7 +363,7 @@ input,select,textarea{font-size:16px} /* smaller text makes iOS zoom in */
   &[data-tab]:not(.noSide) #sideShade{display:block;position:fixed;inset:0;z-index:11;background:rgb(0 0 0/.32);animation:fade .3s}
   & #largeTitle h1{display:none}& #largeTitle{padding-bottom:8px!important}&.searching #largeTitle{left:var(--left)!important}
   &[data-pick=build] #smallTitle{white-space:normal;font-size:min(calc(15*var(--u)),19px);line-height:1.15;max-height:2.3em;overflow-wrap:anywhere}
-  & #detail .acts{margin-bottom:0}& #detail img{max-height:56vh;margin-bottom:16px}& #detail .emptyState{padding-top:18vh}& dl div{grid-template-columns:110px minmax(0,1fr)}
+  & #detail .acts{margin-bottom:0}& #detail .pic img{max-height:52vh}& .pic .thumb{width:72px;height:72px;border-radius:20px}& .pic .thumb svg{width:36px;height:36px}& #detail .emptyState{padding-top:18vh}
   & :is(dialog,#filter):not(#x){width:min(600px,calc(100vw - var(--left) - var(--right) - 24px));max-height:calc(100dvh - 16px - var(--keyboard,0px))}
   & dialog>:is(form,.in){padding-bottom:16px}
   & dialog{--in:8px}
@@ -360,7 +380,7 @@ input,select,textarea{font-size:16px} /* smaller text makes iOS zoom in */
   & .row{grid-template-columns:48px minmax(0,1fr) 8px}& .row>*{white-space:normal;overflow-wrap:anywhere}& .row>:nth-child(1){grid-area:1/2}& .row>:nth-child(2){grid-area:2/2}& .row>:nth-child(4){grid-area:3/2}& .row>:nth-child(3){grid-area:4/2}& .row::after{grid-area:1/3}
   & .field{grid-template-columns:minmax(0,1fr);padding-top:10px}& .field:has(textarea)>span{padding-top:0}
   & .groupTitle{flex-wrap:wrap;overflow-wrap:anywhere}
-  & dl div{grid-template-columns:minmax(0,1fr)}
+  & .info button{grid-template-columns:minmax(0,1fr) 8px;row-gap:3px}& .info button>:nth-child(2){grid-area:2/1;text-align:left}& .info button::after{grid-area:1/2/3/3}
 }
 @media(prefers-contrast:more){:root.ios{--dim:light-dark(#3a3a3c,#d1d1d6);--line:light-dark(#8e8e93,#8e8e93);--glass:light-dark(#fff,#1c1c1e);& :is(.round,#search,#tabs,#popMenu,#options,#toast){box-shadow:0 0 0 1px var(--dim)}}}
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more){:root.ios{&.searching #search{background:var(--lens) 15px 50%/21px no-repeat light-dark(#fff,#2c2c2e);-webkit-backdrop-filter:none;backdrop-filter:none}& :is(#ask,dialog>*>.buttons:last-child>.button:not(.filled),:is(#partDialog,#buildDialog):not(.dirty)>form>.buttons:last-child>.button.filled,.round,#tabs,#popMenu,#options,#toast){background:light-dark(#fff,#2c2c2e);-webkit-backdrop-filter:none;backdrop-filter:none}}}

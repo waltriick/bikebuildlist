@@ -12,13 +12,20 @@ const tabNow=()=>place||(view==='build'||view==='tools'?view:'parts');
 const box=()=>wide()?APP_BOX:document.scrollingElement;
 const trash=()=>data.trash||[];
 // Phone: "Builds" lists the builds, a tap opens one. The trash and an open build are one level deeper and have a back button.
-let listY=0;
+// A tap on a part opens its page, from a build that is the second level. On a wide screen the part is shown beside the list instead.
+let listY=0,part=null,partY=0,paused=null; // part: id of the open one, paused: the search it was found with
+function setPart(id){
+  if(id&&!part){paused=searchedAt;searchedAt=null}else if(!id&&part){searchedAt=paused;paused=null}
+  part=id;root.classList.toggle('searching',searchedAt!==null);
+}
+const openPart=id=>{partY=scrollY;$('search').blur();setPart(id);render();scrollTo(0,0);titleState()};
 const inBuild=()=>!wide()&&!place&&view==='build'&&pick.type==='build';
-const deep=()=>!wide()&&(place==='trash'||inBuild());
+const depth=()=>wide()?0:(place==='trash'||inBuild())+!!part,deep=()=>depth()>0;
 const pickBuild=n=>{lastBuild=n;pick={type:'build',value:n};scopeFilter=FILTERS.build;clearFilters()};
 const openBuild=n=>{listY=scrollY;pickBuild(n);render();scrollTo(0,0)};
-const goBack=()=>{if(place==='trash')place='settings';else{pick={type:'all'};scopeFilter=null;clearFilters()}};
-const back=()=>{const y=inBuild()?listY:0;goBack();render();scrollTo(0,y)};
+const goBack=()=>{if(part)setPart(null);else if(place==='trash')place='settings';else{pick={type:'all'};scopeFilter=null;clearFilters()}};
+const backY=()=>part?partY:inBuild()?listY:0;
+const back=()=>{const y=backY();goBack();render();scrollTo(0,y);titleState()};
 function go(to){
   pick=to;place=to.type==='settings'||to.type==='trash'?to.type:null;
   if(!place)setView(to.type==='tools'||to.type==='group'&&TOOL_GROUPS.includes(to.value)?'tools':lastParts);
@@ -27,6 +34,7 @@ function go(to){
 if(wide())go({type:view==='tools'?'tools':'all'});
 // Turning the device keeps the place, the search and the filters
 wideQuery.addEventListener('change',()=>{
+  if(part){selected=part;setPart(null)}
   const tab=tabNow(),was=pick.type;sheet(false);lock();
   if(wide()){
     pick=tab==='build'?data?.builds.some(b=>b.name===lastBuild)?{type:'build',value:lastBuild}:{type:'all'}:{type:tab==='parts'?'all':tab};
@@ -134,18 +142,19 @@ function statusBar(){
 new MutationObserver(statusBar).observe(root,{attributes:true,attributeFilter:['data-theme']});
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change',statusBar);
 onRender=()=>{
+  if(part&&!data.parts.some(p=>p.id===part))setPart(null);
   if(inBuild()&&!data.builds.some(b=>b.name===pick.value)){data.builds.some(b=>b.name===lastBuild)?pickBuild(lastBuild):goBack();return render()} // renamed or dissolved
   if(wide()&&!place&&view==='build'){go(data.builds.some(b=>b.name===lastBuild)?{type:'build',value:lastBuild}:{type:'all'});return render()}
   if(pick.type==='build'&&!data.builds.some(b=>b.name===pick.value)||pick.type==='group'&&!data.parts.some(FILTERS.group)){go({type:'all'});return render()}
-  if(searchedAt!==null&&searchedAt!==pageNow()){searching(false,false);$('search').blur();if(f.q){f.q=$('search').value='';return render()}} // another page ends the search
+  if(!part&&searchedAt!==null&&searchedAt!==pageNow()){searching(false,false);$('search').blur();if(f.q){f.q=$('search').value='';return render()}} // another page ends the search
   const tab=tabNow(),shown=scope().filter(p=>matches(p));if(tab==='parts'&&!scopeFilter)lastParts=view;
   const list=tab==='build'&&!inBuild(),builds=list?buildRows():[];
-  root.dataset.tab=tab;root.dataset.pick=pick.type;root.classList.toggle('deep',deep());root.classList.toggle('buildList',list);$('search').hidden=false;
+  root.dataset.tab=tab;root.dataset.pick=pick.type;root.classList.toggle('deep',deep());root.classList.toggle('partPage',!!part);root.classList.toggle('buildList',list);$('search').hidden=false;
   $('search').placeholder=list?'Search builds':view==='tools'?'Search tools':'Search parts';
   const title={build:pick.value,group:pick.value}[pick.type]||{parts:'Parts',build:'Builds',tools:'Tools',settings:'Settings',trash:'Trash'}[tab];
-  $('titleText').textContent=$('smallTitle').textContent=title;
+  const one=part&&data.parts.find(p=>p.id===part);$('titleText').textContent=title;$('smallTitle').textContent=one?one.part:title;
   $('subtitle').textContent=tab==='settings'?'':tab==='trash'?plural(trash().length,'item'):list?plural(builds.length,'build')+(builds.length?' · '+money(sum(builds.flatMap(x=>x.parts),'price')):''):$('count').textContent+(shown.length?' · '+money(sum(shown,'price')):'');
-  $('editBtn').hidden=!!place||pick.type!=='build';$('addBtn').hidden=pick.type==='build'; // a new build: the + beside "Builds" in the sidebar, or the list of the builds
+  $('editBtn').hidden=!!part||!!place||pick.type!=='build';$('dropBtn').hidden=!part;$('addBtn').hidden=!!part||pick.type==='build'; // a new build: the + beside "Builds" in the sidebar, or the list of the builds
   $('titleNote').textContent=pick.type==='build'?data.builds.find(b=>b.name===pick.value).notes:'';
   for(const b of $('tabs').children)b.dataset.tab===(tab==='trash'?'settings':tab)?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');
   $('addBtn').setAttribute('aria-label',{tools:'Add tool',build:'Add build'}[tab]||'Add part');
@@ -153,13 +162,14 @@ onRender=()=>{
   $('openTrash').lastElementChild.textContent=trash().length||'';
   $('emptyBtn').hidden=!trash().length;
   openRow=null;
-  if(tab==='trash')$('columns').innerHTML=trash().length?`<section><div class="groupTitle"><h2></h2><span></span></div><div class="row title"></div>${[...trash()].sort((a,b)=>str(b.trashedAt).localeCompare(str(a.trashedAt))).map(p=>rowOf(p,'data-trash')).join('')}</section>`:empty('trash','The trash is empty','Deleted parts stay here until you empty it.');
+  if(one)$('columns').innerHTML=`<article class="partInfo">${partInfo(one)}</article>`;
+  else if(tab==='trash')$('columns').innerHTML=trash().length?`<section><div class="groupTitle"><h2></h2><span></span></div><div class="row title"></div>${[...trash()].sort((a,b)=>str(b.trashedAt).localeCompare(str(a.trashedAt))).map(p=>rowOf(p,'data-trash')).join('')}</section>`:empty('trash','The trash is empty','Deleted parts stay here until you empty it.');
   else if(list)$('columns').innerHTML=builds.length?`<section><div class="row title"></div>${builds.map(buildRow).join('')}</section>`
     :data.builds.length?empty('search','No results','Check the spelling.','<button class="button" data-do="clear">Clear search</button>'):empty('build','No builds yet','A build is a bike made of your parts.','<button class="button" data-do="add">Add build</button>');
   else if(inBuild())$('columns').innerHTML=shown.length?`<section><div class="row title"></div>${shown.sort(SORT[sort]).map(p=>rowOf(p,'data-id')).join('')}</section>`:emptyState();
   else if(!$('columns').querySelector('section'))$('columns').innerHTML=emptyState();
   $('tabs').style.setProperty('--tab',['build','parts','tools','settings'].indexOf(tab==='trash'?'settings':tab));
-  sidebar();detail();animate(tab);statusBar();
+  sidebar();detail();animate(tab);statusBar();titleState();
 };
 
 /* ---------- Motion: short, only when something really changes, and never with "Reduce Motion" ---------- */
@@ -167,15 +177,15 @@ const calm=matchMedia('(prefers-reduced-motion:reduce)'),EASE='cubic-bezier(.32,
 const play=(e,from,ms=320)=>{if(e&&!calm.matches)e.animate([from,{}],{duration:ms,easing:EASE})};
 let before=null;
 function animate(tab){
-  const page=[tab,pick.type,pick.value].join('|'),old=before,rows=new Map;
+  const page=[tab,pick.type,pick.value,part].join('|'),old=before,rows=new Map;
   const content=JSON.stringify([data.parts.map(p=>[p.id,p.part,p.group,p.brand,p.build,p.price]),trash().map(p=>p.id),data.builds.map(b=>b.name)]);
   const scroll=wide()?APP_BOX.scrollTop:lockedAt??scrollY;
   for(const e of $('columns').querySelectorAll('.row[data-id],.row[data-trash],.groupTitle'))rows.set(e.dataset.id||e.dataset.trash||'#'+e.firstElementChild.textContent,[e,e.getBoundingClientRect().top+scroll]);
-  before={page,view,content,rows,width:innerWidth,tab,deep:deep()};
+  before={page,view,content,rows,width:innerWidth,tab,deep:depth()};
   const fresh=[...$('columns').children]; // never animate #columns itself: Chromium would lose the place where its rows can be tapped
   if(!old||old.width!==innerWidth)return;
   if(old.page!==page){ // another page: the trash and a build slide in from the side. Between tabs the title stands still, only the content fades in.
-    const slide=before.deep&&!old.deep?{opacity:0,transform:'translateX(48px)'}:old.deep&&!before.deep&&tab===(old.tab==='trash'?'settings':old.tab)?{opacity:0,transform:'translateX(-48px)'}:null;
+    const slide=before.deep>old.deep?{opacity:0,transform:'translateX(48px)'}:old.deep>before.deep&&tab===(old.tab==='trash'?'settings':old.tab)?{opacity:0,transform:'translateX(-48px)'}:null;
     for(const id of[...slide?['largeTitle','searchBox']:[],'columns','theme','trashRow','file'])for(const e of id==='columns'?fresh:[$(id)])play(e,slide||{opacity:0},slide?280:180);
   }else if(old.view!==view)for(const e of fresh)play(e,{opacity:0},220);
   else if(old.content!==content)for(const[id,[e,y]]of rows){ // rows glide to their new place
@@ -198,18 +208,47 @@ function sidebar(){
   $('nav').scrollTop=at;
 }
 let shown=null;
+// Everything about a part. There is no edit button: every line opens a sheet with just this one field.
+const FIELD_NAMES={part:'Part',group:'Group',brand:'Brand',model:'Model',paid:'Paid',price:'Price',build:'Build',condition:'Condition',year:'Year bought',njs:'NJS certified',notes:'Notes',photo:'Photo'};
+const fieldName=(k,p)=>k==='part'&&isTool(p)?'Tool':FIELD_NAMES[k];
+function partInfo(p){
+  const v={part:p.part,group:p.group,brand:p.brand,model:p.model,paid:p.paid==null?'':money(p.paid),price:p.price==null?'':money(p.price),...isTool(p)?{}:{build:p.build||'Not installed'},condition:p.condition,year:p.year,...isTool(p)?{}:{njs:p.njs?'Yes':'No'},notes:p.notes};
+  return`<button class="pic" data-f="photo">${p.photo?`<img src="${p.photo}" alt="${esc(p.part+' '+name(p))}">`:`<span class="thumb">${icon(GROUP_ICONS[p.group]||'tools')}</span>`}<span>${p.photo?'Edit photo':'Add photo'}</span></button><h2>${esc(p.part)}</h2><p>${esc(name(p))}${badge(p)}</p>
+  <div class="info">${Object.entries(v).map(([k,x])=>`<button data-f="${k}"><span>${fieldName(k,p)}</span><span${x?'':' class="none"'}>${esc(x||'Add')}</span></button>`).join('')}</div>`;
+}
+/* A sheet for one field: the form as always, with only this field to see. Below it are the choices, if there are any. */
+$('form').querySelector('.fields').insertAdjacentHTML('afterend','<div id="picks" role="listbox" hidden></div>');
+let only=null,typed=false;
+const input=()=>$('f-'+only);
+function picks(){
+  const e=input(),q=e.value.trim().toLowerCase(),list=isSelect(e)?[...e.options].map(o=>[o.value,o.text==='–'?'None':o.text]):[...only==='build'?[['','Not installed']]:[],...(SUGGEST[only]||[]).map(x=>[x,x])];
+  const show=typed&&q&&!list.some(([x])=>x.toLowerCase()===q)?list.filter(([x])=>x.toLowerCase().includes(q)).sort((a,b)=>b[0].toLowerCase().startsWith(q)-a[0].toLowerCase().startsWith(q)):list;
+  $('picks').hidden=!show.length;
+  $('picks').innerHTML=(isSelect(e)?'':'<p>Suggestions</p>')+`<div>${show.map(([x,t])=>`<button type="button" role="option" aria-selected="${x.toLowerCase()===q}" data-v="${esc(x)}"><span>${esc(t)}</span>${icon('check')}</button>`).join('')}</div>`;
+}
+$('picks').onclick=e=>{const b=e.target.closest('button');if(!b)return;typed=false;document.activeElement?.blur();if(input().value===b.dataset.v)return;input().value=b.dataset.v;input().dispatchEvent(new Event('change',{bubbles:true}))};
+const hasPicks=()=>only&&(isSelect(input())||input().dataset.list);
+$('form').addEventListener('input',e=>{if(e.target.dataset.list&&$('partDialog').dataset.only){typed=true;picks()}});
+$('form').addEventListener('change',e=>{
+  if(!$('partDialog').dataset.only)return;
+  if(only==='part'&&$('f-group').value!==editedPart.group){$('f-group').value=editedPart.group;updateKind()} // a new name does not move the part to another group
+  $('partTitle').textContent=fieldName(only,editedPart);if(!e.isTrusted&&only!=='photo'&&hasPicks())picks(); // not when the field is only left: the tap that did it needs its button
+});
+function editField(p,k){
+  const d=$('partDialog');dialog(p);only=k;typed=false;d.dataset.only=k;$('partTitle').textContent=fieldName(k,p);$('deletePart').hidden=true;
+  const f=k==='photo'?$('photoField'):input().closest('.field');for(const e of d.querySelectorAll('.field'))e.classList.toggle('one',e===f);
+  if(k!=='photo'&&hasPicks())picks();else $('picks').hidden=true;
+}
 function detail(){
   let p=place?null:scope().find(x=>x.id===selected);
   if(!p&&!place&&wide()){const first=$('columns').querySelector('[data-id]');if(first){selected=first.dataset.id;p=data.parts.find(x=>x.id===selected)}}
   for(const r of $('columns').querySelectorAll('.row'))r.classList.toggle('selected',!!p&&r.dataset.id===selected);
   if(!p){$('detail').innerHTML=place?'':empty('all','Nothing selected','Choose a part from the list.');return}
-  const rows=[['Price',p.price==null?'':money(p.price)],['Group',p.group],['Brand',p.brand],['Model',p.model],['Build',isTool(p)?'':p.build||'Not installed'],['Condition',p.condition],['Year bought',p.year],['Notes',p.notes]].filter(r=>r[1]);
-  $('detail').innerHTML=`<div class="acts"><b aria-hidden="true">${esc(p.part)}</b><button class="round" data-do="trash" aria-label="Move to trash">${icon('trash')}</button><button class="round text" data-do="edit" aria-label="Edit part">Edit</button></div>
-  ${p.photo?`<img src="${p.photo}" alt="${esc(p.part+' '+name(p))}">`:''}<h2>${esc(p.part)}</h2><p>${esc(name(p))}${badge(p)}</p><dl>${rows.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;
+  $('detail').innerHTML=`<div class="acts"><b aria-hidden="true">${esc(p.part)}</b><button class="round" data-do="trash" aria-label="Move to trash">${icon('trash')}</button></div>${partInfo(p)}`;
   if(shown!==p.id){shown=p.id;for(const e of $('detail').children)if(!e.matches('.acts'))play(e,{opacity:0,transform:'translateY(8px)'},240)}
   moved();
 }
-onSaved=p=>{selected=p.id;if(scopeFilter&&!scopeFilter(p))go({type:isTool(p)?'tools':'all'})};
+onSaved=p=>{selected=p.id;if(!part&&scopeFilter&&!scopeFilter(p))go({type:isTool(p)?'tools':'all'})};
 $('buildForm').addEventListener('submit',()=>{lastBuild=$('b-name').value.trim()},true);
 $('nav').onclick=e=>{
   if($('sidebar').classList.contains('open'))return sheet(false);
@@ -218,7 +257,7 @@ $('nav').onclick=e=>{
   if(b.dataset.do)return openBuildDialog();
   go({type:b.dataset.type,...'value'in b.dataset?{value:b.dataset.value}:{}});selected=null;render();APP_BOX.scrollTop=0;
 };
-$('detail').onclick=e=>{if($('sidebar').classList.contains('open'))return sheet(false);const p=data.parts.find(x=>x.id===selected),a=e.target.closest('[data-do]')?.dataset.do;if(p&&a)act(a,p)};
+$('detail').onclick=e=>{if($('sidebar').classList.contains('open'))return sheet(false);const p=data.parts.find(x=>x.id===selected),a=e.target.closest('[data-do]')?.dataset.do,k=e.target.closest('[data-f]')?.dataset.f;if(p&&a)act(a,p);if(p&&k)editField(p,k)};
 $('editBtn').onclick=()=>openBuildDialog(pick.value);
 const showSide=on=>{root.classList.toggle('noSide',!on);if(!shortQuery.matches)try{on?localStorage.removeItem('bikebuildlistSidebar'):localStorage.bikebuildlistSidebar='hidden'}catch{}};
 $('sideBtn').onclick=()=>showSide(root.classList.contains('noSide'));
@@ -228,17 +267,17 @@ startSide();shortQuery.addEventListener('change',startSide);
 /* ---------- Phone: tabs ---------- */
 $('tabs').onclick=e=>{
   const tab=e.target.closest('button')?.dataset.tab,old=tabNow();if(!tab)return;
-  if(tab===old&&inBuild())return back();
+  if(tab===old&&(part||inBuild()))return back();
   if(tab===old)return scrollTo({top:0,behavior:'smooth'});
-  scrolled[old]=inBuild()?listY:scrollY;pick={type:'all'};scopeFilter=null;place=tab==='settings'?tab:null;
+  scrolled[old]=inBuild()?listY:part?partY:scrollY;setPart(null);pick={type:'all'};scopeFilter=null;place=tab==='settings'?tab:null;
   if(!place)setView(tab==='parts'?lastParts:tab);
   // Logo and small title are in place at once, they move only while scrolling
-  root.classList.add('still');render();scrollTo(0,scrolled[tab]||0);
-  root.classList.toggle('scrolled',$('titleText').getBoundingClientRect().bottom<70);moved();
+  root.classList.add('still');render();scrollTo(0,scrolled[tab]||0);titleState();moved();
   setTimeout(()=>root.classList.remove('still'),120);
 };
 $('openTrash').onclick=()=>{place='trash';render();scrollTo(0,0)};
 $('backBtn').onclick=back;
+$('dropBtn').onclick=()=>act('trash',data.parts.find(p=>p.id===part));
 $('addBtn').onclick=()=>{
   if(pick.type==='group')dialog(null,'',pick.value);
   else $({tools:'addTool',build:'addBuild'}[tabNow()]||'addPart').click();
@@ -252,16 +291,14 @@ addEventListener('keydown',e=>{if(e.key==='Escape'){sheet(false);if(shortQuery.m
 /* ---------- Actions on a part ---------- */
 const change=(p,fn)=>update(d=>{const q=d.parts.find(x=>x.id===p.id);if(q)fn(q)});
 function act(a,p,at){
-  if(a==='edit')dialog(p);
   if(a==='build')showMenu([...data.builds.map(b=>[p.build===b.name?'check':'none',b.name,()=>change(p,q=>{q.build=b.name})]),[p.build?'none':'check','Not installed',()=>change(p,q=>{q.build=''})]],at,'Add to build');
-  if(a==='trash')removePart(p);
+  if(a==='trash'){const open=part===p.id;if(open)setPart(null);removePart(p);if(open){scrollTo(0,partY);titleState()}}
   if(a==='restore'){
     update(d=>{d.trash=d.trash.filter(x=>x.id!==p.id);const{trashedAt,...q}=p;if(!d.builds.some(b=>b.name===q.build))q.build='';if(!d.parts.some(x=>x.id===q.id))d.parts.push(q)});
     notify(`${p.part} restored`,'',null,2500);
   }
   if(a==='forever'&&confirm(`Delete ${p.part} forever? This can’t be undone.`))update(d=>{d.trash=d.trash.filter(x=>x.id!==p.id)});
 }
-// Everything in the long-press menu can also be done in the form
 const textSize=()=>root.classList.toggle('bigText',parseFloat(getComputedStyle(root).fontSize)>=23);
 textSize();for(const t of['resize','pageshow'])addEventListener(t,textSize);document.addEventListener('visibilitychange',textSize);
 const partOf=row=>row.dataset.trash?trash().find(p=>p.id===row.dataset.trash):data.parts.find(p=>p.id===row.dataset.id);
@@ -319,7 +356,7 @@ function partMenu(row,at){
   const p=partOf(row);if(!p)return;
   const I=(i,label,a,red)=>[i,label,()=>act(a,p,at),red];
   showMenu(row.dataset.trash?[I('restore','Restore','restore'),I('trash','Delete forever','forever',true)]
-    :[I('edit','Edit','edit'),...isTool(p)?[]:[I('build',p.build?'Change build …':'Add to build …','build')],I('trash','Move to trash','trash',true)],at);
+    :[...isTool(p)?[]:[I('build',p.build?'Change build …':'Add to build …','build')],I('trash','Move to trash','trash',true)],at);
 }
 // The finger that opened the menu must not press an entry when it is lifted
 $('popMenu').onclick=e=>{if(Date.now()-muted<=400)return;const b=e.target.closest('button');if(b){const fn=menuActions[b.dataset.n];closeMenu();fn()}};
@@ -411,20 +448,23 @@ $('columns').addEventListener('click',e=>{
   const d=e.target.closest('[data-do]')?.dataset.do;
   const o=e.target.closest('[data-open]');if(o){stop();return openBuild(o.dataset.open)}
   if(d){stop();return d==='edit'?$('editBtn').click():d==='clear'?$('reset').click():$('addBtn').click()}
+  const k=e.target.closest('[data-f]')?.dataset.f;if(k){stop();return editField(data.parts.find(p=>p.id===part),k)}
   const row=e.target.closest(ROWS);if(!row)return;
   if(row.dataset.trash){stop();const r=row.getBoundingClientRect();return partMenu(row,{x:r.left+24,y:r.bottom-8})}
-  if(wide()){stop();hidePhoto();selected=row.dataset.id;detail();$('detail').scrollTop=0}
+  stop();hidePhoto();if(!wide())return openPart(row.dataset.id);
+  selected=row.dataset.id;detail();$('detail').scrollTop=0;
 },true);
-$('columns').addEventListener('dblclick',e=>{const row=e.target.closest('[data-id]');if(row&&wide())act('edit',partOf(row))});
 $('columns').addEventListener('keydown',e=>{
   if(!wide()||e.key!=='ArrowDown'&&e.key!=='ArrowUp')return;
   const l=[...$('columns').querySelectorAll('button.row')],i=l.indexOf(document.activeElement);if(i<0)return;
   e.preventDefault();const n=l[i+(e.key==='ArrowDown'?1:-1)];if(n){n.focus();if(n.dataset.id)n.click()}
 });
-new IntersectionObserver(([e])=>root.classList.toggle('scrolled',!e.isIntersecting),{rootMargin:'-70px 0px 0px'}).observe($('titleText'));
+// The small title in the bar appears when the large one has gone below it
+function titleState(){const r=(part&&$('columns').querySelector('.partInfo h2')||$('titleText')).getBoundingClientRect();root.classList.toggle('scrolled',!r.height||r.bottom<70)}
+new IntersectionObserver(titleState,{rootMargin:'-70px 0px 0px'}).observe($('titleText'));
 
 const moved=()=>{
-  root.classList.toggle('moved',(wide()?APP_BOX.scrollTop:lockedAt??scrollY)>4);
+  root.classList.toggle('moved',(wide()?APP_BOX.scrollTop:lockedAt??scrollY)>4);if(part)titleState();
   const d=$('detail'),h=d.querySelector('h2'),bar=d.querySelector('.acts');
   d.classList.toggle('moved',d.scrollTop>4);d.classList.toggle('titled',!!bar&&h.getBoundingClientRect().bottom<bar.getBoundingClientRect().bottom);
 };
@@ -487,9 +527,9 @@ if(TOUCH){
 const EDGE=28;
 function pullBack(e){
   const start=e.touches[0],began=e.timeStamp,target=e.target,under=v=>root.style.setProperty('--under',v+'px');
-  const was=[place,pick,scopeFilter],to=inBuild()?listY:0;let copy=null,x=0,seen=[],y=0;
+  const was=[place,pick,scopeFilter],open=part,to=backY();let copy=null,x=0,seen=[],y=0;
   const begin=()=>{
-    y=scrollY;copy=document.createElement('div');copy.className='pageCopy'+(root.classList.contains('moved')?' moved':'');copy.setAttribute('aria-hidden','true');
+    y=scrollY;copy=document.createElement('div');copy.className='pageCopy'+['moved','partPage','scrolled'].filter(c=>root.classList.contains(c)).map(c=>' '+c).join('');copy.setAttribute('aria-hidden','true');
     for(const e of[$('largeTitle'),searchBox,$('columns'),$('topEdge'),$('navbar')]){
       const r=e.getBoundingClientRect(),c=e.cloneNode(true),from=[e,...e.querySelectorAll('*')],to=[c,...c.querySelectorAll('*')];
       from.forEach((f,i)=>{if(f.closest('svg')&&f.tagName!=='svg')return;const s=getComputedStyle(f);for(const k of['display','opacity','visibility','padding'])to[i].style[k]=s[k]});
@@ -514,7 +554,7 @@ function pullBack(e){
     const back=e.type==='touchend'&&speed>-.2&&(x>innerWidth/2||x>30&&speed>.3),ms=calm.matches?0:300;
     root.classList.add('settling');copy.style.transform=`translateX(${back?innerWidth:0}px)`;under(back?0:innerWidth*-.3);
     setTimeout(()=>{
-      if(!back){before=null;[place,pick,scopeFilter]=was;render();scrollTo(0,y)}
+      if(!back){before=null;[place,pick,scopeFilter]=was;if(open)setPart(open);render();scrollTo(0,y);titleState()}
       root.classList.remove('sliding','settling');root.style.removeProperty('--under');copy.remove();
     },ms);
   };

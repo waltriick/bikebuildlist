@@ -455,6 +455,7 @@ let listField=null,listIndex=-1,listItems=[]; // open list: field, marked row, e
 const isSelect=e=>e.tagName==='SELECT';
 function closeList(){if(!listField)return;if(!isSelect(listField)){listField.setAttribute('aria-expanded',false);listField.removeAttribute('aria-activedescendant')}listField=null;$('options').hidden=true}
 function openList(e,all){
+  if(e.closest('[data-only]'))return; // the app shows the choices of a single field below it
   const q=e.value.trim().toLowerCase();
   if(isSelect(e))listItems=[...e.options].map(o=>o.text);
   else{const l=SUGGEST[e.dataset.list]||[];listItems=all||!q?l:l.filter(v=>v.toLowerCase().includes(q)).sort((a,b)=>b.toLowerCase().startsWith(q)-a.toLowerCase().startsWith(q))}
@@ -508,7 +509,7 @@ function updateKind(){const w=TOOL_GROUPS.includes($('f-group').value),n=w?'tool
   $('f-part').placeholder=w?'e.g. Chain tool':'e.g. Crankset'}
 $('f-group').onchange=updateKind;
 function dialog(p,part='',group='Frame'){
-  editedPart=p||null;$('form').reset();
+  editedPart=p||null;$('form').reset();delete $('partDialog').dataset.only;
   title=p?'Edit':'Add';$('deletePart').hidden=!p;
   const v=p||{part,year:String(new Date().getFullYear()),group:part?groupOf(part):group,build:f.build.length===1&&f.build[0]!=='Not installed'?f.build[0]:''};
   const z=$('f-condition');if(v.condition&&![...z.options].some(o=>o.value===v.condition))z.add(new Option(v.condition));
