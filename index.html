@@ -48,7 +48,7 @@ w.register('sw.js').then(r=>document.addEventListener('visibilitychange',()=>{if
   <div class="status links">
     <div class="line" id="menu" hidden><button id="addPart">Add part</button><button id="addTool">Add tool</button><button id="addBuild">Add build</button></div>
     <div class="line" id="theme" role="group" aria-label="Appearance"><button data-m="light">Bright</button><button data-m="dark">Dark</button><button data-m="">Auto</button></div>
-    <div id="file" hidden><button id="importExcel">Import from Excel</button><button id="csv">Export CSV for Excel</button><button id="changeFolder" hidden>Change folder</button><button id="openOther">Open another file</button><span id="status" class="dim" role="status"></span><button id="save" hidden>Save file</button></div>
+    <div id="file" hidden><button id="importExcel">Import from Excel</button><button id="csv">Export CSV for Excel</button><button id="openOther">Open another file</button><span id="status" class="dim" role="status"></span><button id="save" hidden>Save backup</button></div>
   </div>
 </aside>
 <nav id="nav" class="phone" aria-label="Library"></nav>
@@ -158,14 +158,11 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const name=p=>[p.brand,p.model].filter(Boolean).join(' ');
 const isImage=s=>typeof s==='string'&&/^data:image\/(jpeg|png|webp);base64,[\w+/=]+$/.test(s);
 
-/* ---------- Saving to the file ---------- */
-// The installed app keeps its data on the device, the single file can write to a folder. build.py sets APP to true for the app.
-const APP=true;
+/* ---------- Saving on the device ---------- */
 const TOUCH=matchMedia('(pointer:coarse)').matches;
-const IOS=APP&&document.documentElement.classList.contains('ios'); // Apple look, only for the app on a phone or tablet
-const DIRECT=!APP&&'showOpenFilePicker'in window&&window.self===window.top;
+const IOS=document.documentElement.classList.contains('ios'); // Apple look, only on a phone or tablet
 let drawPhotos=()=>{},drawFacets=h=>{$('facets').innerHTML=h},rowHtml=null,onRender=null,onSaved=null,scopeFilter=null; // hooks for the app
-let data=null,handle=null,folder=null,stamp=0,queue=Promise.resolve(),dirty=false;
+let data=null,queue=Promise.resolve(),dirty=false;
 // Browser storage: m is 'get', 'put' or 'delete'
 const store='bikebuildlist';
 const idb=(m,k,v)=>new Promise(r=>{try{const o=indexedDB.open(store,1);o.onupgradeneeded=()=>o.result.createObjectStore('s');o.onerror=()=>r();o.onsuccess=()=>{try{const t=o.result.transaction('s',m==='get'?'readonly':'readwrite'),q=m==='put'?t.objectStore('s').put(v,k):t.objectStore('s')[m](k);t.oncomplete=()=>{o.result.close();r(m==='get'?q.result:true)};t.onabort=()=>r()}catch{r()}}}catch{r()}});
@@ -188,27 +185,14 @@ const same=(a,b)=>a.trim().toLowerCase()===b.trim().toLowerCase();
 // Every build named by a part is also in the list of builds
 function normalize(d){d.builds??=[];for(const p of d.parts){if(!p.build)continue;const b=d.builds.find(x=>same(x.name,p.build));if(b)p.build=b.name;else d.builds.push({name:p.build,notes:''})}return d}
 const serialize=()=>JSON.stringify({program:'BikeBuildList',version:VERSION,...data},null,1);
-async function write(){
-  const w=await handle.createWritable();
-  await w.write(serialize());await w.close();
-  stamp=(await handle.getFile()).lastModified;
-}
-async function refresh(){ // file was changed elsewhere: read it again
-  if(!handle||dirty)return false;
-  const f=await handle.getFile();
-  if(f.lastModified===stamp)return false;
-  data=parse(await f.text());stamp=f.lastModified;return true;
-}
-// App only: when the last backup file was made and how many changes came after it
+// When the last backup file was made and how many changes came after it
 let backup={at:0,changes:0};
 const backupDue=()=>backup.changes>0&&(!backup.at||Date.now()-backup.at>14*864e5);
 const backupText=()=>!backup.at?(data.parts.length?'No backup yet.':''):'Last backup '+new Date(backup.at).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})+'.';
 const setBackup=b=>{backup=b;return idb('put','backup',b)};
 function status(){
-  $('status').textContent=!data?'':DIRECT?(dirty?'Not saved':'Saved in '+(folder?folder.name+'/':'')+handle.name):APP?(dirty?'Not saved':'Saved on this device. '+backupText()):'';
-  $('save').hidden=!data||DIRECT&&!dirty;$('save').classList.toggle('dirty',dirty);$('save').textContent=DIRECT?'Try again':APP?'Save backup':'Save file';
-  if(APP)$('save').classList.toggle('dirty',dirty||backupDue());
-  $('changeFolder').hidden=!DIRECT;
+  $('status').textContent=!data?'':dirty?'Not saved':'Saved on this device. '+backupText();
+  $('save').hidden=!data;$('save').classList.toggle('dirty',dirty||backupDue());
 }
 // Every part remembers when it was last changed, so that a backup can be compared with the library
 const partTime=p=>Date.parse(p.changed)||Date.parse(p.added)||0;
@@ -219,11 +203,9 @@ function stampChanges(before){
 }
 function update(fn,stamp=true,show=true){
   queue=queue.then(async()=>{
-    try{if(DIRECT)await refresh();const before=[...data.parts,...data.trash||[]].map(p=>({...p}));fn(data);normalize(data);if(stamp)stampChanges(before);if(show)render();
-      if(DIRECT)await write();
-      else{const ok=await idb('put','data',serialize());if(!ok)notify(APP?'Saving failed. Please press “Save backup” now.':'Please press “Save file” now. This browser won’t remember your changes.');
-        if(APP){await setBackup({...backup,changes:backup.changes+1});dirty=!ok;return status()}}
-      dirty=!DIRECT}
+    try{const before=[...data.parts,...data.trash||[]].map(p=>({...p}));fn(data);normalize(data);if(stamp)stampChanges(before);if(show)render();
+      const ok=await idb('put','data',serialize());if(!ok)notify('Saving failed. Please press “Save backup” now.');
+      await setBackup({...backup,changes:backup.changes+1});dirty=!ok}
     catch(e){dirty=true;notify('Saving failed. Your change is still here in this window.')}
     status()});
   return queue;
@@ -231,54 +213,19 @@ function update(fn,stamp=true,show=true){
 // Hands a file to the user. Resolves to false if they cancelled.
 async function download(content,type,n){
   const file=new File([content],n,{type});
-  if(APP&&TOUCH&&navigator.canShare?.({files:[file]})){
+  if(TOUCH&&navigator.canShare?.({files:[file]})){
     try{await navigator.share({files:[file]});return true}catch(e){if(e.name==='AbortError')return false}
   }
   const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);return true;
 }
 $('save').onclick=async()=>{
-  if(DIRECT){queue=queue.then(async()=>{try{await write();dirty=false}catch{notify('Saving failed again. Is the file still in the same place?')}status()});return}
   const changes=backup.changes;
   if(!await download(serialize(),'application/json','bikebuildlist.json'))return;
-  if(APP)await setBackup({at:Date.now(),changes:backup.changes-changes});
+  await setBackup({at:Date.now(),changes:backup.changes-changes});
   dirty=false;status();
 };
 addEventListener('beforeunload',e=>{if(dirty||$('partDialog').open||$('buildDialog').open)e.preventDefault()});
-addEventListener('focus',()=>{if(DIRECT&&data)queue=queue.then(async()=>{try{if(await refresh())render()}catch{}})});
 const attempt=fn=>async()=>{try{await fn()}catch(e){if(e.name!=='AbortError')notify(e instanceof SyntaxError?'This file can’t be read. It has not been changed.':e.name==='NotFoundError'?'The file is gone. Was it moved?':e.message)}};
-const FILE_TYPES={types:[{description:'BikeBuildList file',accept:{'application/json':['.json']}}]};
-async function connect(h,o=null){const f=await h.getFile(),t=await f.text(),d=t.trim()?parse(t):{parts:[],builds:[]};handle=h;folder=o;data=d;stamp=f.lastModified;dirty=false;if(!t.trim())await write();await idb('put','handle',o||h);await idb('put','name',h.name);showApp()}
-// Finds the parts file in the folder: the last used one first, otherwise the newest that fits
-async function search(o,name){
-  const good=[];let broken='';
-  for await(const h of o.values()){if(h.kind!=='file'||!/\.json$/i.test(h.name))continue;
-    const d=await h.getFile(),t=await d.text();
-    try{parse(t);good.push([h,d.lastModified])}catch{if(/^(bikebuildlist|bike-build-list)\.json$/i.test(h.name)&&t.trim())broken=h.name}}
-  good.sort((a,b)=>(b[0].name===name)-(a[0].name===name)||b[1]-a[1]);
-  if(!good.length&&broken)throw Error(`${broken} in this folder can’t be read. It has not been changed.`);
-  return{h:good[0]?.[0],n:good.length};
-}
-const severalHint=n=>n>1?` There are ${n} parts files in this folder.`:'';
-async function openFolder(o){
-  const{h,n}=await search(o,await idb('get','name'));
-  if(!h){startScreen();return notify(`There is no parts file in “${o.name}” any more. Was it moved?`)}
-  await connect(h,o);if(n>1)notify(`Opened ${h.name}.${severalHint(n)}`);
-}
-const chooseFolder=attempt(async()=>{
-  if(dirty)return notify('Please save your changes first.');
-  const o=await showDirectoryPicker({id:'parts',mode:'readwrite'});
-  if(await o.requestPermission({mode:'readwrite'})!=='granted')return;
-  await queue;
-  const{h,n}=await search(o);
-  if(h){await connect(h,o);return notify(`Opened ${h.name} from “${o.name}”.${severalHint(n)}`)}
-  const fresh=await o.getFileHandle('bikebuildlist.json',{create:true});
-  if(!data){await connect(fresh,o);return notify(`Created bikebuildlist.json in “${o.name}”.`)}
-  // Take the current data to the new folder, the old file stays
-  const previous=[handle,folder,stamp],w=previous[0].name;
-  try{await refresh();handle=fresh;folder=o;await write()}catch(e){[handle,folder,stamp]=previous;throw e}
-  await idb('put','handle',o);await idb('put','name',fresh.name);status();render();
-  notify(`Your data is now saved in “${o.name}”. The old ${w} stays where it was.`);
-});
 
 // A loaded file can be added to the library or start a new one. Resolves to 'add', 'new' or '' (cancelled).
 function askLibrary(title,n){
@@ -307,43 +254,34 @@ async function addToLibrary(parts,builds=[]){
     if(back.length)d.trash=d.trash.filter(p=>!back.includes(p));
     for(const b of builds){const mine=d.builds.find(x=>same(x.name,b.name));if(!mine)d.builds.push(b);else if(!mine.photo&&b.photo){mine.photo=b.photo;pictured.push(mine.name)}}
     d.parts.push(...fresh)},false);
-  if(dirty&&DIRECT)return;
   const tools=fresh.filter(isTool).length,rest=parts.length-fresh.length-replaced.length;
   notify(`${plural(fresh.length,'item')} added${replaced.length?`, ${replaced.length} updated`:''}.${tools&&view!=='tools'?` ${plural(tools,'tool')} under Tools.`:''}${rest?` ${rest} unchanged.`:''}`,fresh.length||replaced.length?'Undo':'',()=>{
     const i=new Set(fresh.map(p=>p.id)),r=new Map(replaced.map(p=>[p.id,p]));
     update(d=>{d.parts=d.parts.filter(p=>!i.has(p.id)).map(p=>r.get(p.id)||p);d.builds=d.builds.filter(b=>before.has(b.name)||d.parts.some(p=>p.build===b.name));for(const b of d.builds)if(pictured.includes(b.name))b.photo='';if(back.length)d.trash=[...d.trash||[],...back]},false)});
 }
 const openFile=attempt(async()=>{
-  if(DIRECT){await queue;const[h]=await showOpenFilePicker(FILE_TYPES);if(await h.requestPermission({mode:'readwrite'})==='granted')await connect(h)}
-  else{const i=document.createElement('input');i.type='file';i.accept='.json,application/json';i.hidden=true;document.body.append(i);
-    i.onchange=attempt(async()=>{
-      const t=await i.files[0].text(),d=parse(t);i.remove();
-      const how=await askLibrary('Open file',d.parts.length);if(!how)return;
-      if(how==='add')return addToLibrary(d.parts,d.builds);
-      const old=data&&snapshot();
-      await queue;data=d;
-      const ok=await idb('put','data',serialize());
-      if(APP){dirty=!ok;await setBackup({at:i.files[0].lastModified||Date.now(),changes:0});notify(ok?`${plural(d.parts.length,'item')} opened.`:'Saving failed. There may not be enough space on this device.',ok&&old&&how?'Undo':'',()=>restoreLibrary(old))}
-      else dirty=false;
-      showApp()});
-    i.click()}});
-const newFile=()=>{if(DIRECT)return chooseFolder();data={parts:[],builds:[]};showApp()};
-$('changeFolder').onclick=()=>chooseFolder();
+  const i=document.createElement('input');i.type='file';i.accept='.json,application/json';i.hidden=true;document.body.append(i);
+  i.onchange=attempt(async()=>{
+    const t=await i.files[0].text(),d=parse(t);i.remove();
+    const how=await askLibrary('Open file',d.parts.length);if(!how)return;
+    if(how==='add')return addToLibrary(d.parts,d.builds);
+    const old=data&&snapshot();
+    await queue;data=d;
+    const ok=await idb('put','data',serialize());
+    dirty=!ok;await setBackup({at:i.files[0].lastModified||Date.now(),changes:0});notify(ok?`${plural(d.parts.length,'item')} opened.`:'Saving failed. There may not be enough space on this device.',ok&&old&&how?'Undo':'',()=>restoreLibrary(old));
+    showApp()});
+  i.click()});
+const newFile=()=>{data={parts:[],builds:[]};showApp()};
 $('openOther').onclick=()=>{if(dirty)notify('Please save your changes first.');else openFile()};
-function showApp(){if(APP)navigator.storage?.persist?.();$('start').hidden=true;for(const i of['top','filter','columns','menu','file'])$(i).hidden=false;status();render()}
+function showApp(){navigator.storage?.persist?.();$('start').hidden=true;for(const i of['top','filter','columns','menu','file'])$(i).hidden=false;status();render()}
 async function init(){
-  if(DIRECT){const h=await idb('get','handle');
-    if(h){try{if(await h.queryPermission({mode:'readwrite'})==='granted')return await(h.kind==='directory'?openFolder(h):connect(h))}catch{}
-      return startScreen(h)}}
-  else{const t=await idb('get','data');if(t)try{data=parse(t);dirty=!APP;backup=await idb('get','backup')||backup;return showApp()}catch{}}
+  const t=await idb('get','data');if(t)try{data=parse(t);backup=await idb('get','backup')||backup;return showApp()}catch{}
   startScreen();
 }
-function startScreen(h){
+function startScreen(){
   $('start').hidden=false;
-  $('start').innerHTML=h?`<p>Your parts are in ${h.kind==='directory'?'the folder ':''}${esc(h.name)}.<br>The browser may ask whether this program can use it.</p><div class="buttons"><button class="button filled" id="continueBtn">Continue with ${esc(h.name)}</button><button class="button" id="openBtn">Open another file</button><button class="button" id="chooseBtn">Choose another folder</button></div>`
-   :`<p>${DIRECT?'Choose the folder where your data should be stored. If it already contains a parts file, the program opens it. If not, it creates one. After that, every change is saved there by itself.':APP?'Every change is saved in this app, on this device. If you already have a backup file, open it to bring in your parts and photos.':'This browser can’t write to a file by itself, so you save with a button. In Chrome or Edge it happens automatically.'}</p><div class="buttons"><button class="button filled" id="chooseBtn">${DIRECT?'Choose folder':'Start new'}</button><button class="button" id="openBtn">Open existing file</button></div>`;
-  $('chooseBtn').onclick=newFile;$('openBtn').onclick=openFile;
-  if(h)$('continueBtn').onclick=attempt(async()=>{if(await h.requestPermission({mode:'readwrite'})==='granted')await(h.kind==='directory'?openFolder(h):connect(h))});
+  $('start').innerHTML='<p>Every change is saved in this app, on this device. If you already have a backup file, open it to bring in your parts and photos.</p><div class="buttons"><button class="button filled" id="newBtn">Start new</button><button class="button" id="openBtn">Open existing file</button></div>';
+  $('newBtn').onclick=newFile;$('openBtn').onclick=openFile;
 }
 
 /* ---------- Filters and display ---------- */
@@ -689,7 +627,7 @@ $('importOk').onclick=async()=>{
   if(how==='add')return addToLibrary(l);
   const old=snapshot();
   await update(d=>{for(const k in d)delete d[k];Object.assign(d,{parts:l,builds:[]})},false);
-  if(!dirty||!DIRECT)notify(`${plural(l.length,'item')} imported.`,'Undo',()=>restoreLibrary(old));
+  notify(`${plural(l.length,'item')} imported.`,'Undo',()=>restoreLibrary(old));
 };
 $('csv').onclick=()=>{const q=v=>{v=str(v);if(/^[=+@-]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'},K=['part','group','brand','model','build','condition','year','paid','price','notes'];
   download('\ufeff'+['Part;Group;Brand;Model;Build;Condition;Year;Paid;Price;Notes;NJS',...data.parts.map(p=>K.map(k=>k==='paid'||k==='price'?fieldNumber(p[k]).replace('.',','):q(p[k])).join(';')+(p.njs?';"yes"':';""'))].join('\r\n'),'text/csv','bikebuildlist.csv')};
@@ -805,7 +743,7 @@ $('searchEnd').onclick=()=>{
 $('importTitle').textContent='Excel'; // leaves room for the import button
 $('file').insertAdjacentHTML('beforebegin','<div id="trashRow"><button id="openTrash">Trash<span></span></button></div>');
 
-$('file').insertAdjacentHTML('beforeend','<p id="build">Version 1704d6</p>');
+$('file').insertAdjacentHTML('beforeend','<p id="build">Version f53b13</p>');
 
 // Next to the list, not inside it: Safari on the iPhone cuts off fixed elements at the edge of a scrolling box
 APP_BOX.insertAdjacentHTML('afterend','<div id="sideShade"></div>');APP_BOX.after($('nav'),$('detail'),$('filter'),$('shade'));

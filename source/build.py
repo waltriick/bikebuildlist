@@ -28,7 +28,6 @@ const show=()=>{if(fresh&&!document.querySelector('dialog[open]')){fresh=false;l
 addEventListener('pointerdown',()=>{used=true},{capture:true,once:true});
 w.addEventListener('controllerchange',()=>{if(!had)return;fresh=true;if(!used)show()});
 w.register('sw.js').then(r=>document.addEventListener('visibilitychange',()=>{if(document.hidden)return;show();r.update().catch(()=>{})}))}</script>"""
-assert html.count('const APP=false;') == 1
 icon = lambda n: f'<svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/{n}.svg#i"/></svg>'
 NAV = f'''<div id="topEdge" class="phone"></div>
 <header id="navbar" class="phone"><svg class="logo" viewBox="96 113 1133 451" role="img" aria-label="BikeBuildList"><use href="icons/logo.svg#i"/></svg><button id="sideBtn" class="round" aria-label="Show or hide sidebar">{icon('sidebar')}</button><button id="backBtn" class="round" aria-label="Back">{icon('back')}</button><span id="smallTitle" aria-hidden="true"></span><button id="filterBtn" class="round" aria-label="Filter and sort" aria-expanded="false">{icon('filter')}</button><button id="editBtn" class="round text" aria-label="Edit build" hidden>Edit</button><button id="dropBtn" class="round" aria-label="Delete part" hidden>{icon('trash')}</button><button id="addBtn" class="round" aria-label="Add part">{icon('add')}</button><button id="emptyBtn" class="round" aria-label="Empty trash">{icon('trash')}</button></header>
@@ -45,7 +44,7 @@ TABS = '<nav id="nav" class="phone" aria-label="Library"></nav>\n<article id="de
 sheets = {n: f'{n}.css?v=' + hashlib.sha256((app/f'{n}.css').read_bytes()).hexdigest()[:8] for n in ('base', 'web', 'ios')}
 CSS = f'''<link rel="stylesheet" href="{sheets['base']}">
 <script>document.write('<link rel="stylesheet" href="'+(document.documentElement.classList.contains('ios')?'{sheets['ios']}':'{sheets['web']}')+'">')</script>'''
-page = html.replace('<!--%%HEAD%%-->', head).replace('const APP=false;', 'const APP=true;')
+page = html.replace('<!--%%HEAD%%-->', head)
 for mark, text in (('<!--%%IOS_NAV%%-->', NAV), ('<!--%%IOS_SHEET%%-->', SHEET), ('<!--%%IOS_TABS%%-->', TABS),
                    ('<!--%%CSS%%-->', CSS), ('/*%%IOS_JS%%*/', (src/'ios.js').read_text('utf-8')),
                    ('initial-scale=1">', 'initial-scale=1,viewport-fit=cover">')):
