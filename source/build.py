@@ -1,13 +1,8 @@
-# Builds the web app from the files in this folder:
-#   python3 source/build.py            only the trial in test/, the app itself stays as it is
-#   python3 source/build.py --release  the app, too: index.html, sw.js, manifest.webmanifest and ios.css
-# base.css, web.css, icons and pictures lie one folder up and are used as they are.
-import hashlib, json, pathlib, sys
-RELEASE = '--release' in sys.argv
+# Builds the web app from the files in this folder: python3 source/build.py
+# The style sheets, icons and pictures lie one folder up and are used as they are.
+import hashlib, json, pathlib
 src = pathlib.Path(__file__).resolve().parent
 app = src.parent
-if RELEASE:
-    (app/'ios.css').write_bytes((src/'ios.css').read_bytes())
 html = (src/'template.html').read_text('utf-8').replace('%%XLSX%%', (src/'xlsx.mini.min.js').read_text('utf-8'))
 # The browser tab shows only the letters, black or white to suit the browser. Safari takes the PNG if it can't use the SVG.
 assert html.count('</title>\n') == 1
@@ -17,6 +12,8 @@ html = html.replace('</title>\n', tab_icon('icon-tab.png', 'icons/icon-tab.svg')
 head = """<link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-title" content="BikeBuildList">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#ffffff">
 <script>if(matchMedia('(pointer:coarse)').matches)document.documentElement.classList.add('ios')</script>
@@ -55,35 +52,12 @@ for mark, text in (('<!--%%IOS_NAV%%-->', NAV), ('<!--%%IOS_SHEET%%-->', SHEET),
     assert page.count(mark) == 1, mark
     page = page.replace(mark, text)
 # Shown in the settings, to see which version a phone has. The looks count, too.
-page = page.replace('%%BUILD%%', hashlib.sha256(page.encode() + (src/'ios.css').read_bytes()).hexdigest()[:6])
-if RELEASE:
-  (app/'index.html').write_text(page, 'utf-8')
-  (app/'manifest.webmanifest').write_text(json.dumps({
-    'name': 'BikeBuildList', 'short_name': 'BikeBuildList', 'id': './', 'start_url': './', 'scope': './', 'display': 'standalone',
-    'background_color': '#ffffff',
-    'icons': [{'src': f'icon-{n}.png', 'sizes': f'{n}x{n}', 'type': 'image/png'} for n in (192, 512)]}, indent=1), 'utf-8')
-# Trial at /test/: the same app, but it uses the whole display, the status bar included. iOS only looks at this when the app is put on the home screen,
-# so it is an app of its own with its own storage. It has no service worker and is always loaded from the network.
-trial = page
-start = trial.index("<script>\n// A new version shows up by itself"); end = trial.index('</script>', start) + len('</script>')
-trial = trial[:start] + trial[end:]
-for old, new in (('<meta charset="utf-8">', '<meta charset="utf-8"><base href="../">'), ('href="manifest.webmanifest"', 'href="test/manifest.webmanifest"'),
-                 ('app-title" content="BikeBuildList">', 'app-title" content="BBL Test">\n<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">'),
-                 ("classList.add('ios')", "classList.add('ios','full')"), ("let store='bikebuildlist';", "let store='bikebuildlist-test';"), ('  await migrate();\n', '')):
-    assert trial.count(old) == 1, old
-    trial = trial.replace(old, new)
-css = (src/'ios.css').read_text('utf-8').replace('url("icons/', 'url("../icons/')
-assert trial.count(sheets['ios']) == 1
-trial = trial.replace(sheets['ios'], 'test/ios.css?v=' + hashlib.sha256(css.encode()).hexdigest()[:8])
-sizes = "<script>addEventListener('load',()=>{const p=document.getElementById('build');if(!p)return;const t=p.textContent,s=()=>{const e=document.createElement('i');e.style.cssText='position:fixed;top:0;height:100vh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)';document.body.append(e);const c=getComputedStyle(e);p.textContent=t+' · Full screen test · '+[screen.height,innerHeight,c.height,c.paddingTop,c.paddingBottom].map(parseFloat).join(' / ');e.remove()};s();addEventListener('resize',s)})</script>"
-trial += sizes
-(app/'test').mkdir(exist_ok=True)
-(app/'test/ios.css').write_text(css, 'utf-8')
-(app/'test/index.html').write_text(trial, 'utf-8')
-(app/'test/manifest.webmanifest').write_text(json.dumps({
-    'name': 'BBL Test', 'short_name': 'BBL Test', 'id': './', 'start_url': './', 'scope': './', 'display': 'standalone', 'background_color': '#ffffff',
-    'icons': [{'src': f'../icon-{n}.png', 'sizes': f'{n}x{n}', 'type': 'image/png'} for n in (192, 512)]}, indent=1), 'utf-8')
+page = page.replace('%%BUILD%%', hashlib.sha256(page.encode() + (app/'ios.css').read_bytes()).hexdigest()[:6])
+(app/'index.html').write_text(page, 'utf-8')
+(app/'manifest.webmanifest').write_text(json.dumps({
+  'name': 'BikeBuildList', 'short_name': 'BikeBuildList', 'id': './', 'start_url': './', 'scope': './', 'display': 'standalone',
+  'background_color': '#ffffff',
+  'icons': [{'src': f'icon-{n}.png', 'sizes': f'{n}x{n}', 'type': 'image/png'} for n in (192, 512)]}, indent=1), 'utf-8')
 files = [*(f'icon-{n}.png' for n in (180, 192, 512, 'tab')), 'base.css', 'web.css', 'ios.css', *sorted(f'icons/{f.name}' for f in (app/'icons').glob('*.svg'))]
 version = hashlib.sha256(page.encode() + b''.join((app/f).read_bytes() for f in files)).hexdigest()[:10]
-if RELEASE:
-  (app/'sw.js').write_text((src/'sw.js').read_text('utf-8').replace('%%VERSION%%', version).replace("'%%FILES%%'", ', '.join(f"'{f}'" for f in files)), 'utf-8')
+(app/'sw.js').write_text((src/'sw.js').read_text('utf-8').replace('%%VERSION%%', version).replace("'%%FILES%%'", ', '.join(f"'{f}'" for f in files)), 'utf-8')

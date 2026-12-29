@@ -9,6 +9,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-title" content="BikeBuildList">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#ffffff">
 <script>if(matchMedia('(pointer:coarse)').matches)document.documentElement.classList.add('ios')</script>
@@ -25,7 +27,7 @@ w.addEventListener('controllerchange',()=>{if(!had)return;fresh=true;if(!used)sh
 w.register('sw.js').then(r=>document.addEventListener('visibilitychange',()=>{if(document.hidden)return;show();r.update().catch(()=>{})}))}</script>
 <script>try{for(const[a,b]of[["buildlist","bikebuildlist"],["bikeparts","bikebuildlist"],["buildlistTheme","bikebuildlistTheme"],["bikepartsTheme","bikebuildlistTheme"],["buildlistSidebar","bikebuildlistSidebar"],["bikepartsSidebar","bikebuildlistSidebar"],["fahrradteile","bikebuildlist"],["bikepartsModus","bikebuildlistTheme"],["fahrradteileModus","bikebuildlistTheme"]]){const v=localStorage.getItem(a);if(v!==null){if(localStorage.getItem(b)===null)localStorage.setItem(b,v);localStorage.removeItem(a)}}const m=localStorage.bikebuildlistTheme;if(m==="light"||m==="dark")document.documentElement.dataset.theme=m}catch{}</script>
 <link rel="stylesheet" href="base.css?v=b3567006">
-<script>document.write('<link rel="stylesheet" href="'+(document.documentElement.classList.contains('ios')?'ios.css?v=9e57914a':'web.css?v=6c7b5e52')+'">')</script>
+<script>document.write('<link rel="stylesheet" href="'+(document.documentElement.classList.contains('ios')?'ios.css?v=14800f4a':'web.css?v=6c7b5e52')+'">')</script>
 </head>
 <body>
 <div class="app">
@@ -75,7 +77,7 @@ w.register('sw.js').then(r=>document.addEventListener('visibilitychange',()=>{if
     <label class="field"><span>Price €</span><input id="f-price" inputmode="decimal"></label>
     <label class="field" id="buildField"><span>Build</span><input id="f-build" data-list="build" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="options" placeholder="empty = not installed"></label>
     <label class="field"><span>Condition</span><select id="f-condition"><option value="">–</option><option>New</option><option>Very good</option><option>Good</option><option>Ok</option><option>Used</option></select></label>
-    <label class="field" id="yearField"><span>Year bought</span><input id="f-year" inputmode="numeric" maxlength="4"></label>
+    <label class="field"><span>Year bought</span><input id="f-year" inputmode="numeric" maxlength="4"></label>
     <label class="field" id="njsField"><span>NJS certified</span><input type="checkbox" id="f-njs"></label>
     <label class="field wide"><span>Notes</span><textarea id="f-notes" placeholder="Size, standard, length …"></textarea></label>
     <div class="field wide" id="photoField"><span>Photo</span><div class="photoRow"><img id="photoPreview" alt="" hidden><div class="photoTools"><a id="photoSearch" target="_blank" rel="noopener noreferrer" href="https://www.google.com/search?udm=2">Find image online</a><button type="button" id="photoChoose">Choose photo</button><button type="button" id="photoPaste" hidden>Paste photo</button><button type="button" id="photoRemove" class="dim" hidden>Remove</button><input type="file" id="photoFile" accept="image/*" hidden><p class="dim" id="photoHint" role="status"></p></div></div></div>
@@ -733,10 +735,19 @@ const icon=i=>{const n=ICONS[i]??i;return`<svg viewBox="0 0 24 24" aria-hidden="
 const ICONS={all:'parts',build:'builds',group:'folder',none:''}; // where the file in icons/ has another name
 
 /* Where we are. Phone: tabs, "place" covers settings and trash. iPad: "pick" is the choice in the sidebar. */
-let lockedAt=null,place=null,pick={type:'all'},selected=null,lastBuild='',lastParts=view==='brand'?'brand':'group';const scrolled={};
+let place=null,pick={type:'all'},selected=null,lastBuild='',lastParts=view==='brand'?'brand':'group';const scrolled={};
 const FILTERS={build:p=>p.build===pick.value,group:p=>p.group===pick.value};
 const tabNow=()=>place||(view==='build'||view==='tools'?view:'parts');
-const box=()=>wide()?APP_BOX:document.scrollingElement;
+// The app uses the whole display, and the page never scrolls. Only .app does, and the bars lie beside it, not in it:
+// a finger on their buttons does not stop the list, and a sheet can open while the list is still running.
+APP_BOX.after($('navbar'),$('tabs'));
+let ran=0;APP_BOX.addEventListener('scroll',()=>{ran=performance.now()},{passive:true});
+function toY(y){
+  if(performance.now()-ran<150){ // still running from the page before: it has to stop, or it would go on in the new one
+    APP_BOX.style.overflowY='hidden';requestAnimationFrame(()=>requestAnimationFrame(()=>{APP_BOX.style.overflowY='';APP_BOX.scrollTop=y}));
+  }
+  APP_BOX.scrollTop=y;
+}
 const trash=()=>[...data.trash||[],...data.trashBuilds||[]]; // parts and builds
 const isBuild=x=>!('part'in x);
 // Phone: "Builds" lists the builds, a tap opens one. The trash and an open build are one level deeper and have a back button.
@@ -746,14 +757,14 @@ function setPart(id){
   if(id&&!part){paused=searchedAt;searchedAt=null}else if(!id&&part){searchedAt=paused;paused=null}
   part=id;root.classList.toggle('searching',searchedAt!==null);
 }
-const openPart=id=>{partY=scrollY;$('search').blur();slide(true,()=>{setPart(id);render();scrollTo(0,0);titleState();moved()})};
+const openPart=id=>{partY=APP_BOX.scrollTop;$('search').blur();slide(true,()=>{setPart(id);render();toY(0);titleState();moved()})};
 const inBuild=()=>!wide()&&!place&&view==='build'&&pick.type==='build';
 const depth=()=>wide()?0:(place==='trash'||inBuild())+!!part,deep=()=>depth()>0;
 const pickBuild=n=>{lastBuild=n;pick={type:'build',value:n};scopeFilter=FILTERS.build;clearFilters()};
-const openBuild=n=>{listY=scrollY;slide(true,()=>{pickBuild(n);render();scrollTo(0,0);titleState();moved()})};
+const openBuild=n=>{listY=APP_BOX.scrollTop;slide(true,()=>{pickBuild(n);render();toY(0);titleState();moved()})};
 const goBack=()=>{if(part)setPart(null);else if(place==='trash')place='settings';else{pick={type:'all'};scopeFilter=null;clearFilters()}};
 const backY=()=>part?partY:inBuild()?listY:0;
-const back=()=>{const y=backY();slide(false,()=>{goBack();render();scrollTo(0,y);titleState();moved()})};
+const back=()=>{const y=backY();slide(false,()=>{goBack();render();toY(y);titleState();moved()})};
 function go(to){
   pick=to;place=to.type==='settings'||to.type==='trash'?to.type:null;
   if(!place)setView(to.type==='tools'||to.type==='group'&&TOOL_GROUPS.includes(to.value)?'tools':lastParts);
@@ -763,12 +774,12 @@ if(wide())go({type:view==='tools'?'tools':'all'});
 // Turning the device keeps the place, the search and the filters
 wideQuery.addEventListener('change',()=>{
   if(part){selected=part;setPart(null)}
-  const tab=tabNow(),was=pick.type;sheet(false);lock();
+  const tab=tabNow(),was=pick.type;sheet(false);
   if(wide()){
     pick=tab==='build'?data?.builds.some(b=>b.name===lastBuild)?{type:'build',value:lastBuild}:{type:'all'}:{type:tab==='parts'?'all':tab};
     if(tab==='build')setView(lastParts);
   }else if(was==='build'){lastBuild=pick.value;setView('build')}else pick={type:'all'};
-  scopeFilter=FILTERS[pick.type]||null;if(searchedAt!==null)searchedAt=pageNow();if(data)render();scrollTo(0,0);APP_BOX.scrollTop=0;
+  scopeFilter=FILTERS[pick.type]||null;if(searchedAt!==null)searchedAt=pageNow();if(data)render();APP_BOX.scrollTop=0;ran=0;
 });
 
 // No zooming with two fingers: iOS does not listen to the viewport alone in every case, so its own gesture is stopped, too
@@ -804,7 +815,7 @@ const pageNow=()=>[tabNow(),pick.type,pick.value].join('|');
 function searching(on,move=true){
   if(on===(searchedAt!==null))return;
   const still=[...document.querySelectorAll('.app .top'),...$('columns').children],y=e=>e.getBoundingClientRect().top,i=$('search'),t=$('largeTitle'),pane=searchBox.querySelector('.pane'),[grey,glass]=pane.children,clear=searchBox.querySelector('.clear');
-  const top=()=>{if(wide())APP_BOX.scrollTop=0;else scrollTo(0,0)};if(!on)top();
+  const top=()=>toY(0);if(!on)top();
   const was=[y(searchBox),i.offsetWidth,...still.map(y)],box=searchBox.getBoundingClientRect().left;
   searchedAt=on?pageNow():null;root.classList.toggle('searching',on);top();
   if(!move||calm.matches)return;
@@ -828,7 +839,7 @@ $('searchEnd').onclick=()=>{
 $('importTitle').textContent='Excel'; // leaves room for the import button
 $('file').insertAdjacentHTML('beforebegin','<div id="trashRow"><button id="openTrash">Trash<span></span></button></div>');
 
-$('file').insertAdjacentHTML('beforeend','<p id="build">Version aca0af</p>');
+$('file').insertAdjacentHTML('beforeend','<p id="build">Version 6621ad</p>');
 
 // Next to the list, not inside it: Safari on the iPhone cuts off fixed elements at the edge of a scrolling box
 APP_BOX.insertAdjacentHTML('afterend','<div id="sideShade"></div>');APP_BOX.after($('nav'),$('detail'),$('filter'),$('shade'));
@@ -853,10 +864,12 @@ function thumb(p,sign=GROUP_ICONS[p.group]||'tools'){
   return`<span class="thumb${t?.src?' photo':''}" data-of="${esc(p.id)}" aria-hidden="true">${t?.src?`<img src="${t.src}" alt="">`:icon(sign)}</span>`;
 }
 const deletedOn=p=>p.trashedAt&&'Deleted '+new Date(p.trashedAt).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
-const rowOf=(p,attr)=>{
-  const info=[attr==='data-trash'&&deletedOn(p),view==='brand'&&p.group,!isTool(p)&&view!=='build'&&pick.type!=='build'&&(p.build||'Not installed'),p.condition,p.year,p.notes].filter(Boolean).join(' · ');
-  return`<button class="row" ${attr}="${esc(p.id)}"><span>${esc(p.part)}</span><span>${esc(name(p)||'–')}${badge(p)}</span><span>${esc(info)}</span><span>${p.price==null?'':money(p.price)}</span>${thumb(p)}</button>`;
+// The third line of a row. The NJS stamp stands behind the year. The notes are only on the page of the part.
+const infoOf=(p,attr)=>{
+  const head=[attr==='data-trash'&&deletedOn(p),view==='brand'&&p.group,!isTool(p)&&view!=='build'&&pick.type!=='build'&&(p.build||'Not installed'),p.condition,p.year].filter(Boolean).join(' · '),stamp=head?badge(p):badge(p).replace('&nbsp;','').replace('"njs"','"njs first"');
+  return esc(head)+stamp;
 };
+const rowOf=(p,attr)=>`<button class="row" ${attr}="${esc(p.id)}"><span>${esc(p.part)}</span><span>${esc(name(p)||'–')}</span><span>${infoOf(p,attr)}</span><span>${p.price==null?'':money(p.price)}</span>${thumb(p)}</button>`;
 rowHtml=p=>p?rowOf(p,'data-id'):`<span class="thumb" aria-hidden="true">${icon('add')}</span>`;
 // The list of the builds. The picture is its own, otherwise the one of the frame. The search finds a build by its name, its notes and its parts.
 function buildRows(){
@@ -873,33 +886,13 @@ function emptyState(){
   return view==='tools'?empty('tools','No tools yet','Add your first tool, or import a list in the settings.','<button class="button" data-do="add">Add tool</button>')
     :empty('all','No parts yet','Add your first part, or import a list in the settings.','<button class="button" data-do="add">Add part</button>');
 }
-// iOS copies the colour of its status bar from whatever lies on top at the middle of the upper edge, but it looks again only when a fixed
-// strip comes or goes, not when a colour changes. So a strip of its own lies above the navigation bar, and every new colour gets a fresh one:
-// at once, and again when all movement is over, in case iOS looked too early. Behind an open sheet everything is darker, the status bar too:
-// there the strip is a popover, because only that lies above the shade of a dialog.
-const FULL=root.classList.contains('full'); // trial (see build.py): the page itself lies behind the status bar
-// iOS gives such a page the whole height only if it is as long as the display. A shorter one ends above the lower edge, and the tab bar with it.
+// Behind the status bar iOS gives a page the whole height only if it is as long as the display. A shorter one ends above the lower edge, and the tab bar with it.
 // Only when the app fills the display, not in a window of an iPad. The sizes of the screen don't turn with the device.
-if(FULL&&navigator.standalone){
-  const fill=()=>root.style.minHeight=innerWidth===screen.width&&matchMedia('(orientation:portrait)').matches?screen.height+'px':'';
+if(navigator.standalone){
+  const fill=()=>root.style.setProperty('--page',parseFloat(getComputedStyle($('navbar')).paddingTop)>0&&innerWidth===screen.width&&matchMedia('(orientation:portrait)').matches?screen.height+'px':'100%');
   fill();addEventListener('resize',fill);
 }
-let barColour='',barTimer;
 const sheets=()=>document.querySelectorAll('dialog[open],aside.open').length;
-const shaded=()=>getComputedStyle(document.body).backgroundColor.replace(/\d+/g,n=>Math.round(n*.68**sheets())); // .68: see dialog::backdrop
-function freshStrip(){
-  $('statusStrip')?.remove();document.body.offsetHeight;
-  requestAnimationFrame(()=>requestAnimationFrame(()=>{
-    $('statusStrip')?.remove();const e=document.createElement('div');e.id='statusStrip';e.setAttribute('aria-hidden','true');
-    e.style.backgroundColor=shaded();if(sheets())e.popover='manual';document.body.append(e);if(e.popover)e.showPopover();
-  }));
-}
-function statusBar(){
-  const c=shaded();document.querySelector('meta[name=theme-color]').content=c;if(FULL||c===barColour)return;
-  barColour=c;freshStrip();clearTimeout(barTimer);barTimer=setTimeout(freshStrip,600);
-}
-new MutationObserver(statusBar).observe(root,{attributes:true,attributeFilter:['data-theme']});
-matchMedia('(prefers-color-scheme:dark)').addEventListener('change',statusBar);
 onRender=()=>{
   if(part&&!data.parts.some(p=>p.id===part))setPart(null);
   if(inBuild()&&!data.builds.some(b=>b.name===pick.value)){data.builds.some(b=>b.name===lastBuild)?pickBuild(lastBuild):goBack();return render()} // renamed or dissolved
@@ -928,7 +921,7 @@ onRender=()=>{
   else if(inBuild())$('columns').innerHTML=shown.length?`<section><div class="row title"></div>${shown.sort(SORT[sort]).map(p=>rowOf(p,'data-id')).join('')}</section>`:emptyState();
   else if(!$('columns').querySelector('section'))$('columns').innerHTML=emptyState();
   $('tabs').style.setProperty('--tab',['build','parts','tools','settings'].indexOf(tab==='trash'?'settings':tab));
-  sidebar();detail();animate(tab);statusBar();titleState();
+  sidebar();detail();animate(tab);titleState();
 };
 
 /* ---------- Motion: short, only when something really changes, and never with "Reduce Motion" ---------- */
@@ -938,7 +931,7 @@ let before=null;
 function animate(tab){
   const page=[tab,pick.type,pick.value,part].join('|'),old=before,rows=new Map;
   const content=JSON.stringify([data.parts.map(p=>[p.id,p.part,p.group,p.brand,p.build,p.price]),trash().map(p=>p.id),data.builds.map(b=>b.name)]);
-  const scroll=wide()?APP_BOX.scrollTop:lockedAt??scrollY;
+  const scroll=APP_BOX.scrollTop;
   for(const e of $('columns').querySelectorAll('.row[data-id],.row[data-trash],.row[data-open],.groupTitle'))rows.set(e.dataset.id||e.dataset.trash||e.dataset.open&&'build '+e.dataset.open||'#'+e.firstElementChild.textContent,[e,e.getBoundingClientRect().top+scroll]);
   before={page,view,content,rows,width:innerWidth,tab,deep:depth()};
   const fresh=[...$('columns').children]; // never animate #columns itself: Chromium would lose the place where its rows can be tapped
@@ -1054,8 +1047,8 @@ for(const i of['columns','detail'])$(i).addEventListener('change',e=>{
   if(!e.target.matches('.info input'))return;
   const on=e.target.checked,p=data.parts.find(x=>x.id===(part||selected)),info=e.target.closest('.info');if(!p)return;
   update(d=>{const q=d.parts.find(x=>x.id===p.id);if(q)q.njs=on},true,false);
-  const text=esc(name(p)||'')+badge({njs:on}),row=[...$('columns').querySelectorAll('.row')].find(r=>r.dataset.id===p.id);
-  info.previousElementSibling.innerHTML=text;if(row)row.children[1].innerHTML=(name(p)?'':'–')+text;
+  const row=[...$('columns').querySelectorAll('.row')].find(r=>r.dataset.id===p.id);
+  info.previousElementSibling.innerHTML=esc(name(p)||'')+badge({njs:on});if(row)row.children[2].innerHTML=infoOf({...p,njs:on},'data-id');
 });
 function detail(){
   if(!wide()){$('detail').innerHTML='';return} // not to be seen, so no second copy of the photo
@@ -1088,14 +1081,14 @@ startSide();shortQuery.addEventListener('change',startSide);
 $('tabs').onclick=e=>{
   const tab=e.target.closest('button')?.dataset.tab,old=tabNow();if(!tab)return;
   if(tab===old&&(part||inBuild()))return back();
-  if(tab===old)return scrollTo({top:0,behavior:'smooth'});
-  scrolled[old]=inBuild()?listY:part?partY:scrollY;setPart(null);pick={type:'all'};scopeFilter=null;place=tab==='settings'?tab:null;
+  if(tab===old)return APP_BOX.scrollTo({top:0,behavior:'smooth'});
+  scrolled[old]=inBuild()?listY:part?partY:APP_BOX.scrollTop;setPart(null);pick={type:'all'};scopeFilter=null;place=tab==='settings'?tab:null;
   if(!place)setView(tab==='parts'?lastParts:tab);
   // Logo and small title are in place at once, they move only while scrolling
-  root.classList.add('still');render();scrollTo(0,scrolled[tab]||0);titleState();moved();
+  root.classList.add('still');render();toY(scrolled[tab]||0);titleState();moved();
   setTimeout(()=>root.classList.remove('still'),120);
 };
-$('openTrash').onclick=()=>slide(true,()=>{place='trash';render();scrollTo(0,0);titleState();moved()});
+$('openTrash').onclick=()=>slide(true,()=>{place='trash';render();toY(0);titleState();moved()});
 $('backBtn').onclick=back;
 $('dropBtn').onclick=()=>act('trash',data.parts.find(p=>p.id===part));
 $('addBtn').onclick=()=>{
@@ -1413,35 +1406,36 @@ $('columns').addEventListener('keydown',e=>{
   const l=[...$('columns').querySelectorAll('button.row')],i=l.indexOf(document.activeElement);if(i<0)return;
   e.preventDefault();const n=l[i+(e.key==='ArrowDown'?1:-1)];if(n){n.focus();if(n.dataset.id)n.click()}
 });
+// A tap on the status bar scrolls to the top everywhere in iOS, but in a web app it only moves the page, never a box in it. So the page, on which
+// nothing can be seen moving, is a little longer than the display and rests at its end. When it goes up without a finger, that was such a tap.
+const PAGE=document.scrollingElement,rest=()=>!wide()&&root.dataset.tab?10:0; // 10: see min-height in ios.css
+{
+  let fingers=0,quiet=0,back=0;const settle=()=>{if(!fingers&&PAGE.scrollTop!==rest())PAGE.scrollTop=rest()},hush=ms=>{quiet=Math.max(quiet,performance.now()+ms)};
+  for(const t of['touchstart','touchend','touchcancel'])document.addEventListener(t,e=>{fingers=e.touches.length;hush(300)},{passive:true,capture:true});
+  for(const t of['focusin','focusout'])document.addEventListener(t,e=>{if(typesText(e.target))hush(700)}); // the keyboard moves the page, too
+  addEventListener('resize',()=>hush(500));
+  document.addEventListener('scroll',e=>{
+    if(e.target!==document||!rest())return;
+    clearTimeout(back);back=setTimeout(settle,250);
+    if(PAGE.scrollTop>=rest()-1||fingers||performance.now()<quiet||typesText(document.activeElement))return;
+    hush(400);const open=[...document.querySelectorAll('dialog[open],#filter.open')].at(-1);
+    (open||APP_BOX).scrollTo({top:0,behavior:calm.matches?'auto':'smooth'});
+  },{passive:true});
+  new MutationObserver(settle).observe(root,{attributes:true,attributeFilter:['data-tab']});
+  document.addEventListener('visibilitychange',()=>setTimeout(settle,300));
+  wideQuery.addEventListener('change',()=>setTimeout(settle,300));
+}
 // The small title in the bar appears when the large one has gone below it
-function titleState(){const r=(part&&$('columns').querySelector('.partInfo h2')||$('titleText')).getBoundingClientRect();root.classList.toggle('scrolled',!r.height||r.bottom<70)}
+function titleState(){const r=(part&&$('columns').querySelector('.partInfo h2')||$('titleText')).getBoundingClientRect();root.classList.toggle('scrolled',!r.height||r.bottom<$('navbar').getBoundingClientRect().bottom+10)}
 new IntersectionObserver(titleState,{rootMargin:'-70px 0px 0px'}).observe($('titleText'));
 
 const moved=()=>{
-  root.classList.toggle('moved',(wide()?APP_BOX.scrollTop:lockedAt??scrollY)>4);if(part)titleState();
+  root.classList.toggle('moved',APP_BOX.scrollTop>4);titleState();
   const d=$('detail'),h=d.querySelector('h2'),bar=d.querySelector('.acts');
   d.classList.toggle('moved',d.scrollTop>4);d.classList.toggle('titled',!!bar&&h.getBoundingClientRect().bottom<bar.getBoundingClientRect().bottom);
 };
 addEventListener('scroll',moved,{passive:true,capture:true});
 
-// While a sheet is open the page behind it stays put. Fingers cannot move it, that is enough as long as nobody types: fixing the page
-// makes iOS draw it anew, and for one frame the rows shine through at the top. Only before the keyboard comes the page is fixed (typing),
-// because iOS would push it up. The contents of the sheet end above the keyboard.
-document.addEventListener('touchmove',e=>{
-  if(!e.cancelable||e.touches.length>1||!sheets()||wide())return;
-  const t=e.touches[0],box=e.target.closest('dialog'),r=box?.getBoundingClientRect(); // the shade around a sheet belongs to it, too, but lets the page scroll
-  if(!r||t.clientY>=r.top&&t.clientY<=r.bottom)for(let b=e.target;b&&b!==document.body&&b!==root;b=b.parentElement)if(b.scrollHeight>b.clientHeight+1&&/auto|scroll/.test(getComputedStyle(b).overflowY)||b.type==='range')return;
-  e.preventDefault();
-},{passive:false});
-function lock(typing){
-  const open=!wide()&&sheets()>0&&(typing===true||lockedAt!==null);
-  if(open===(lockedAt!==null))return;
-  if(open){lockedAt=scrollY;document.body.style.top=-lockedAt+'px';root.classList.add('locked');scrollTo(0,0)}
-  else{const y=lockedAt;lockedAt=null;root.classList.remove('locked');document.body.style.top='';scrollTo(0,y)}
-}
-const watch=new MutationObserver(()=>{lock();statusBar()});
-for(const d of document.querySelectorAll('dialog'))watch.observe(d,{attributes:true,attributeFilter:['open']});
-watch.observe($('sidebar'),{attributes:true,attributeFilter:['class']});
 const typesText=e=>e?.matches?.('textarea,input:not([type=checkbox],[type=file])');
 // Scrolls only inside the sheet, and only as far as needed
 function reveal(e){
@@ -1452,7 +1446,7 @@ function reveal(e){
 let keyboard=0,closing;
 function fitKeyboard(){
   const v=visualViewport,gap=innerHeight-v.height,now=v.scale<1.05&&gap>100?Math.round(gap):0;
-  if((lockedAt!==null||wide())&&v.scale<1.05&&(scrollY||v.offsetTop>1))scrollTo(0,0); // iOS pushed the page up for the keyboard: only the columns and sheets may scroll
+  if(v.scale<1.05&&(Math.abs(PAGE.scrollTop-rest())>1||v.offsetTop>1))PAGE.scrollTop=rest(); // iOS pushed the page up for the keyboard: only the columns and sheets may scroll
   clearTimeout(closing);
   if(now===keyboard)return;
   const set=()=>{keyboard=now;root.style.setProperty('--keyboard',now+'px')};
@@ -1465,7 +1459,7 @@ if(window.visualViewport)for(const t of['resize','scroll'])visualViewport.addEve
 // pretends to be at the top, so iOS sees no reason to scroll.
 if(TOUCH){
   const inSheet=e=>typesText(e)&&(e.id==='search'||e.closest('dialog,#filter'));
-  const park=e=>{if(e.id!=='search')lock(true);e.style.transform='translateY(-2000px)';requestAnimationFrame(()=>{e.style.transform='';if(keyboard)requestAnimationFrame(()=>reveal(e))})};
+  const park=e=>{e.style.transform='translateY(-2000px)';requestAnimationFrame(()=>{e.style.transform='';if(keyboard)requestAnimationFrame(()=>reveal(e))})};
   let tap=null;
   document.addEventListener('touchstart',e=>{const t=e.touches[0];tap=e.touches.length===1?[t.clientX,t.clientY]:null},{passive:true,capture:true});
   document.addEventListener('touchend',e=>{
@@ -1488,11 +1482,11 @@ if(TOUCH){
 // Pulling from the left edge goes back. A copy of the page follows the finger, the page before it is already underneath.
 // The finger lies on a strip of its own (#edge), which stays when the page below is drawn again. Safari can lose a touch whose element is gone, and then the copy would stay where it is.
 const EDGE=28;let pulling=null; // ends the pull that is under way
-document.body.insertAdjacentHTML('beforeend','<div id="edge" aria-hidden="true"></div>');
+APP_BOX.insertAdjacentHTML('afterbegin','<div id="edge" aria-hidden="true"></div>'); // in the box that scrolls, so that a finger there can scroll, too
 $('edge').onclick=e=>{$('edge').style.display='none';const under=document.elementFromPoint(e.clientX,e.clientY);$('edge').style.display='';(under?.closest('button,a,label')||under)?.click()};
 function pullBack(e){
   const start=e.touches[0],began=e.timeStamp,target=e.target,was=[place,pick,scopeFilter],open=part,to=backY();let s=null,x=0,seen=[],y=0;
-  const begin=()=>{y=scrollY;s=stage(()=>{goBack();render();scrollTo(0,to);titleState();moved()},false);s.at(0)};
+  const begin=()=>{y=APP_BOX.scrollTop;s=stage(()=>{goBack();render();toY(to);titleState();moved()},false);s.at(0)};
   const move=e=>{
     const t=e.touches[0],dx=t.clientX-start.clientX,dy=t.clientY-start.clientY;
     if(!s){
@@ -1511,7 +1505,7 @@ function pullBack(e){
     stop();if(!s)return;muted=Date.now();
     const[a,z]=[seen.length>1?seen[0]:[began,start.clientX],seen.at(-1)],speed=z[0]>a[0]&&e.timeStamp-z[0]<80?(z[1]-a[1])/(z[0]-a[0]):0;
     const lost=e.type!=='touchend',back=lost?z[1]>=a[1]:speed>-.2&&(x>innerWidth/2||x>30&&speed>.3);
-    s.glide(x/(innerWidth+60),back?1:0,()=>{if(back)return;before=null;[place,pick,scopeFilter]=was;if(open)setPart(open);render();scrollTo(0,y);titleState();moved()});
+    s.glide(x/(innerWidth+60),back?1:0,()=>{if(back)return;before=null;[place,pick,scopeFilter]=was;if(open)setPart(open);render();toY(y);titleState();moved()});
   };
   target.addEventListener('touchmove',move,{passive:false});for(const t of['touchend','touchcancel'])target.addEventListener(t,end);
   pulling=()=>end({type:'touchcancel',timeStamp:performance.now()});
