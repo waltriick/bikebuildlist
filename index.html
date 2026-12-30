@@ -26,7 +26,7 @@ addEventListener('pointerdown',()=>{used=true},{capture:true,once:true});
 w.addEventListener('controllerchange',()=>{if(!had)return;fresh=true;if(!used)show()});
 w.register('sw.js').then(r=>document.addEventListener('visibilitychange',()=>{if(document.hidden)return;show();r.update().catch(()=>{})}))}</script>
 <script>try{const m=localStorage.bikebuildlistTheme;if(m==="light"||m==="dark")document.documentElement.dataset.theme=m}catch{}</script>
-<link rel="stylesheet" href="base.css?v=b3567006">
+<link rel="stylesheet" href="base.css?v=0a6a75f5">
 <script>document.write('<link rel="stylesheet" href="'+(document.documentElement.classList.contains('ios')?'ios.css?v=b95c191d':'web.css?v=6c7b5e52')+'">')</script>
 </head>
 <body>
@@ -345,10 +345,10 @@ function render(){
   $('top').dataset.n=e.length;
   $('columns').innerHTML=e.map(([k,t])=>{
     const head='<div class="row title dim"><span>'+(view==='tools'?'Tool':'Part')+'</span><span>Model</span><span>Year</span><span>Price</span></div>';
-    const rows=t.map(p=>rowHtml?rowHtml(p):`<button class="row${p.price==null?' empty':''}" data-id="${esc(p.id)}"><span>${esc(p.part)}</span><span>${esc(name(p)||'–')}${badge(p)}</span><span class="dim">${esc(p.year)}</span><span>${money(p.price)}</span></button>`).join('')
+    const rows=t.map(p=>rowHtml?rowHtml(p):`<button class="row${p.price==null?' empty':''}" data-id="${esc(p.id)}"><span>${esc(p.part)}</span><span>${esc([name(p),p.notes].filter(Boolean).join(' · ')||'–')}${badge(p)}</span><span class="dim">${esc(p.year)}</span><span>${money(p.price)}</span></button>`).join('')
       ||(view==='build'?`<button class="row empty" data-build="${esc(k)}"><span>Empty</span><span>Assign parts</span>${rowHtml?'<span></span><span></span>'+rowHtml():''}</button>`:'');
     const build=view==='build'&&data.builds.find(b=>b.name===k);
-    return`<section><div class="groupTitle"><h2>${esc(k)}${build?`<button class="dim" data-build="${esc(k)}">Edit</button>`:''}</h2><span>${t.length?money(sum(t,'price')):''}</span></div>${build&&build.notes?`<p class="dim groupNotes">${esc(build.notes)}</p>`:''}${head}${rows}</section>`}).join('')
+    return`<section><div class="groupTitle"${build?.photo&&!IOS?` data-photo="${esc(k)}"`:''}><h2>${esc(k)}${build?`<button class="dim" data-build="${esc(k)}">Edit</button>`:''}</h2><span>${t.length?money(sum(t,'price')):''}</span></div>${build&&build.notes?`<p class="dim groupNotes">${esc(build.notes)}</p>`:''}${head}${rows}</section>`}).join('')
     ||`<p class="nothing">${u.length?`No ${noun()}s match these filters.`:`No ${noun()}s yet. Add one from the menu at the bottom left, or import your Excel sheet.`}</p>`;
   onRender?.();
 }
@@ -361,22 +361,22 @@ $('sort').onchange=e=>{sort=e.target.value;savePrefs();render()};
 $('views').onclick=e=>{if(e.target.dataset.v){setView(e.target.dataset.v);render()}};
 $('filterToggle').onclick=()=>{$('filterToggle').setAttribute('aria-expanded',$('sidebar').classList.toggle('open'))};
 $('columns').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;b.dataset.build!=null?openBuildDialog(b.dataset.build):dialog(data.parts.find(p=>p.id===b.dataset.id))});
-// Hovering a row shows its photo next to the pointer, keyboard focus shows it next to the row
+// Hovering a row or the title of a build shows its photo next to the pointer, keyboard focus shows it next to the row
 const hidePhoto=()=>{$('hoverPhoto').hidden=true};
 function placePhoto(x,y){
   const i=$('hoverPhoto'),w=i.offsetWidth,h=i.offsetHeight,left=x+18+w>innerWidth-12?x-18-w:x+18;
   i.style.left=Math.max(12,left)+'px';i.style.top=Math.max(12,Math.min(y+18,innerHeight-12-h))+'px';
 }
 async function hoverPhoto(row,x,y){
-  const p=row&&data.parts.find(q=>q.id===row.dataset.id),i=$('hoverPhoto');
+  const build=row?.dataset.photo,p=row&&(build!=null?data.builds.find(b=>b.name===build):data.parts.find(q=>q.id===row.dataset.id)),i=$('hoverPhoto');
   if(!p?.photo)return hidePhoto();
   if(i.getAttribute('src')!==p.photo)i.src=p.photo;
-  i.alt=p.part+' '+name(p);i.hidden=false;placePhoto(x,y);
+  i.alt=build??p.part+' '+name(p);i.hidden=false;placePhoto(x,y);
   if(!i.complete){try{await i.decode()}catch{}if(!i.hidden)placePhoto(x,y)}
 }
-$('columns').addEventListener('pointermove',e=>{if(e.pointerType==='mouse')hoverPhoto(e.target.closest('[data-id]'),e.clientX,e.clientY)});
+$('columns').addEventListener('pointermove',e=>{if(e.pointerType==='mouse')hoverPhoto(e.target.closest('[data-id],[data-photo]'),e.clientX,e.clientY)});
 $('columns').addEventListener('pointerleave',hidePhoto);
-$('columns').addEventListener('focusin',e=>{const b=e.target.closest('[data-id]');if(b?.matches(':focus-visible')){const r=b.getBoundingClientRect();hoverPhoto(b,r.left+r.width/2,r.bottom-12)}});
+$('columns').addEventListener('focusin',e=>{const b=e.target.closest('[data-id],[data-photo]');if(b&&e.target.matches(':focus-visible')){const r=b.getBoundingClientRect();hoverPhoto(b,r.left+r.width/2,r.bottom-12)}});
 $('columns').addEventListener('focusout',hidePhoto);
 $('columns').addEventListener('click',hidePhoto);
 addEventListener('scroll',hidePhoto,true);
@@ -479,6 +479,7 @@ function dialog(p,part='',group='Frame'){
   for(const k of TEXT_FIELDS)$('f-'+k).value=v[k]||'';
   $('f-njs').checked=!!v.njs;
   $('f-paid').value=fieldNumber(v.paid);$('f-price').value=fieldNumber(v.price);
+  if(!IOS)$('form').querySelector('.fields').append($('photoField'));
   photo=v.photo||'';photoJob++;showPhoto();hint(photo?'':HINT);
   updateKind();
   SUGGEST.brand=unique([...BRANDS,...data.parts.map(x=>x.brand)]);
@@ -525,15 +526,17 @@ function takeImage(dt,intoField){
 }
 $('photoFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)loadPhoto(f)};
 $('photoSearch').onclick=e=>{
-  const q=['brand','model','part'].map(k=>$('f-'+k).value.trim()).filter(Boolean).join(' ');
-  if(!q){e.preventDefault();return hint('Enter the part, brand or model first.')}
+  const build=$('buildDialog').open,q=build?$('b-name').value.trim():['brand','model','part'].map(k=>$('f-'+k).value.trim()).filter(Boolean).join(' ');
+  if(!q){e.preventDefault();return hint(build?'Enter the name first.':'Enter the part, brand or model first.')}
   e.currentTarget.href='https://www.google.com/search?udm=2&q='+encodeURIComponent(q);
   hint('');
 };
-$('partDialog').addEventListener('paste',e=>{if(takeImage(e.clipboardData,e.target.matches('input,textarea')))e.preventDefault()});
-$('partDialog').addEventListener('dragover',e=>{e.preventDefault();$('partDialog').classList.add('drop')});
-$('partDialog').addEventListener('dragleave',e=>{if(!$('partDialog').contains(e.relatedTarget))$('partDialog').classList.remove('drop')});
-$('partDialog').addEventListener('drop',e=>{e.preventDefault();$('partDialog').classList.remove('drop');if(!takeImage(e.dataTransfer,false))hint('No image found in what you dropped.')});
+for(const w of IOS?[$('partDialog')]:[$('partDialog'),$('buildDialog')]){
+  w.addEventListener('paste',e=>{if(takeImage(e.clipboardData,e.target.matches('input,textarea')))e.preventDefault()});
+  w.addEventListener('dragover',e=>{e.preventDefault();w.classList.add('drop')});
+  w.addEventListener('dragleave',e=>{if(!w.contains(e.relatedTarget))w.classList.remove('drop')});
+  w.addEventListener('drop',e=>{e.preventDefault();w.classList.remove('drop');if(!takeImage(e.dataTransfer,false))hint('No image found in what you dropped.')});
+}
 $('form').onsubmit=e=>{e.preventDefault();
   const n={id:editedPart?.id||uid(),added:editedPart?.added||new Date().toISOString(),photo};for(const k of TEXT_FIELDS)n[k]=$('f-'+k).value.trim();
   n.part=en(n.part);
@@ -556,7 +559,7 @@ $('addPart').onclick=()=>dialog();
 $('addTool').onclick=()=>dialog(null,'','General tools');
 
 /* ---------- Builds ---------- */
-let editedBuild=null,chosen=new Set(),buildPhoto=''; // the photo of a build is set in the app on a phone or tablet
+let editedBuild=null,chosen=new Set(),buildPhoto=''; // only for the app, on a computer the window of a build borrows the photo field of the parts
 function renderBuildList(){
   const w=$('b-search').value.toLowerCase().split(/\s+/).filter(Boolean);
   $('b-list').innerHTML=data.parts.filter(p=>!isTool(p)).sort((a,b)=>Object.keys(GROUPS).indexOf(a.group)-Object.keys(GROUPS).indexOf(b.group)||SORT.part(a,b)).filter(p=>w.every(x=>[p.part,name(p),p.build].join(' ').toLowerCase().includes(x))).map(p=>`<label class="opt"><input type="checkbox" value="${esc(p.id)}" ${chosen.has(p.id)?'checked':''}><span>${esc(p.part)}</span><span>${esc(name(p))}${p.build&&p.build!==editedBuild?` (now in ${esc(p.build)})`:''}</span><span>${money(p.price)}</span></label>`).join('')||`<p class="dim">${data.parts.some(p=>!isTool(p))?'No parts found.':'No parts yet. You can still create the build.'}</p>`;
@@ -567,6 +570,7 @@ function openBuildDialog(n=null){
   const b=data.builds.find(x=>x.name===n);editedBuild=b?b.name:null;$('buildForm').reset();$('b-name').setCustomValidity('');
   $('buildTitle').textContent=b?'Edit build':'Add build';$('dissolveBuild').hidden=!b;
   $('b-name').value=b?.name||'';$('b-notes').value=b?.notes||'';buildPhoto=b?.photo||'';drawPhotos();
+  if(!IOS){$('b-notes').closest('.field').after($('photoField'));photo=buildPhoto;photoJob++;showPhoto();hint(photo?'':HINT)}
   chosen=new Set(b?data.parts.filter(p=>p.build===b.name).map(p=>p.id):[]);
   renderBuildList();$('buildDialog').showModal();$('buildDialog').scrollTop=0;$(TOUCH?'buildTitle':'b-name').focus();
 }
@@ -575,9 +579,9 @@ $('b-search').oninput=renderBuildList;
 $('b-search').onkeydown=e=>{if(e.key==='Enter')e.preventDefault()};
 $('b-name').oninput=e=>{const v=e.target.value;e.target.setCustomValidity(same(v,'Not installed')||data.builds.some(b=>b.name!==editedBuild&&same(b.name,v))?'This name is already in use.':v&&!v.trim()?'Please enter a name.':'')};
 $('buildForm').onsubmit=e=>{e.preventDefault();
-  const previous=editedBuild,photo=buildPhoto,fresh=$('b-name').value.trim(),notes=$('b-notes').value.trim(),w=new Set(chosen);$('buildDialog').close();
+  const previous=editedBuild,image=IOS?buildPhoto:photo,fresh=$('b-name').value.trim(),notes=$('b-notes').value.trim(),w=new Set(chosen);$('buildDialog').close();
   f.build=f.build.map(x=>x===previous?fresh:x);setView('build');
-  update(d=>{const b=d.builds.find(x=>x.name===previous);if(b)Object.assign(b,{name:fresh,notes,photo});else d.builds.push({name:fresh,notes,photo});
+  update(d=>{const b=d.builds.find(x=>x.name===previous);if(b)Object.assign(b,{name:fresh,notes,photo:image});else d.builds.push({name:fresh,notes,photo:image});
     for(const p of d.parts){if(w.has(p.id))p.build=fresh;else if(previous!==null&&p.build===previous)p.build=''}})};
 $('cancelBuild').onclick=()=>$('buildDialog').close();
 $('addBuild').onclick=()=>openBuildDialog();
@@ -766,7 +770,7 @@ $('searchEnd').onclick=()=>{
 $('importTitle').textContent='Excel'; // leaves room for the import button
 $('file').insertAdjacentHTML('beforebegin','<div id="trashRow"><button id="openTrash">Trash<span></span></button></div>');
 
-$('file').insertAdjacentHTML('beforeend','<p id="build">Version 7f75c0</p>');
+$('file').insertAdjacentHTML('beforeend','<p id="build">Version f6decb</p>');
 
 // Next to the list, not inside it: Safari on the iPhone cuts off fixed elements at the edge of a scrolling box
 APP_BOX.insertAdjacentHTML('afterend','<div id="sideShade"></div>');APP_BOX.after($('nav'),$('detail'),$('filter'),$('shade'));

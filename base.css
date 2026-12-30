@@ -52,7 +52,7 @@ select{cursor:pointer}
 .choices{display:flex;flex-wrap:wrap;gap:8px}
 .photoTools{display:flex;flex-wrap:wrap;gap:4px 16px}
 #photoHint:empty{display:none}
-#partDialog.drop{outline:2px solid var(--ink);outline-offset:-6px}
+:is(#partDialog,#buildDialog).drop{outline:2px solid var(--ink);outline-offset:-6px}
 #text{width:100%;height:130px;border:1px solid var(--line);padding:8px;resize:vertical}
 .scroll{overflow-x:auto;margin:16px 0}
 table{border-collapse:collapse;width:100%}
