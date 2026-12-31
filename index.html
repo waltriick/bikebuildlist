@@ -27,7 +27,7 @@ w.addEventListener('controllerchange',()=>{if(!had)return;fresh=true;if(!used)sh
 w.register('sw.js').then(r=>document.addEventListener('visibilitychange',()=>{if(document.hidden)return;show();r.update().catch(()=>{})}))}</script>
 <script>try{const m=localStorage.bikebuildlistTheme;if(m==="light"||m==="dark")document.documentElement.dataset.theme=m}catch{}</script>
 <link rel="stylesheet" href="base.css?v=0a6a75f5">
-<script>document.write('<link rel="stylesheet" href="'+(document.documentElement.classList.contains('ios')?'ios.css?v=12383162':'web.css?v=431d9d33')+'">')</script>
+<script>document.write('<link rel="stylesheet" href="'+(document.documentElement.classList.contains('ios')?'ios.css?v=e8acc1b4':'web.css?v=431d9d33')+'">')</script>
 </head>
 <body>
 <div class="app">
@@ -854,7 +854,7 @@ $('searchEnd').onclick=()=>{
 $('importTitle').textContent='Excel'; // leaves room for the import button
 $('file').insertAdjacentHTML('beforebegin','<div id="trashRow"><button id="openTrash">Trash<span></span></button></div>');
 
-$('file').insertAdjacentHTML('beforeend','<p id="build">Version 77131a</p>');
+$('file').insertAdjacentHTML('beforeend','<p id="build">Version ff7d1b</p>');
 
 // Next to the list, not inside it: Safari on the iPhone cuts off fixed elements at the edge of a scrolling box
 APP_BOX.insertAdjacentHTML('afterend','<div id="sideShade"></div>');APP_BOX.after($('nav'),$('detail'),$('filter'),$('shade'));
@@ -911,7 +911,7 @@ if(navigator.standalone){
 }
 const sheets=()=>document.querySelectorAll('dialog[open],aside.open').length;
 // The title of a page is written in the lettering of the logo, if it has all the characters
-function showTitle(title){const h=$('titleText'),svg=lettering(title);if(!svg)h.textContent=title;else if(!h.firstElementChild||h.firstElementChild.textContent!==title)h.innerHTML=svg}
+function showTitle(h,title,svg=lettering(title)){if(!svg)h.textContent=title;else if(!h.firstElementChild||h.firstElementChild.textContent!==title)h.innerHTML=svg}
 onRender=()=>{
   if(part&&!data.parts.some(p=>p.id===part))setPart(null);
   if(inBuild()&&!data.builds.some(b=>b.name===pick.value)){data.builds.some(b=>b.name===lastBuild)?pickBuild(lastBuild):goBack();return render()} // renamed or dissolved
@@ -923,7 +923,7 @@ onRender=()=>{
   root.dataset.tab=tab;root.dataset.pick=pick.type;root.classList.toggle('deep',deep());root.classList.toggle('partPage',!!part);root.classList.toggle('buildList',list);$('search').hidden=false;
   $('search').placeholder=list?'Search builds':view==='tools'?'Search tools':'Search parts';
   const title={build:pick.value,group:pick.value}[pick.type]||{parts:'Parts',build:'Builds',tools:'Tools',settings:'Settings',trash:'Trash'}[tab];
-  const one=part&&data.parts.find(p=>p.id===part);showTitle(title);$('smallTitle').textContent=one?one.part:title;
+  const one=part&&data.parts.find(p=>p.id===part);showTitle($('titleText'),title);one?showTitle($('smallTitle'),one.part,null):showTitle($('smallTitle'),title);
   $('subtitle').textContent=tab==='settings'?'':tab==='trash'?plural(trash().length,'item'):list?plural(builds.length,'build')+(builds.length?' · '+money(sum(builds.flatMap(x=>x.parts),'price')):''):$('count').textContent+(shown.length?' · '+money(sum(shown,'price')):'');
   $('editBtn').hidden=!!part||!!place||pick.type!=='build';$('dropBtn').hidden=!part;$('addBtn').hidden=!!part||pick.type==='build'; // a new build: the + beside "Builds" in the sidebar, or the list of the builds
   $('titleNote').textContent=pick.type==='build'?data.builds.find(b=>b.name===pick.value).notes:'';

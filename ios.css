@@ -73,6 +73,9 @@ input,select,textarea{font-size:16px} /* smaller text makes iOS zoom in */
   & .lettering{display:block;width:min(var(--w)*.0875*var(--u),100%*var(--w)/var(--m));height:auto;overflow:visible;fill:currentColor;stroke:none}& .lettering+.lettering{margin-top:15px}
   & .spoken{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
   & #largeTitle h1:has(.lettering){position:relative;padding-top:5px;padding-bottom:14px}
+  /* The same in the bar while scrolling, two lines of a long name a little smaller */
+  & #navbar #smallTitle:has(.lettering){--s:.04;min-width:0;overflow:visible;max-height:none}& #navbar #smallTitle:has(.lettering+.lettering){--s:.03}
+  & #smallTitle .lettering{width:min(var(--w)*var(--s)*min(var(--u),1.24px),100%*var(--w)/var(--m));margin-inline:auto}& #smallTitle .lettering+.lettering{margin-top:5px}
   & #largeTitle p{margin:2px 0 0;color:var(--dim);font-size:calc(15*var(--u))}
   & .search{display:block;width:calc(100% - 32px);height:var(--field);margin:0 16px 12px;padding:0 46px 0 44px;border:0;border-radius:99px;background:var(--fill) var(--lens) 15px 50%/21px no-repeat}
   & .searchBox{position:relative}& .search::-webkit-search-cancel-button{display:none}
@@ -416,7 +419,7 @@ input,select,textarea{font-size:16px} /* smaller text makes iOS zoom in */
   & :is(dialog,#filter):not(#x){width:min(600px,calc(100vw - var(--left) - var(--right) - 24px));max-height:calc(100dvh - 16px - var(--keyboard,0px))}
   & dialog>:is(form,.in){padding-bottom:16px}
   & dialog{--in:8px}
-  & #navbar #smallTitle{padding-left:4px;text-align:left}
+  & #navbar #smallTitle{padding-left:4px;text-align:left}& #navbar #smallTitle .lettering{margin-inline:0}
   &:not([data-tab]) .head{padding:20px calc(var(--left) + 20px) 0}& .start{padding:16px calc(var(--right) + 20px) calc(var(--bottom) + 12px) calc(var(--left) + 20px);max-width:calc(var(--left) + 460px)}
   & #toast{bottom:var(--bottom)}
 }}

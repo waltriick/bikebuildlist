@@ -168,7 +168,7 @@ if(navigator.standalone){
 }
 const sheets=()=>document.querySelectorAll('dialog[open],aside.open').length;
 // The title of a page is written in the lettering of the logo, if it has all the characters
-function showTitle(title){const h=$('titleText'),svg=lettering(title);if(!svg)h.textContent=title;else if(!h.firstElementChild||h.firstElementChild.textContent!==title)h.innerHTML=svg}
+function showTitle(h,title,svg=lettering(title)){if(!svg)h.textContent=title;else if(!h.firstElementChild||h.firstElementChild.textContent!==title)h.innerHTML=svg}
 onRender=()=>{
   if(part&&!data.parts.some(p=>p.id===part))setPart(null);
   if(inBuild()&&!data.builds.some(b=>b.name===pick.value)){data.builds.some(b=>b.name===lastBuild)?pickBuild(lastBuild):goBack();return render()} // renamed or dissolved
@@ -180,7 +180,7 @@ onRender=()=>{
   root.dataset.tab=tab;root.dataset.pick=pick.type;root.classList.toggle('deep',deep());root.classList.toggle('partPage',!!part);root.classList.toggle('buildList',list);$('search').hidden=false;
   $('search').placeholder=list?'Search builds':view==='tools'?'Search tools':'Search parts';
   const title={build:pick.value,group:pick.value}[pick.type]||{parts:'Parts',build:'Builds',tools:'Tools',settings:'Settings',trash:'Trash'}[tab];
-  const one=part&&data.parts.find(p=>p.id===part);showTitle(title);$('smallTitle').textContent=one?one.part:title;
+  const one=part&&data.parts.find(p=>p.id===part);showTitle($('titleText'),title);one?showTitle($('smallTitle'),one.part,null):showTitle($('smallTitle'),title);
   $('subtitle').textContent=tab==='settings'?'':tab==='trash'?plural(trash().length,'item'):list?plural(builds.length,'build')+(builds.length?' · '+money(sum(builds.flatMap(x=>x.parts),'price')):''):$('count').textContent+(shown.length?' · '+money(sum(shown,'price')):'');
   $('editBtn').hidden=!!part||!!place||pick.type!=='build';$('dropBtn').hidden=!part;$('addBtn').hidden=!!part||pick.type==='build'; // a new build: the + beside "Builds" in the sidebar, or the list of the builds
   $('titleNote').textContent=pick.type==='build'?data.builds.find(b=>b.name===pick.value).notes:'';
