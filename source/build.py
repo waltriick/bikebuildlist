@@ -49,7 +49,7 @@ CSS = f'''<link rel="stylesheet" href="{sheets['base']}">
 <script>document.write('<link rel="stylesheet" href="'+(document.documentElement.classList.contains('ios')?'{sheets['ios']}':'{sheets['web']}')+'">')</script>'''
 page = html.replace('<!--%%HEAD%%-->', head)
 for mark, text in (('<!--%%IOS_NAV%%-->', NAV), ('<!--%%IOS_SHEET%%-->', SHEET), ('<!--%%IOS_TABS%%-->', TABS),
-                   ('<!--%%CSS%%-->', CSS), ('/*%%IOS_JS%%*/', (src/'ios.js').read_text('utf-8')),
+                   ('<!--%%CSS%%-->', CSS), ('/*%%IOS_JS%%*/', (src/'ios.js').read_text('utf-8').replace('%%LETTERING%%', (src/'lettering.js').read_text('utf-8'))),
                    ('initial-scale=1">', 'initial-scale=1,viewport-fit=cover">')):
     assert page.count(mark) == 1, mark
     page = page.replace(mark, text)

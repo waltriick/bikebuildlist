@@ -4,7 +4,7 @@ const root=document.documentElement;
 const APP_BOX=document.querySelector('.app'),shortQuery=matchMedia('(min-width:640px) and (max-height:500px) and (orientation:landscape)'),wideQuery=matchMedia('(min-width:901px),'+shortQuery.media),wide=()=>wideQuery.matches; // short: an iPhone held sideways
 const icon=i=>{const n=ICONS[i]??i;return`<svg viewBox="0 0 24 24" aria-hidden="true">${n?`<use href="icons/${n}.svg#i"/>`:''}</svg>`};
 const ICONS={all:'parts',build:'builds',group:'folder',none:''}; // where the file in icons/ has another name
-
+%%LETTERING%%
 /* Where we are. Phone: tabs, "place" covers settings and trash. iPad: "pick" is the choice in the sidebar. */
 let place=null,pick={type:'all'},selected=null,lastBuild='',lastParts=view==='brand'?'brand':'group';const scrolled={};
 const FILTERS={build:p=>p.build===pick.value,group:p=>p.group===pick.value};
@@ -152,12 +152,12 @@ function buildRows(){
 }
 const buildRow=({b,parts})=>`<button class="row" data-open="${esc(b.name)}"><span>${esc(b.name)}</span><span>${parts.length?plural(parts.length):'No parts yet'}</span><span>${esc(b.notes)}</span><span>${parts.length?money(sum(parts,'price')):''}</span>${thumb(b.photo?{id:'build '+b.name,photo:b.photo}:parts.find(p=>p.part==='Frame'&&p.photo)||{id:''},'build')}</button>`;
 const trashedBuildRow=b=>`<button class="row" data-trash="${esc(b.id)}"><span>${esc(b.name)}</span><span>Build</span><span>${esc([deletedOn(b),b.parts.length&&plural(b.parts.length),b.notes].filter(Boolean).join(' · '))}</span><span></span>${thumb({id:b.id,photo:b.photo},'build')}</button>`;
-const empty=(i,title,text,button='')=>`<div class="emptyState">${icon(i)}<h2>${title}</h2><p>${text}</p>${button}</div>`;
+const empty=(i,title,text,button='',big=false)=>`<div class="emptyState${big?' big':''}">${icon(i)}<h2>${big&&lettering(title)||title}</h2><p>${text}</p>${button}</div>`; // big: a page that has nothing yet, with the title in the lettering of the logo
 function emptyState(){
   if(Object.values(f).some(v=>v.length))return empty('search','No results','Check the spelling or remove some filters.','<button class="button" data-do="clear">Clear filters</button>');
-  if(pick.type==='build')return empty('build','No parts in this build','Choose the parts that belong to it.','<button class="button" data-do="edit">Choose parts</button>');
-  return view==='tools'?empty('tools','No tools yet','Add your first tool, or import a list in the settings.','<button class="button" data-do="add">Add tool</button>')
-    :empty('all','No parts yet','Add your first part, or import a list in the settings.','<button class="button" data-do="add">Add part</button>');
+  if(pick.type==='build')return empty('build','No parts in this build','Choose the parts that belong to it.','<button class="button" data-do="edit">Choose parts</button>',true);
+  return view==='tools'?empty('tools','No tools yet','Add your first tool, or import a list in the settings.','<button class="button" data-do="add">Add tool</button>',true)
+    :empty('all','No parts yet','Add your first part, or import a list in the settings.','<button class="button" data-do="add">Add part</button>',true);
 }
 // Behind the status bar iOS gives a page the whole height only if it is as long as the display. A shorter one ends above the lower edge, and the tab bar with it.
 // Only when the app fills the display, not in a window of an iPad. The sizes of the screen don't turn with the device.
@@ -166,6 +166,8 @@ if(navigator.standalone){
   fill();addEventListener('resize',fill);
 }
 const sheets=()=>document.querySelectorAll('dialog[open],aside.open').length;
+// The name of a build is written in the lettering of the logo, every other title in the normal font
+function showTitle(title,ink){const h=$('titleText'),svg=ink&&lettering(title);if(!svg)h.textContent=title;else if(!h.firstElementChild||h.firstElementChild.textContent!==title)h.innerHTML=svg}
 onRender=()=>{
   if(part&&!data.parts.some(p=>p.id===part))setPart(null);
   if(inBuild()&&!data.builds.some(b=>b.name===pick.value)){data.builds.some(b=>b.name===lastBuild)?pickBuild(lastBuild):goBack();return render()} // renamed or dissolved
@@ -177,7 +179,7 @@ onRender=()=>{
   root.dataset.tab=tab;root.dataset.pick=pick.type;root.classList.toggle('deep',deep());root.classList.toggle('partPage',!!part);root.classList.toggle('buildList',list);$('search').hidden=false;
   $('search').placeholder=list?'Search builds':view==='tools'?'Search tools':'Search parts';
   const title={build:pick.value,group:pick.value}[pick.type]||{parts:'Parts',build:'Builds',tools:'Tools',settings:'Settings',trash:'Trash'}[tab];
-  const one=part&&data.parts.find(p=>p.id===part);$('titleText').textContent=title;$('smallTitle').textContent=one?one.part:title;
+  const one=part&&data.parts.find(p=>p.id===part);showTitle(title,pick.type==='build');$('smallTitle').textContent=one?one.part:title;
   $('subtitle').textContent=tab==='settings'?'':tab==='trash'?plural(trash().length,'item'):list?plural(builds.length,'build')+(builds.length?' · '+money(sum(builds.flatMap(x=>x.parts),'price')):''):$('count').textContent+(shown.length?' · '+money(sum(shown,'price')):'');
   $('editBtn').hidden=!!part||!!place||pick.type!=='build';$('dropBtn').hidden=!part;$('addBtn').hidden=!!part||pick.type==='build'; // a new build: the + beside "Builds" in the sidebar, or the list of the builds
   $('titleNote').textContent=pick.type==='build'?data.builds.find(b=>b.name===pick.value).notes:'';
@@ -186,11 +188,12 @@ onRender=()=>{
   const {q,...rest}=f;$('filterBtn').classList.toggle('on',Object.values(rest).some(v=>v.length));
   $('openTrash').lastElementChild.textContent=trash().length||'';
   $('emptyBtn').hidden=!trash().length;
+  if(list)builds.slice(0,12).forEach(({b},i)=>setTimeout(()=>lettering(b.name),700+200*i)); // drawn ahead, so that a build opens at once
   openRow=null;
   if(one)$('columns').innerHTML=`<article class="partInfo">${partInfo(one)}</article>`;
-  else if(tab==='trash')$('columns').innerHTML=trash().length?`<section><div class="groupTitle"><h2></h2><span></span></div><div class="row title"></div>${[...trash()].sort((a,b)=>str(b.trashedAt).localeCompare(str(a.trashedAt))).map(p=>isBuild(p)?trashedBuildRow(p):rowOf(p,'data-trash')).join('')}</section>`:empty('trash','The trash is empty','Deleted parts and builds stay here until you empty it.');
+  else if(tab==='trash')$('columns').innerHTML=trash().length?`<section><div class="groupTitle"><h2></h2><span></span></div><div class="row title"></div>${[...trash()].sort((a,b)=>str(b.trashedAt).localeCompare(str(a.trashedAt))).map(p=>isBuild(p)?trashedBuildRow(p):rowOf(p,'data-trash')).join('')}</section>`:empty('trash','The trash is empty','Deleted parts and builds stay here until you empty it.','',true);
   else if(list)$('columns').innerHTML=builds.length?`<section><div class="row title"></div>${builds.map(buildRow).join('')}</section>`
-    :data.builds.length?empty('search','No results','Check the spelling.','<button class="button" data-do="clear">Clear search</button>'):empty('build','No builds yet','A build is a bike made of your parts.','<button class="button" data-do="add">Add build</button>');
+    :data.builds.length?empty('search','No results','Check the spelling.','<button class="button" data-do="clear">Clear search</button>'):empty('build','No builds yet','A build is a bike made of your parts.','<button class="button" data-do="add">Add build</button>',true);
   else if(inBuild())$('columns').innerHTML=shown.length?`<section><div class="row title"></div>${shown.sort(SORT[sort]).map(p=>rowOf(p,'data-id')).join('')}</section>`:emptyState();
   else if(!$('columns').querySelector('section'))$('columns').innerHTML=emptyState();
   $('tabs').style.setProperty('--tab',['build','parts','tools','settings'].indexOf(tab==='trash'?'settings':tab));

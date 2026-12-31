@@ -69,6 +69,10 @@ input,select,textarea{font-size:16px} /* smaller text makes iOS zoom in */
   & .round.text{flex:none;width:auto;padding:0 17px;border-radius:99px;font-size:min(calc(17*var(--u)),21px);font-weight:500}& .round.text:active{transform:scale(1.06)}
   &[data-tab] #largeTitle{display:block;padding:0 16px 10px}
   & #largeTitle h1{font-size:calc(17px + 17*var(--u));line-height:1.2;letter-spacing:-.02em}
+  /* Lettering in the hand of the logo, see source/lettering.js. It grows with the text size until it fills the width. */
+  & .lettering{display:block;width:min(var(--w)*.0875*var(--u),100%*var(--w)/var(--m));height:auto;fill:currentColor;stroke:none}& .lettering+.lettering{margin-top:6px}
+  & .spoken{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  & #largeTitle h1:has(.lettering){position:relative;padding-top:6px;padding-bottom:8px}
   & #largeTitle p{margin:2px 0 0;color:var(--dim);font-size:calc(15*var(--u))}
   & .search{display:block;width:calc(100% - 32px);height:var(--field);margin:0 16px 12px;padding:0 46px 0 44px;border:0;border-radius:99px;background:var(--fill) var(--lens) 15px 50%/21px no-repeat}
   & .searchBox{position:relative}& .search::-webkit-search-cancel-button{display:none}
@@ -137,9 +141,11 @@ input,select,textarea{font-size:16px} /* smaller text makes iOS zoom in */
   & :is(.row,#file button:not(#save),#openTrash)::after{content:"";width:8px;height:8px;border:solid light-dark(#c4c4c7,#5a5a5e);border-width:2px 2px 0 0;transform:rotate(45deg) translate(-2px,2px)}
   & .row::after{grid-area:1/4}
   & .emptyState{padding:72px 32px;text-align:center;color:var(--dim)}
-  & .emptyState svg{width:52px;height:52px;stroke-width:1.1}
+  & .emptyState>svg{width:52px;height:52px;stroke-width:1.1}
   & .emptyState h2{margin:12px 0 4px;font-size:calc(20*var(--u));color:var(--ink)}& .emptyState p{text-wrap:balance;margin:0 auto;max-width:280px;font-size:calc(15*var(--u))}
   & .emptyState .button{margin-top:20px;min-height:44px}
+  & .emptyState.big{position:relative;padding:max(24px,20dvh - 90px) 16px 0;text-align:left;& p{margin:0}& h2{margin:26px 0 22px}
+    &>svg{display:block;width:72px;height:72px;margin-left:-4px;color:var(--ink)}}
 
   /* Swipe actions and menu */
   & .row.moving{z-index:1;border-radius:30px;background:light-dark(#e5e5ea,#2c2c2e);transition:background .3s,transform .34s var(--ease),border-radius .2s}
