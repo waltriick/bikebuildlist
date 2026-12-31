@@ -49,13 +49,13 @@ function draw(text){
   for(let i=0;i<H-1;i++)for(let j=0;j<W-1;j++){const q=i*W+j,c=(d[q]<0)+2*(d[q+1]<0)+4*(d[q+W+1]<0)+8*(d[q+W]<0);if(!c||c===15)continue;
     const E=[2*q,2*(q+1)+1,2*(q+W),2*q+1];for(const[a,b]of T[c])next.set(E[a],E[b])}
   const point=e=>{const q=e>>1,up=e&1,a=d[q],t=a/(a-d[up?q+W:q+1]);return[x0+(q%W+(up?0:t))*STEP,-(y0+(floor(q/W)+(up?t:0))*STEP)]};
-  const f=v=>round(v*10)/10,xs=[],ys=[];let path='';
+  const f=v=>round(v*10)/10,xs=[];let path='';
   while(next.size){const first=next.keys().next().value,ring=[];let e=first;do{const n=next.get(e);next.delete(e);ring.push(point(e));e=n}while(e!==first&&e!==undefined);if(ring.length<8)continue;
-    for(const[x,y]of ring){xs.push(x);ys.push(y)}
+    for(const[x]of ring)xs.push(x);
     const mid=i=>{const a=ring[i],b=ring[(i+1)%ring.length];return f((a[0]+b[0])/2)+' '+f((a[1]+b[1])/2)};
     path+='M'+mid(ring.length-1)+ring.map((p,i)=>'Q'+f(p[0])+' '+f(p[1])+' '+mid(i)).join('')+'Z'}
-  const l=min(...xs),t=min(...ys),width=max(...xs)-l;
-  return{width,svg:`<svg class="lettering" aria-hidden="true" viewBox="${[l,t,width,max(...ys)-t].map(f).join(' ')}" style="--w:${round(width)}"><path fill-rule="evenodd" d="${path}"/></svg>`}}
+  const l=min(...xs),width=max(...xs)-l; // every word is equally high, what hangs below the line (p, g) sticks out of the picture
+  return{width,svg:`<svg class="lettering" aria-hidden="true" viewBox="${[l,-458,width,476].map(f).join(' ')}" style="--w:${round(width)}"><path fill-rule="evenodd" d="${path}"/></svg>`}}
 const done=new Map,line=t=>{if(!done.has(t)){if(done.size>60)done.clear();done.set(t,draw(t))}return done.get(t)};
 const WIDE=6000,wide=t=>[...t].reduce((n,c)=>n+(c===' '?176:GLYPHS[c].w+38),0); // about what fits a phone, before anything is drawn
 /* The word as SVG with the text beside it for screen readers. A long name takes two lines.

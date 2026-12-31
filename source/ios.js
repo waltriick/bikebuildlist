@@ -152,7 +152,7 @@ function buildRows(){
 }
 const buildRow=({b,parts})=>`<button class="row" data-open="${esc(b.name)}"><span>${esc(b.name)}</span><span>${parts.length?plural(parts.length):'No parts yet'}</span><span>${esc(b.notes)}</span><span>${parts.length?money(sum(parts,'price')):''}</span>${thumb(b.photo?{id:'build '+b.name,photo:b.photo}:parts.find(p=>p.part==='Frame'&&p.photo)||{id:''},'build')}</button>`;
 const trashedBuildRow=b=>`<button class="row" data-trash="${esc(b.id)}"><span>${esc(b.name)}</span><span>Build</span><span>${esc([deletedOn(b),b.parts.length&&plural(b.parts.length),b.notes].filter(Boolean).join(' · '))}</span><span></span>${thumb({id:b.id,photo:b.photo},'build')}</button>`;
-const empty=(i,title,text,button='',big=false)=>`<div class="emptyState${big?' big':''}">${icon(i)}<h2>${big&&lettering(title)||title}</h2><p>${text}</p>${button}</div>`; // big: a page that has nothing yet, with the title in the lettering of the logo
+const empty=(i,title,text,button='',big=false)=>`<div class="emptyState${big?' big':''}">${big?'':icon(i)}<h2>${big&&lettering(title)||title}</h2><p>${text}</p>${button}</div>`; // big: a page that has nothing yet, with the title in the lettering of the logo and no icon
 function emptyState(){
   if(Object.values(f).some(v=>v.length))return empty('search','No results','Check the spelling or remove some filters.','<button class="button" data-do="clear">Clear filters</button>');
   if(pick.type==='build')return empty('build','No parts in this build','Choose the parts that belong to it.','<button class="button" data-do="edit">Choose parts</button>',true);
@@ -166,8 +166,8 @@ if(navigator.standalone){
   fill();addEventListener('resize',fill);
 }
 const sheets=()=>document.querySelectorAll('dialog[open],aside.open').length;
-// The name of a build is written in the lettering of the logo, every other title in the normal font
-function showTitle(title,ink){const h=$('titleText'),svg=ink&&lettering(title);if(!svg)h.textContent=title;else if(!h.firstElementChild||h.firstElementChild.textContent!==title)h.innerHTML=svg}
+// The title of a page is written in the lettering of the logo, if it has all the characters
+function showTitle(title){const h=$('titleText'),svg=lettering(title);if(!svg)h.textContent=title;else if(!h.firstElementChild||h.firstElementChild.textContent!==title)h.innerHTML=svg}
 onRender=()=>{
   if(part&&!data.parts.some(p=>p.id===part))setPart(null);
   if(inBuild()&&!data.builds.some(b=>b.name===pick.value)){data.builds.some(b=>b.name===lastBuild)?pickBuild(lastBuild):goBack();return render()} // renamed or dissolved
@@ -179,7 +179,7 @@ onRender=()=>{
   root.dataset.tab=tab;root.dataset.pick=pick.type;root.classList.toggle('deep',deep());root.classList.toggle('partPage',!!part);root.classList.toggle('buildList',list);$('search').hidden=false;
   $('search').placeholder=list?'Search builds':view==='tools'?'Search tools':'Search parts';
   const title={build:pick.value,group:pick.value}[pick.type]||{parts:'Parts',build:'Builds',tools:'Tools',settings:'Settings',trash:'Trash'}[tab];
-  const one=part&&data.parts.find(p=>p.id===part);showTitle(title,pick.type==='build');$('smallTitle').textContent=one?one.part:title;
+  const one=part&&data.parts.find(p=>p.id===part);showTitle(title);$('smallTitle').textContent=one?one.part:title;
   $('subtitle').textContent=tab==='settings'?'':tab==='trash'?plural(trash().length,'item'):list?plural(builds.length,'build')+(builds.length?' · '+money(sum(builds.flatMap(x=>x.parts),'price')):''):$('count').textContent+(shown.length?' · '+money(sum(shown,'price')):'');
   $('editBtn').hidden=!!part||!!place||pick.type!=='build';$('dropBtn').hidden=!part;$('addBtn').hidden=!!part||pick.type==='build'; // a new build: the + beside "Builds" in the sidebar, or the list of the builds
   $('titleNote').textContent=pick.type==='build'?data.builds.find(b=>b.name===pick.value).notes:'';
