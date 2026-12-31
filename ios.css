@@ -50,7 +50,7 @@ input,select,textarea{font-size:16px} /* smaller text makes iOS zoom in */
   &[data-tab] :is(.app,.pageCopy)::after{content:"";position:fixed;inset:auto 0 0;z-index:4;height:calc(var(--bar) + 72px);background:linear-gradient(transparent,var(--bg) 92%);pointer-events:none}
   &.scrolled #smallTitle{opacity:1}&.still #navbar :is(.logo,#smallTitle),&.still #navbar::before{transition:none}
   & .logo{fill:currentColor;stroke:none}& #navbar .logo{position:absolute;left:16px;top:calc(var(--top) + 11px);width:96px;height:38px;transform-origin:0 50%;transition:transform .3s var(--ease)}&.scrolled #navbar .logo{transform:scale(.6)}
-  &[data-tab]:not(.deep) #largeTitle{padding-top:16px}& #navbar #smallTitle{padding-left:104px}&.deep #navbar #smallTitle{padding:0}
+  & #navbar #smallTitle{padding-left:104px}&.deep #navbar #smallTitle{padding:0}
   &.deep #navbar .logo{display:none}
   &.buildList #filterBtn{display:none}&.deep[data-tab=build] #titleNote:not(:empty){display:block;white-space:pre-line}
   & .head .appName{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}& .head br{display:none}& .head .logo{width:112px;height:auto;margin:0 0 14px}
@@ -67,7 +67,7 @@ input,select,textarea{font-size:16px} /* smaller text makes iOS zoom in */
   & :is(.button,#save):active{transform:scale(.96);opacity:.7}
   & .round:active{transform:scale(1.14)}
   & .round.text{flex:none;width:auto;padding:0 17px;border-radius:99px;font-size:min(calc(17*var(--u)),21px);font-weight:500}& .round.text:active{transform:scale(1.06)}
-  &[data-tab] #largeTitle{display:block;padding:0 16px 10px}
+  &[data-tab] #largeTitle{display:block;padding:16px 16px 10px}
   & #largeTitle h1{font-size:calc(17px + 17*var(--u));line-height:1.2;letter-spacing:-.02em}
   /* Lettering in the hand of the logo, see source/lettering.js. It grows with the text size until it fills the width. */
   & .lettering{display:block;width:min(var(--w)*.0875*var(--u),100%*var(--w)/var(--m));height:auto;overflow:visible;fill:currentColor;stroke:none}& .lettering+.lettering{margin-top:15px}
@@ -145,6 +145,7 @@ input,select,textarea{font-size:16px} /* smaller text makes iOS zoom in */
   & .emptyState h2{margin:12px 0 4px;font-size:calc(20*var(--u));color:var(--ink)}& .emptyState p{text-wrap:balance;margin:0 auto;max-width:280px;font-size:calc(15*var(--u))}
   & .emptyState .button{margin-top:20px;min-height:44px}
   & .emptyState.big{position:relative;padding:max(24px,26dvh - 90px) 16px 0;text-align:left;& p{margin:0}& h2{margin:0 0 28px}}
+  &[data-tab=trash] .emptyState.big{padding-top:max(24px,37dvh - 106px)} /* no search field above it */
 
   /* Swipe actions and menu */
   & .row.moving{z-index:1;border-radius:30px;background:light-dark(#e5e5ea,#2c2c2e);transition:background .3s,transform .34s var(--ease),border-radius .2s}
@@ -365,7 +366,7 @@ input,select,textarea{font-size:16px} /* smaller text makes iOS zoom in */
     & #detail{display:block;position:fixed;inset:0 0 0 calc(var(--side) + var(--list));--pl:clamp(20px,4vw,64px);--pr:var(--pl);--edge:16px;--barH:60px;padding:0 var(--pr) 40px var(--pl);overflow-y:auto;transition:left .3s var(--ease)}
   }
   &.noSide #nav{transform:translateX(-100%);visibility:hidden}
-  & #nav .logo{width:72px;height:auto;margin:8px 10px 18px}& #navbar .logo{display:none}& #navbar #smallTitle{padding:0 0 0 54px}&[data-tab]:not([data-tab=trash]) #largeTitle{padding-top:0}
+  & #nav .logo{width:72px;height:auto;margin:8px 10px 18px}& #navbar .logo{display:none}& #navbar #smallTitle{padding:0 0 0 54px}&[data-tab] #largeTitle{padding-top:0}
   & #nav h2{display:flex;justify-content:space-between;align-items:center;padding:18px 10px 6px;font-size:calc(13*var(--u));font-weight:600;color:var(--dim)}
   & #nav h2 button{display:grid;place-content:center;width:44px;height:44px;margin:-14px -10px;color:var(--dim)}& #nav h2 button:hover{color:var(--ink)}& #nav h2 svg{width:18px;height:18px}
   & #nav>button{display:grid;grid-template-columns:20px minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;min-height:44px;padding:0 10px;border-radius:10px}
