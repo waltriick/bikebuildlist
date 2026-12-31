@@ -49,20 +49,30 @@ function draw(text){
   for(let i=0;i<H-1;i++)for(let j=0;j<W-1;j++){const q=i*W+j,c=(d[q]<0)+2*(d[q+1]<0)+4*(d[q+W+1]<0)+8*(d[q+W]<0);if(!c||c===15)continue;
     const E=[2*q,2*(q+1)+1,2*(q+W),2*q+1];for(const[a,b]of T[c])next.set(E[a],E[b])}
   const point=e=>{const q=e>>1,up=e&1,a=d[q],t=a/(a-d[up?q+W:q+1]);return[x0+(q%W+(up?0:t))*STEP,-(y0+(floor(q/W)+(up?t:0))*STEP)]};
-  const f=v=>round(v*10)/10,xs=[];let path='';
+  const f=v=>round(v*10)/10,xs=[],ys=[];let path='';
   while(next.size){const first=next.keys().next().value,ring=[];let e=first;do{const n=next.get(e);next.delete(e);ring.push(point(e));e=n}while(e!==first&&e!==undefined);if(ring.length<8)continue;
-    for(const[x]of ring)xs.push(x);
+    for(const[x,y]of ring){xs.push(x);ys.push(y)}
     const mid=i=>{const a=ring[i],b=ring[(i+1)%ring.length];return f((a[0]+b[0])/2)+' '+f((a[1]+b[1])/2)};
     path+='M'+mid(ring.length-1)+ring.map((p,i)=>'Q'+f(p[0])+' '+f(p[1])+' '+mid(i)).join('')+'Z'}
   const l=min(...xs),width=max(...xs)-l; // every word is equally high, what hangs below the line (p, g) sticks out of the picture
-  return{width,svg:`<svg class="lettering" aria-hidden="true" viewBox="${[l,-458,width,476].map(f).join(' ')}" style="--w:${round(width)}"><path fill-rule="evenodd" d="${path}"/></svg>`}}
+  return{width,left:l,top:min(...ys),height:max(...ys)-min(...ys),path,svg:`<svg class="lettering" aria-hidden="true" viewBox="${[l,-458,width,476].map(f).join(' ')}" style="--w:${round(width)}"><path fill-rule="evenodd" d="${path}"/></svg>`}}
 const done=new Map,line=t=>{if(!done.has(t)){if(done.size>60)done.clear();done.set(t,draw(t))}return done.get(t)};
 const WIDE=6000,wide=t=>[...t].reduce((n,c)=>n+(c===' '?176:GLYPHS[c].w+38),0); // about what fits a phone, before anything is drawn
 /* The word as SVG with the text beside it for screen readers. A long name takes two lines.
    Null if a character is missing or a line would get too small: then the whole name stays in the normal font. */
-return text=>{
+const write=text=>{
   const t=text.toLowerCase().normalize('NFC').replace(/[\u2019\u2018`\u00b4]/g,"'").replace(/[\u2013\u2014]/g,'-').trim().replace(/\s+/g,' ');
   if(!t||[...t].some(c=>c!==' '&&!GLYPHS[c]))return null;
   let lines=[t];if(wide(t)>WIDE){const w=t.split(' ');lines=w.slice(1).map((_,i)=>[w.slice(0,i+1).join(' '),w.slice(i+1).join(' ')]).sort((a,b)=>max(...a.map(wide))-max(...b.map(wide)))[0]||lines}
   return lines.some(l=>wide(l)>WIDE)?null:`<span class="spoken">${esc(text)}</span>`+(d=>d.map(l=>l.svg.replace('--w:',`--m:${round(max(...d.map(l=>l.width)))};--w:`)).join(''))(lines.map(line))}
+/* The first letter of a name as an icon of 24 by 24, as large as the other icons. Low letters (a, o) grow less, so that all of them look equally bold.
+   Empty if the name has no letter or number that can be drawn. */
+const signs=new Map;
+write.initial=text=>{
+  const t=text.toLowerCase().normalize('NFC'),c=[...t].find(c=>/[\p{L}\p{N}]/u.test(c))||'',k=GLYPHS[c]?c:c.normalize('NFD')[0];
+  if(!k||!GLYPHS[k])return'';
+  if(!signs.has(k)){const g=draw(k),s=min(21/g.width,20/g.height,.055),f=v=>round(v*100)/100;
+    signs.set(k,`<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" fill-rule="evenodd" transform="translate(${f(12-(g.left+g.width/2)*s)} ${f(12-(g.top+g.height/2)*s)}) scale(${round(s*1e4)/1e4})" d="${g.path}"/></svg>`)}
+  return signs.get(k)};
+return write
 })();

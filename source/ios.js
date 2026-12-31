@@ -2,7 +2,8 @@
 if(IOS){
 const root=document.documentElement;
 const APP_BOX=document.querySelector('.app'),shortQuery=matchMedia('(min-width:640px) and (max-height:500px) and (orientation:landscape)'),wideQuery=matchMedia('(min-width:901px),'+shortQuery.media),wide=()=>wideQuery.matches; // short: an iPhone held sideways
-const icon=i=>{const n=ICONS[i]??i;return`<svg viewBox="0 0 24 24" aria-hidden="true">${n?`<use href="icons/${n}.svg#i"/>`:''}</svg>`};
+const icon=i=>{if(i?.[0]==='<')return i;const n=ICONS[i]??i;return`<svg viewBox="0 0 24 24" aria-hidden="true">${n?`<use href="icons/${n}.svg#i"/>`:''}</svg>`};
+const buildSign=name=>lettering.initial(name||'')||'build'; // the icon of a build: the first letter of its name in the lettering of the logo
 const ICONS={all:'parts',build:'builds',group:'folder',none:''}; // where the file in icons/ has another name
 %%LETTERING%%
 /* Where we are. Phone: tabs, "place" covers settings and trash. iPad: "pick" is the choice in the sidebar. */
@@ -141,7 +142,7 @@ const infoOf=(p,attr)=>{
   return`<span>${esc(head)}</span><span>${head&&end?'&nbsp;· ':''}${esc(end)}${head||end?badge(p):badge(p).replace('&nbsp;','').replace('"njs"','"njs first"')}</span>`;
 };
 // An installed part shows the sign of the builds at the right edge, but not in the list of a build
-const builtIn=p=>p.build&&!isTool(p)&&view!=='build'&&pick.type!=='build'?`<span class="built" role="img" aria-label="In ${esc(p.build)}">${icon('build')}</span>`:'';
+const builtIn=p=>p.build&&!isTool(p)&&view!=='build'&&pick.type!=='build'?`<span class="built" role="img" aria-label="In ${esc(p.build)}">${icon(buildSign(p.build))}</span>`:'';
 const rowOf=(p,attr)=>`<button class="row" ${attr}="${esc(p.id)}"><span>${esc(p.part)}</span><span><span>${esc(name(p)||'–')}</span>${builtIn(p)}</span><span>${infoOf(p,attr)}</span><span>${p.price==null?'':money(p.price)}</span>${thumb(p)}</button>`;
 rowHtml=p=>p?rowOf(p,'data-id'):`<span class="thumb" aria-hidden="true">${icon('add')}</span>`;
 // The list of the builds. The picture is its own, otherwise the one of the frame. The search finds a build by its name, its notes and its parts.
@@ -150,8 +151,8 @@ function buildRows(){
   return data.builds.map(b=>({b,parts:data.parts.filter(p=>p.build===b.name&&!isTool(p))}))
     .filter(({b,parts})=>{const t=[b.name,b.notes,...parts.map(p=>p.part+' '+name(p))].join(' ').toLowerCase();return w.every(x=>t.includes(x))});
 }
-const buildRow=({b,parts})=>`<button class="row" data-open="${esc(b.name)}"><span>${esc(b.name)}</span><span>${parts.length?plural(parts.length):'No parts yet'}</span><span>${esc(b.notes)}</span><span>${parts.length?money(sum(parts,'price')):''}</span>${thumb(b.photo?{id:'build '+b.name,photo:b.photo}:parts.find(p=>p.part==='Frame'&&p.photo)||{id:''},'build')}</button>`;
-const trashedBuildRow=b=>`<button class="row" data-trash="${esc(b.id)}"><span>${esc(b.name)}</span><span>Build</span><span>${esc([deletedOn(b),b.parts.length&&plural(b.parts.length),b.notes].filter(Boolean).join(' · '))}</span><span></span>${thumb({id:b.id,photo:b.photo},'build')}</button>`;
+const buildRow=({b,parts})=>`<button class="row" data-open="${esc(b.name)}"><span>${esc(b.name)}</span><span>${parts.length?plural(parts.length):'No parts yet'}</span><span>${esc(b.notes)}</span><span>${parts.length?money(sum(parts,'price')):''}</span>${thumb(b.photo?{id:'build '+b.name,photo:b.photo}:parts.find(p=>p.part==='Frame'&&p.photo)||{id:''},buildSign(b.name))}</button>`;
+const trashedBuildRow=b=>`<button class="row" data-trash="${esc(b.id)}"><span>${esc(b.name)}</span><span>Build</span><span>${esc([deletedOn(b),b.parts.length&&plural(b.parts.length),b.notes].filter(Boolean).join(' · '))}</span><span></span>${thumb({id:b.id,photo:b.photo},buildSign(b.name))}</button>`;
 const empty=(i,title,text,button='',big=false)=>`<div class="emptyState${big?' big':''}">${big?'':icon(i)}<h2>${big&&lettering(title)||title}</h2><p>${text}</p>${button}</div>`; // big: a page that has nothing yet, with the title in the lettering of the logo and no icon
 function emptyState(){
   if(Object.values(f).some(v=>v.length))return empty('search','No results','Check the spelling or remove some filters.','<button class="button" data-do="clear">Clear filters</button>');
@@ -280,7 +281,7 @@ function sidebar(){
   const groups=(list,want)=>Object.keys(GROUPS).filter(g=>TOOL_GROUPS.includes(g)===want).map(g=>[g,list.filter(p=>p.group===g).length]).filter(x=>x[1]).map(([g,n])=>item('group',g,GROUP_ICONS[g]||'tools',n,g)).join('');
   const at=$('nav').scrollTop;
   $('nav').innerHTML=`<svg class="logo" viewBox="96 113 1133 451" role="img" aria-label="BikeBuildList"><use href="icons/logo.svg#i"/></svg>${item('all','Parts','all',parts.length)}${item('tools','Tools','tools',tools.length)}
-  <h2>Builds<button data-do="addBuild" aria-label="Add build">${icon('add')}</button></h2>${data.builds.map(b=>item('build',b.name,'build',parts.filter(p=>p.build===b.name).length,b.name)).join('')}
+  <h2>Builds<button data-do="addBuild" aria-label="Add build">${icon('add')}</button></h2>${data.builds.map(b=>item('build',b.name,buildSign(b.name),parts.filter(p=>p.build===b.name).length,b.name)).join('')}
   <h2>Groups</h2>${groups(parts,false)}${tools.length?`<h2>Tools</h2>${groups(tools,true)}`:''}
   <h2></h2>${item('trash','Trash','trash',trash().length)}${item('settings','Settings','settings')}`;
   $('nav').scrollTop=at;
@@ -457,7 +458,8 @@ let grouped=false;
 $('form').addEventListener('change',e=>{if(e.target===$('f-group'))grouped=true},true);
 $('partDialog').addEventListener('close',()=>{grouped=false});
 const formSign=()=>{const g=$('f-group').value;return TOOL_GROUPS.includes(g)?'tools':(grouped||pick.type==='group'||$('f-part').value.trim())&&GROUP_ICONS[g]||'parts'};
-drawPhotos=()=>{$('photoMenu').innerHTML=picture(photo,formSign());$('buildPhoto').innerHTML=picture(buildPhoto,'builds')};
+drawPhotos=()=>{$('photoMenu').innerHTML=picture(photo,formSign());$('buildPhoto').innerHTML=picture(buildPhoto,buildSign($('b-name').value))};
+$('b-name').addEventListener('input',()=>{if(!buildPhoto)drawPhotos()}); // the letter follows the name
 $('photoMenu').onclick=()=>photoSheet();
 $('buildPhoto').onclick=()=>photoSheet(null,true);
 
@@ -465,7 +467,7 @@ $('buildPhoto').onclick=()=>photoSheet(null,true);
 // photoOf: the part that gets the photo at once. Without it the photo goes into the open form, of a part or of a build.
 let photoOf=null,forBuild=false;
 function photoSheet(p=null,build=false){
-  photoOf=p?.id??null;forBuild=build;const has=p?p.photo:build?buildPhoto:photo,sign=p?GROUP_ICONS[p.group]||'tools':build?'builds':formSign();
+  photoOf=p?.id??null;forBuild=build;const has=p?p.photo:build?buildPhoto:photo,sign=p?GROUP_ICONS[p.group]||'tools':build?buildSign($('b-name').value):formSign();
   $('photoNow').innerHTML=has?`<img src="${has}" alt="">`:icon(sign);$('photoNow').classList.toggle('photo',!!has);
   $('photoSheet').querySelector('[data-p=remove]').hidden=!has;$('photoError').hidden=true;$('photoSheet').showModal();
 }

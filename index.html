@@ -662,7 +662,8 @@ $('csv').onclick=()=>{const q=v=>{v=str(v);if(/^[=+@-]/.test(v))v="'"+v;return'"
 if(IOS){
 const root=document.documentElement;
 const APP_BOX=document.querySelector('.app'),shortQuery=matchMedia('(min-width:640px) and (max-height:500px) and (orientation:landscape)'),wideQuery=matchMedia('(min-width:901px),'+shortQuery.media),wide=()=>wideQuery.matches; // short: an iPhone held sideways
-const icon=i=>{const n=ICONS[i]??i;return`<svg viewBox="0 0 24 24" aria-hidden="true">${n?`<use href="icons/${n}.svg#i"/>`:''}</svg>`};
+const icon=i=>{if(i?.[0]==='<')return i;const n=ICONS[i]??i;return`<svg viewBox="0 0 24 24" aria-hidden="true">${n?`<use href="icons/${n}.svg#i"/>`:''}</svg>`};
+const buildSign=name=>lettering.initial(name||'')||'build'; // the icon of a build: the first letter of its name in the lettering of the logo
 const ICONS={all:'parts',build:'builds',group:'folder',none:''}; // where the file in icons/ has another name
 /* ---------- Lettering in the hand of the logo, for names and empty pages ----------
    Every letter is a few strokes with round ends (x, y, radius). The word becomes one field of distances, in which the ink
@@ -715,22 +716,32 @@ function draw(text){
   for(let i=0;i<H-1;i++)for(let j=0;j<W-1;j++){const q=i*W+j,c=(d[q]<0)+2*(d[q+1]<0)+4*(d[q+W+1]<0)+8*(d[q+W]<0);if(!c||c===15)continue;
     const E=[2*q,2*(q+1)+1,2*(q+W),2*q+1];for(const[a,b]of T[c])next.set(E[a],E[b])}
   const point=e=>{const q=e>>1,up=e&1,a=d[q],t=a/(a-d[up?q+W:q+1]);return[x0+(q%W+(up?0:t))*STEP,-(y0+(floor(q/W)+(up?t:0))*STEP)]};
-  const f=v=>round(v*10)/10,xs=[];let path='';
+  const f=v=>round(v*10)/10,xs=[],ys=[];let path='';
   while(next.size){const first=next.keys().next().value,ring=[];let e=first;do{const n=next.get(e);next.delete(e);ring.push(point(e));e=n}while(e!==first&&e!==undefined);if(ring.length<8)continue;
-    for(const[x]of ring)xs.push(x);
+    for(const[x,y]of ring){xs.push(x);ys.push(y)}
     const mid=i=>{const a=ring[i],b=ring[(i+1)%ring.length];return f((a[0]+b[0])/2)+' '+f((a[1]+b[1])/2)};
     path+='M'+mid(ring.length-1)+ring.map((p,i)=>'Q'+f(p[0])+' '+f(p[1])+' '+mid(i)).join('')+'Z'}
   const l=min(...xs),width=max(...xs)-l; // every word is equally high, what hangs below the line (p, g) sticks out of the picture
-  return{width,svg:`<svg class="lettering" aria-hidden="true" viewBox="${[l,-458,width,476].map(f).join(' ')}" style="--w:${round(width)}"><path fill-rule="evenodd" d="${path}"/></svg>`}}
+  return{width,left:l,top:min(...ys),height:max(...ys)-min(...ys),path,svg:`<svg class="lettering" aria-hidden="true" viewBox="${[l,-458,width,476].map(f).join(' ')}" style="--w:${round(width)}"><path fill-rule="evenodd" d="${path}"/></svg>`}}
 const done=new Map,line=t=>{if(!done.has(t)){if(done.size>60)done.clear();done.set(t,draw(t))}return done.get(t)};
 const WIDE=6000,wide=t=>[...t].reduce((n,c)=>n+(c===' '?176:GLYPHS[c].w+38),0); // about what fits a phone, before anything is drawn
 /* The word as SVG with the text beside it for screen readers. A long name takes two lines.
    Null if a character is missing or a line would get too small: then the whole name stays in the normal font. */
-return text=>{
+const write=text=>{
   const t=text.toLowerCase().normalize('NFC').replace(/[\u2019\u2018`\u00b4]/g,"'").replace(/[\u2013\u2014]/g,'-').trim().replace(/\s+/g,' ');
   if(!t||[...t].some(c=>c!==' '&&!GLYPHS[c]))return null;
   let lines=[t];if(wide(t)>WIDE){const w=t.split(' ');lines=w.slice(1).map((_,i)=>[w.slice(0,i+1).join(' '),w.slice(i+1).join(' ')]).sort((a,b)=>max(...a.map(wide))-max(...b.map(wide)))[0]||lines}
   return lines.some(l=>wide(l)>WIDE)?null:`<span class="spoken">${esc(text)}</span>`+(d=>d.map(l=>l.svg.replace('--w:',`--m:${round(max(...d.map(l=>l.width)))};--w:`)).join(''))(lines.map(line))}
+/* The first letter of a name as an icon of 24 by 24, as large as the other icons. Low letters (a, o) grow less, so that all of them look equally bold.
+   Empty if the name has no letter or number that can be drawn. */
+const signs=new Map;
+write.initial=text=>{
+  const t=text.toLowerCase().normalize('NFC'),c=[...t].find(c=>/[\p{L}\p{N}]/u.test(c))||'',k=GLYPHS[c]?c:c.normalize('NFD')[0];
+  if(!k||!GLYPHS[k])return'';
+  if(!signs.has(k)){const g=draw(k),s=min(21/g.width,20/g.height,.055),f=v=>round(v*100)/100;
+    signs.set(k,`<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" fill-rule="evenodd" transform="translate(${f(12-(g.left+g.width/2)*s)} ${f(12-(g.top+g.height/2)*s)}) scale(${round(s*1e4)/1e4})" d="${g.path}"/></svg>`)}
+  return signs.get(k)};
+return write
 })();
 
 /* Where we are. Phone: tabs, "place" covers settings and trash. iPad: "pick" is the choice in the sidebar. */
@@ -838,7 +849,7 @@ $('searchEnd').onclick=()=>{
 $('importTitle').textContent='Excel'; // leaves room for the import button
 $('file').insertAdjacentHTML('beforebegin','<div id="trashRow"><button id="openTrash">Trash<span></span></button></div>');
 
-$('file').insertAdjacentHTML('beforeend','<p id="build">Version d65e4c</p>');
+$('file').insertAdjacentHTML('beforeend','<p id="build">Version 7ba4d4</p>');
 
 // Next to the list, not inside it: Safari on the iPhone cuts off fixed elements at the edge of a scrolling box
 APP_BOX.insertAdjacentHTML('afterend','<div id="sideShade"></div>');APP_BOX.after($('nav'),$('detail'),$('filter'),$('shade'));
@@ -869,7 +880,7 @@ const infoOf=(p,attr)=>{
   return`<span>${esc(head)}</span><span>${head&&end?'&nbsp;· ':''}${esc(end)}${head||end?badge(p):badge(p).replace('&nbsp;','').replace('"njs"','"njs first"')}</span>`;
 };
 // An installed part shows the sign of the builds at the right edge, but not in the list of a build
-const builtIn=p=>p.build&&!isTool(p)&&view!=='build'&&pick.type!=='build'?`<span class="built" role="img" aria-label="In ${esc(p.build)}">${icon('build')}</span>`:'';
+const builtIn=p=>p.build&&!isTool(p)&&view!=='build'&&pick.type!=='build'?`<span class="built" role="img" aria-label="In ${esc(p.build)}">${icon(buildSign(p.build))}</span>`:'';
 const rowOf=(p,attr)=>`<button class="row" ${attr}="${esc(p.id)}"><span>${esc(p.part)}</span><span><span>${esc(name(p)||'–')}</span>${builtIn(p)}</span><span>${infoOf(p,attr)}</span><span>${p.price==null?'':money(p.price)}</span>${thumb(p)}</button>`;
 rowHtml=p=>p?rowOf(p,'data-id'):`<span class="thumb" aria-hidden="true">${icon('add')}</span>`;
 // The list of the builds. The picture is its own, otherwise the one of the frame. The search finds a build by its name, its notes and its parts.
@@ -878,8 +889,8 @@ function buildRows(){
   return data.builds.map(b=>({b,parts:data.parts.filter(p=>p.build===b.name&&!isTool(p))}))
     .filter(({b,parts})=>{const t=[b.name,b.notes,...parts.map(p=>p.part+' '+name(p))].join(' ').toLowerCase();return w.every(x=>t.includes(x))});
 }
-const buildRow=({b,parts})=>`<button class="row" data-open="${esc(b.name)}"><span>${esc(b.name)}</span><span>${parts.length?plural(parts.length):'No parts yet'}</span><span>${esc(b.notes)}</span><span>${parts.length?money(sum(parts,'price')):''}</span>${thumb(b.photo?{id:'build '+b.name,photo:b.photo}:parts.find(p=>p.part==='Frame'&&p.photo)||{id:''},'build')}</button>`;
-const trashedBuildRow=b=>`<button class="row" data-trash="${esc(b.id)}"><span>${esc(b.name)}</span><span>Build</span><span>${esc([deletedOn(b),b.parts.length&&plural(b.parts.length),b.notes].filter(Boolean).join(' · '))}</span><span></span>${thumb({id:b.id,photo:b.photo},'build')}</button>`;
+const buildRow=({b,parts})=>`<button class="row" data-open="${esc(b.name)}"><span>${esc(b.name)}</span><span>${parts.length?plural(parts.length):'No parts yet'}</span><span>${esc(b.notes)}</span><span>${parts.length?money(sum(parts,'price')):''}</span>${thumb(b.photo?{id:'build '+b.name,photo:b.photo}:parts.find(p=>p.part==='Frame'&&p.photo)||{id:''},buildSign(b.name))}</button>`;
+const trashedBuildRow=b=>`<button class="row" data-trash="${esc(b.id)}"><span>${esc(b.name)}</span><span>Build</span><span>${esc([deletedOn(b),b.parts.length&&plural(b.parts.length),b.notes].filter(Boolean).join(' · '))}</span><span></span>${thumb({id:b.id,photo:b.photo},buildSign(b.name))}</button>`;
 const empty=(i,title,text,button='',big=false)=>`<div class="emptyState${big?' big':''}">${big?'':icon(i)}<h2>${big&&lettering(title)||title}</h2><p>${text}</p>${button}</div>`; // big: a page that has nothing yet, with the title in the lettering of the logo and no icon
 function emptyState(){
   if(Object.values(f).some(v=>v.length))return empty('search','No results','Check the spelling or remove some filters.','<button class="button" data-do="clear">Clear filters</button>');
@@ -1008,7 +1019,7 @@ function sidebar(){
   const groups=(list,want)=>Object.keys(GROUPS).filter(g=>TOOL_GROUPS.includes(g)===want).map(g=>[g,list.filter(p=>p.group===g).length]).filter(x=>x[1]).map(([g,n])=>item('group',g,GROUP_ICONS[g]||'tools',n,g)).join('');
   const at=$('nav').scrollTop;
   $('nav').innerHTML=`<svg class="logo" viewBox="96 113 1133 451" role="img" aria-label="BikeBuildList"><use href="icons/logo.svg#i"/></svg>${item('all','Parts','all',parts.length)}${item('tools','Tools','tools',tools.length)}
-  <h2>Builds<button data-do="addBuild" aria-label="Add build">${icon('add')}</button></h2>${data.builds.map(b=>item('build',b.name,'build',parts.filter(p=>p.build===b.name).length,b.name)).join('')}
+  <h2>Builds<button data-do="addBuild" aria-label="Add build">${icon('add')}</button></h2>${data.builds.map(b=>item('build',b.name,buildSign(b.name),parts.filter(p=>p.build===b.name).length,b.name)).join('')}
   <h2>Groups</h2>${groups(parts,false)}${tools.length?`<h2>Tools</h2>${groups(tools,true)}`:''}
   <h2></h2>${item('trash','Trash','trash',trash().length)}${item('settings','Settings','settings')}`;
   $('nav').scrollTop=at;
@@ -1185,7 +1196,8 @@ let grouped=false;
 $('form').addEventListener('change',e=>{if(e.target===$('f-group'))grouped=true},true);
 $('partDialog').addEventListener('close',()=>{grouped=false});
 const formSign=()=>{const g=$('f-group').value;return TOOL_GROUPS.includes(g)?'tools':(grouped||pick.type==='group'||$('f-part').value.trim())&&GROUP_ICONS[g]||'parts'};
-drawPhotos=()=>{$('photoMenu').innerHTML=picture(photo,formSign());$('buildPhoto').innerHTML=picture(buildPhoto,'builds')};
+drawPhotos=()=>{$('photoMenu').innerHTML=picture(photo,formSign());$('buildPhoto').innerHTML=picture(buildPhoto,buildSign($('b-name').value))};
+$('b-name').addEventListener('input',()=>{if(!buildPhoto)drawPhotos()}); // the letter follows the name
 $('photoMenu').onclick=()=>photoSheet();
 $('buildPhoto').onclick=()=>photoSheet(null,true);
 
@@ -1193,7 +1205,7 @@ $('buildPhoto').onclick=()=>photoSheet(null,true);
 // photoOf: the part that gets the photo at once. Without it the photo goes into the open form, of a part or of a build.
 let photoOf=null,forBuild=false;
 function photoSheet(p=null,build=false){
-  photoOf=p?.id??null;forBuild=build;const has=p?p.photo:build?buildPhoto:photo,sign=p?GROUP_ICONS[p.group]||'tools':build?'builds':formSign();
+  photoOf=p?.id??null;forBuild=build;const has=p?p.photo:build?buildPhoto:photo,sign=p?GROUP_ICONS[p.group]||'tools':build?buildSign($('b-name').value):formSign();
   $('photoNow').innerHTML=has?`<img src="${has}" alt="">`:icon(sign);$('photoNow').classList.toggle('photo',!!has);
   $('photoSheet').querySelector('[data-p=remove]').hidden=!has;$('photoError').hidden=true;$('photoSheet').showModal();
 }
