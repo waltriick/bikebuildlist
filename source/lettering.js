@@ -11,17 +11,22 @@ const curve=p=>{if(p.length<3)return p;const n=p.length,at=i=>i<0?p[0].map((v,k)
   for(let i=0;i<n-1;i++){const a=at(i-1),b=at(i),c=at(i+1),d=at(i+2);for(let s=0;s<8;s++){const t=s/8;out.push(b.map((v,k)=>.5*(2*v+(c[k]-a[k])*t+(2*a[k]-5*v+4*c[k]-d[k])*t*t+(3*v-a[k]-3*c[k]+d[k])*t*t*t)))}}
   return[...out,p[n-1]]};
 const melt=(a,b,k)=>{const h=max(k-abs(a-b),0)/k;return min(a,b)-h*h*k/4};
+// How far a letter reaches to one side at the height y
+const reach=(c,y,right)=>{let e=right?-1e3:1e3;for(const s of GLYPHS[c].s){const p=curve(s);for(let n=0;n<max(1,p.length-1);n++)for(let i=0;i<=12;i++){const a=p[n],b=p[n+1]||a,u=i/12,X=a[0]+(b[0]-a[0])*u,v=y-a[1]-(b[1]-a[1])*u,r=a[2]+(b[2]-a[2])*u;if(abs(v)<r){const w=Math.sqrt(r*r-v*v);e=right?max(e,X+w):min(e,X-w)}}}return e};
+// Where two letters come closest, best near the foot: [height, end of the first, start of the second]
+const near=new Map,touch=(a,b)=>{if(!near.has(a+b)){let best;for(let y=a==='e'||a==='é'?172:44;y<=276;y+=8){const p=reach(a,y,true),q=reach(b,y),d=GLYPHS[a].w-p+q+max(0,y-60)*0.35;if(!best||d<best[0])best=[d,y,p-GLYPHS[a].w,q]}near.set(a+b,best)}return near.get(a+b)};
 function layout(text){
-  const items=[];let x=0,before='',last=0;const bridge=(m,h,y,r)=>items.push({x:m,j:74,s:[[[-h,y,r],[h,y,r]]]});
+  const items=[];let x=0,before='',last=0;const bridge=(m,h,y,r,j=74)=>items.push({x:m,j,s:[[[-h,y,r],[h,y,r]]]});
   for(const ch of text){
     if(ch===' '){x+=190;before='';continue}
     const g=GLYPHS[ch],low=before&&LOW_R.includes(before)&&LOW_L.includes(ch),high=before&&HIGH_R.includes(before)&&HIGH_L.includes(ch);
+    const dot=before==='i'||ch==='i',tail=before==='l'&&'acdegoqs'.includes(ch); // an i keeps its own stem and only touches at the foot, the tail of an l runs into the round letter after it
     if(before){
       if(FLAT_R.includes(before)&&FLAT_L.includes(ch))x+=66; // two stems: room for the wave
       if('dh'.includes(before)&&'ij'.includes(ch)||before==='i'&&'bdhkl'.includes(ch))x+=22; // room for the dot
       else if(!high&&!FLAT_R.includes(before))x+=16}
-    const m=(last+x)/2,h=(x-last)/2+30;if(low)bridge(m,h,74,60);if(high)bridge(m,h,202,55);
-    last=x+g.w;items.push({...g,x,j:low||high||!before?74:40});x+=g.w+14;before=ch}
+    const m=(last+x)/2,h=(x-last)/2+30;if(low)dot?bridge(m,h,56,42,40):bridge(m,h,74,60);if(high&&!dot)bridge(m,h,202,55);if(tail)bridge(m-10,h+10,70,48,70);if(before&&!low&&!tail&&(!high||dot)&&/[a-zäöüéß]{2}/.test(before+ch)){const[,y,p,q]=touch(before,ch),A=last+p-32,B=x+q+32;bridge((A+B)/2,max(1,(B-A)/2),y,38,54)}
+    last=x+g.w;items.push({...g,x,j:tail?70:!dot&&(low||high||!before)?74:40});x+=g.w+14;before=ch}
   return items}
 function draw(text){
   const items=layout(text).map(g=>({...g,s:g.s?.map(curve)||[]})),all=items.flatMap(g=>[...g.s.flat(),...g.d||[]].map(p=>[g.x+p[0],p[1],p[2]]));
